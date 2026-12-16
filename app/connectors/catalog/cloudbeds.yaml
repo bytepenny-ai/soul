@@ -1,0 +1,68 @@
+# Provider: Cloudbeds, Inc., USA (San Diego). Checked 2026-11-29 against the restricted-country list.
+# Cloudbeds (hotel and hostel management) with an API key (Apps & Marketplace > API credentials, or the property's
+# self-service API). Keys start with cbat_.
+connector: cloudbeds
+version: 1
+title: Cloudbeds
+description: "Hotels, reservations and rooms of a hotel, hostel or guesthouse in Cloudbeds."
+base_url: https://hotels.cloudbeds.com/api/v1.2
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  get_hotels:
+    title: List the properties the key can see
+    url: /getHotels
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.data }}"
+  get_reservations:
+    title: List reservations
+    returns: list
+    item_fields:
+      reservationID: "the reservation's id"
+      status: "confirmed, not_confirmed, canceled, checked_in, checked_out, no_show"
+      guestName: "the guest"
+      startDate: "check-in date"
+      endDate: "check-out date"
+      balance: "what is still due"
+      sourceName: "the channel"
+    url: /getReservations
+    query: {propertyID: "{{ params.property_id }}", status: "{{ params.status }}", checkInFrom: "{{ params.check_in_from }}", checkInTo: "{{ params.check_in_to }}", pageNumber: "{{ params.page }}", pageSize: "{{ params.limit }}"}
+    params:
+      property_id: {type: string, description: "From List the properties; needed when the key sees several"}
+      status: {type: string, description: "Only this status"}
+      check_in_from: {type: string, description: "A date, like 2026-12-01"}
+      check_in_to: {type: string, description: "A date"}
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 25}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.data }}"
+  get_reservation:
+    title: Read a reservation
+    url: /getReservation
+    query: {reservationID: "{{ params.id }}", propertyID: "{{ params.property_id }}"}
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+      property_id: {type: string}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.data }}"
+  get_rooms:
+    title: List rooms
+    returns: list
+    item_fields:
+      roomTypeID: "the room type's id"
+      roomTypeName: "its name"
+      rooms: "list: each room"
+    url: /getRooms
+    query: {propertyID: "{{ params.property_id }}"}
+    params:
+      property_id: {type: string}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /getHotels
+  ok_when: "{{ response.body.success }}"
+help:
+  - "In Cloudbeds: Apps & Marketplace > API Credentials (or the Self-service API page) > Create API key."
+  - "Copy the key (cbat_...) into token."
+help_url: https://developers.cloudbeds.com/docs/quickstart-guide-api-authentication-for-property-level-users

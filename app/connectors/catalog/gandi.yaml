@@ -1,0 +1,43 @@
+# Provider: Gandi SAS (Your.Online group), France (Paris). Checked 2026-12-05 against the restricted-country list.
+# Gandi API v5 with a personal access token (Account > Authentication options > Personal access tokens).
+connector: gandi
+version: 1
+title: Gandi
+description: "Domains and their DNS records at Gandi, the domain registrar."
+base_url: https://api.gandi.net/v5
+auth: {type: bearer, labels: {token: Personal access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_domains:
+    title: List domains
+    returns: list
+    item_fields: {fqdn: "the domain", status: "its status", dates: "registration and expiry dates", autorenew: "renews by itself"}
+    url: /domain/domains
+    output: "{{ response.body }}"
+  dns_records:
+    title: Read a domain's DNS records
+    returns: list
+    item_fields: {rrset_name: "the name (@ for the domain)", rrset_type: "A, CNAME, MX...", rrset_values: "the values", rrset_ttl: "TTL"}
+    url: "/livedns/domains/{{ params.domain }}/records"
+    params:
+      domain: {type: string, required: true, pattern: "^[a-z0-9.-]+\\.[a-z]{2,}$"}
+    output: "{{ response.body }}"
+  set_record:
+    title: Set a DNS record
+    method: PUT
+    url: "/livedns/domains/{{ params.domain }}/records/{{ params.name }}/{{ params.type }}"
+    body: {rrset_values: "{{ params.values }}", rrset_ttl: "{{ params.ttl }}"}
+    params:
+      domain: {type: string, required: true, pattern: "^[a-z0-9.-]+\\.[a-z]{2,}$"}
+      name: {type: string, required: true, pattern: "^[A-Za-z0-9@_.*-]+$", description: "@ for the domain itself, or like www"}
+      type: {type: string, required: true, pattern: "^[A-Z]+$", description: "A, AAAA, CNAME, TXT, MX..."}
+      values: {type: array, required: true}
+      ttl: {type: integer, default: 10800}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /organization/user-info
+  output: "Gandi answered for {{ response.body.username }}"
+help:
+  - "In Gandi: Account > Authentication options > Personal Access Tokens > Create a token, with Domain and LiveDNS access. Copy it."
+help_url: https://admin.gandi.net/organizations/account/pat

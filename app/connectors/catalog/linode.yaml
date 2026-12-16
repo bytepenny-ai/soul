@@ -1,0 +1,66 @@
+# Akamai Cloud (Linode) API v4 with a personal access token (Cloud Manager > profile > API Tokens).
+connector: linode
+version: 1
+title: Akamai Cloud (Linode)
+description: Linodes (list, boot, shut down, reboot), volumes, domains and the account balance.
+base_url: https://api.linode.com/v4
+auth: {type: bearer}
+rate_limit: {requests: 800, per_seconds: 120}
+actions:
+  list_instances:
+    title: List Linodes (servers)
+    returns: list
+    item_fields:
+      id: "the Linode's id"
+      label: "its name"
+      status: "running, offline, booting, rebooting..."
+      type: "its plan, like g6-standard-1"
+      region: "like eu-central"
+      ipv4: "list of IPv4 addresses"
+    url: /linode/instances
+    query: {page_size: 100}
+    output: "{{ response.body.data }}"
+  get_instance:
+    title: Read a Linode
+    url: "/linode/instances/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+  instance_power:
+    title: Boot, shut down or reboot a Linode
+    method: POST
+    url: "/linode/instances/{{ params.id }}/{{ params.action }}"
+    params:
+      id: {type: integer, required: true}
+      action: {type: string, required: true, pattern: "boot|shutdown|reboot", description: "boot, shutdown or reboot"}
+  list_volumes:
+    title: List volumes
+    returns: list
+    item_fields: {id: "the volume's id", label: "its name", size: "GB", linode_id: "the Linode it's attached to"}
+    url: /volumes
+    output: "{{ response.body.data }}"
+  list_domains:
+    title: List domains
+    returns: list
+    item_fields: {id: "the domain's id", domain: "the name", status: "active, disabled..."}
+    url: /domains
+    output: "{{ response.body.data }}"
+  account:
+    title: Account and balance
+    url: /account
+    output: {balance: "{{ response.body.balance }}", balance_uninvoiced: "{{ response.body.balance_uninvoiced }}", company: "{{ response.body.company }}"}
+test:
+  title: Check the connection
+  url: /profile
+  output: "{{ response.body.username }}"
+access:
+  - name: linodes
+    title: Linodes
+    actions: [list_instances, get_instance]
+    call: {title: Linodes, url: /linode/instances, query: {page_size: 25}}
+  - name: account
+    title: Account
+    actions: [account]
+    call: {title: Account, url: /account}
+help:
+  - "Cloud Manager > your profile (top right) > API Tokens > Create a Personal Access Token. Give Linodes Read Only to list (Read/Write to boot or reboot), and Account Read Only for the balance. Copy it into token."
+help_url: https://cloud.linode.com/profile/tokens

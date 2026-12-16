@@ -1,0 +1,42 @@
+# Provider: seven communications GmbH & Co. KG (seven.io, formerly sms77), Germany (Kiel). Checked 2026-12-05 against the restricted-country list.
+# seven.io API with an API key (app.seven.io > Developer > API keys). A refused key answers 200 with "900", hence ok_when.
+connector: seven
+version: 1
+title: seven.io
+description: "Send text messages worldwide and check your balance with seven.io (formerly sms77)."
+base_url: https://gateway.seven.io/api
+auth: {type: api_key, header: X-Api-Key, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send a text message
+    method: POST
+    url: /sms
+    body: {to: "{{ params.to }}", text: "{{ params.text }}", from: "{{ params.from }}"}
+    params:
+      to: {type: string, required: true, description: "Like 491771783130 (several: comma-separated)"}
+      text: {type: string, required: true}
+      from: {type: string, default: "", description: "Sender name or number (empty: your default)"}
+    output: "{{ response.body }}"
+  balance:
+    title: Read the balance
+    url: /balance
+    query: {json: "1"}
+    ok_when: "{{ response.body.currency }}"
+    output: "{{ response.body }}"
+  lookup:
+    title: Look up a phone number's format and network
+    url: /lookup/format
+    query: {number: "{{ params.number }}"}
+    params:
+      number: {type: string, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /balance
+  query: {json: "1"}
+  ok_when: "{{ response.body.currency }}"
+  output: "seven.io answered"
+help:
+  - "In app.seven.io: Developer > API keys > New. Copy the key."
+help_url: https://app.seven.io/developer

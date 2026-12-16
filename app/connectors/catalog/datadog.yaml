@@ -1,0 +1,61 @@
+# Provider: Datadog, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: datadog
+version: 1
+title: Datadog
+description: Monitors and hosts in Datadog.
+base_url: https://api.{{ secret.site }}/api/v1
+auth:
+  type: api_key
+  header: DD-API-KEY
+  extra_fields:
+  - site
+  - app_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_monitors:
+    title: List the monitors
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      overall_state: OK, Alert, Warn, No Data
+      type: its kind
+    url: /monitor
+    headers: &id001
+      DD-APPLICATION-KEY: '{{ secret.app_key }}'
+    query:
+      name: '{{ params.name }}'
+      page_size: '{{ params.limit }}'
+    params:
+      name:
+        type: string
+      limit: &id002
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+  list_hosts:
+    title: List the hosts
+    returns: list
+    item_fields:
+      name: its name
+      up: true if reporting
+      last_reported_time: a Unix time
+    url: /hosts
+    headers: *id001
+    query:
+      filter: '{{ params.filter }}'
+      count: '{{ params.count }}'
+    params:
+      filter:
+        type: string
+      count: *id002
+    output: '{{ response.body.host_list }}'
+test:
+  title: Check the connection
+  url: /validate
+help:
+- 'In Datadog: Organization settings > API keys, and Application keys. token: the API key; app_key: the application key; site: datadoghq.com,
+  datadoghq.eu...'
+help_url: https://docs.datadoghq.com/api/latest/

@@ -1,0 +1,51 @@
+# Provider: Hunter Web Services, Inc. (Hunter), USA (Wilmington, Delaware; some directories also list California or France). Checked 2026-12-01 against the restricted-country list.
+# Hunter (find and verify business emails) with an API key (hunter.io > API). Searches use credits of your plan.
+connector: hunter
+version: 1
+title: Hunter
+description: "Find the email addresses of a company, find one person's email, and check that an address works."
+base_url: https://api.hunter.io/v2
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  domain_search:
+    title: Find the emails of a company
+    url: /domain-search
+    query: {domain: "{{ params.domain }}", type: "{{ params.type }}", seniority: "{{ params.seniority }}", department: "{{ params.department }}", limit: "{{ params.limit }}"}
+    params:
+      domain: {type: string, required: true, description: "Like acme.com"}
+      type: {type: string, description: "personal or generic"}
+      seniority: {type: string, description: "junior, senior or executive"}
+      department: {type: string, description: "Like sales or executive"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  find_email:
+    title: Find one person's email
+    url: /email-finder
+    query: {domain: "{{ params.domain }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}"}
+    params:
+      domain: {type: string, required: true}
+      first_name: {type: string, required: true}
+      last_name: {type: string, required: true}
+    output: "{{ response.body.data }}"
+  verify_email:
+    title: Check an email address
+    url: /email-verifier
+    query: {email: "{{ params.email }}"}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body.data }}"
+  find_company:
+    title: Read a company by its website
+    url: /companies/find
+    query: {domain: "{{ params.domain }}"}
+    params:
+      domain: {type: string, required: true}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /account
+  output: "{{ response.body.data.email }}"
+help:
+  - "At hunter.io: your name > API > copy your API key into token."
+help_url: https://hunter.io/api-documentation/v2

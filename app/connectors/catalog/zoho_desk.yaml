@@ -1,0 +1,73 @@
+# Provider: Zoho Corporation Pvt. Ltd., India (Chennai); US office in Austin, Texas. Checked 2026-12-05 against the restricted-country list.
+# Zoho Desk API v1 with a Self Client refresh token, like Zoho CRM; every call names the help desk (orgId header).
+connector: zoho_desk
+version: 1
+title: Zoho Desk
+description: "Tickets and contacts in Zoho Desk."
+base_url: "https://desk.zoho.{{ secret.dc }}/api/v1"
+auth:
+  type: session
+  extra_fields: [dc, org_id]
+  choices: {dc: [com, eu, in, com.au, jp, ca, sa]}
+  labels: {dc: Data center (domain ending), org_id: Organization id}
+  session:
+    url: "https://accounts.zoho.{{ secret.dc }}/oauth/v2/token"
+    method: POST
+    form: {grant_type: refresh_token, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}", refresh_token: "{{ secret.refresh_token }}"}
+    fields: [client_id, client_secret, refresh_token]
+    token: "{{ response.body.access_token }}"
+    prefix: "Zoho-oauthtoken "
+    ttl_seconds: 3300
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_tickets:
+    title: List tickets
+    returns: list
+    item_fields: {id: "the ticket's id", ticketNumber: "its number", subject: "the subject", status: "Open, Closed...", email: "the customer's email", createdTime: "when"}
+    url: /tickets
+    headers: {orgId: "{{ secret.org_id }}"}
+    query: {limit: "{{ params.limit }}", sortBy: "-createdTime", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 20, description: "Up to 100"}
+      status: {type: string, description: "Like Open"}
+    output: "{{ response.body.data }}"
+  create_ticket:
+    title: Open a ticket
+    method: POST
+    url: /tickets
+    headers: {orgId: "{{ secret.org_id }}"}
+    body: {subject: "{{ params.subject }}", description: "{{ params.text }}", departmentId: "{{ params.department_id }}", contact: {email: "{{ params.email }}", lastName: "{{ params.name }}"}}
+    params:
+      subject: {type: string, required: true}
+      text: {type: string}
+      department_id: {type: string, required: true}
+      email: {type: string, required: true}
+      name: {type: string, required: true}
+    output: {id: "{{ response.body.id }}", ticketNumber: "{{ response.body.ticketNumber }}"}
+  add_comment:
+    title: Add a private comment to a ticket
+    method: POST
+    url: "/tickets/{{ params.id }}/comments"
+    headers: {orgId: "{{ secret.org_id }}"}
+    body: {content: "{{ params.text }}", isPublic: false}
+    params:
+      id: {type: string, required: true, pattern: "^[0-9]{1,30}$"}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+  list_departments:
+    title: List departments
+    returns: list
+    item_fields: {id: "the department's id", name: "its name"}
+    url: /departments
+    headers: {orgId: "{{ secret.org_id }}"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /myinfo
+  headers: {orgId: "{{ secret.org_id }}"}
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "At api-console.zoho.com: Add Client > Self Client. Generate a code with scope Desk.tickets.ALL,Desk.basic.READ and trade it for a refresh token."
+  - "Organization id: in Zoho Desk, Setup > Developer Space > API (orgId)."
+help_url: https://api-console.zoho.com/

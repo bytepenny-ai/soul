@@ -1,0 +1,31 @@
+# Provider: Guardian News & Media Limited, United Kingdom (London). Checked 2026-12-05 against the restricted-country list.
+# The Guardian's Open Platform with a free developer key (api-key in the address). Show articles with their link.
+connector: guardian
+version: 1
+title: The Guardian
+description: "Search news articles from The Guardian, with their headlines, summaries and links."
+base_url: https://content.guardianapis.com
+auth: {type: api_key, query_param: api-key}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search:
+    title: Search articles
+    returns: list
+    item_fields: {webTitle: "the headline", webUrl: "link", webPublicationDate: "when", sectionName: "section", fields: "object: trailText (summary), byline"}
+    url: /search
+    query: {q: "{{ params.query }}", section: "{{ params.section }}", from-date: "{{ params.from }}", order-by: newest, page-size: "{{ params.limit }}", show-fields: "trailText,byline"}
+    params:
+      query: {type: string, description: "Words, with AND, OR, NOT"}
+      section: {type: string, description: "Like technology, business, world"}
+      from: {type: string, description: "Like 2026-12-01"}
+      limit: {type: integer, default: 10, description: "Up to 50"}
+    output: "{{ response.body.response.results }}"
+test:
+  title: Check the connection
+  url: /search
+  query: {page-size: 1}
+  ok_when: "{{ response.body.response.total }}"
+  output: "The Guardian answered"
+help:
+  - "Register for a free developer key at open-platform.theguardian.com/access. Copy the key from the email."
+help_url: https://open-platform.theguardian.com/access/

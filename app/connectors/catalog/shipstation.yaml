@@ -1,0 +1,37 @@
+# Provider: Auctane LLC (ShipStation), USA (Austin, Texas). Checked 2026-12-05 against the restricted-country list.
+# ShipStation's API (V1) with an API key as username and an API secret as password.
+connector: shipstation
+version: 1
+title: ShipStation
+description: "Orders, shipments and stores in ShipStation."
+base_url: https://ssapi.shipstation.com
+auth: {type: basic, labels: {username: API key, password: API secret}}
+rate_limit: {requests: 40, per_seconds: 60}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields: {orderId: "the order's id", orderNumber: "its number", orderStatus: "awaiting_shipment, shipped...", customerEmail: "the buyer", orderTotal: "amount", orderDate: "when", shipTo: "object: name, city, country"}
+    url: /orders
+    query: {orderStatus: "{{ params.status }}", pageSize: "{{ params.limit }}", sortBy: OrderDate, sortDir: DESC}
+    params:
+      status: {type: string, default: awaiting_shipment, description: "awaiting_payment, awaiting_shipment, shipped, on_hold, cancelled"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.orders }}"
+  list_shipments:
+    title: List shipments
+    returns: list
+    item_fields: {shipmentId: "the shipment's id", orderNumber: "its order", trackingNumber: "tracking number", carrierCode: "carrier", shipDate: "date", shipmentCost: "cost"}
+    url: /shipments
+    query: {pageSize: "{{ params.limit }}", shipDateStart: "{{ params.since }}", sortBy: ShipDate, sortDir: DESC}
+    params:
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "Like 2026-12-01"}
+    output: "{{ response.body.shipments }}"
+test:
+  title: Check the connection
+  url: /stores
+  output: "ShipStation answered"
+help:
+  - "In ShipStation: Settings > Account > API Settings > Generate API Keys. Copy the API Key and API Secret."
+help_url: https://ship.shipstation.com/settings/api

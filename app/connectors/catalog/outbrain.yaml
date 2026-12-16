@@ -1,0 +1,89 @@
+# Provider: Outbrain Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: outbrain
+version: 1
+title: Outbrain Amplify
+description: Marketers, campaigns and performance reports in Outbrain Amplify (native ads).
+base_url: https://api.outbrain.com/amplify/v0.1
+auth:
+  type: session
+  session:
+    url: /login
+    method: GET
+    basic:
+    - username
+    - password
+    fields:
+    - username
+    - password
+    token: '{{ response.body.OB-TOKEN-V1 }}'
+    header: OB-TOKEN-V1
+    prefix: ''
+    ttl_seconds: 518400
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_marketers:
+    title: List the marketers (ad accounts)
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      enabled: true if on
+      currency: currency
+    url: /marketers
+    output: '{{ response.body.marketers }}'
+  list_campaigns:
+    title: List a marketer's campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      enabled: true if on
+      cpc: cost per click
+      budget: 'object: amount and type'
+    url: /marketers/{{ params.marketer_id }}/campaigns
+    params:
+      marketer_id:
+        pick: marketers
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.campaigns }}'
+  campaign_report:
+    title: A marketer's performance by campaign
+    returns: list
+    item_fields:
+      metadata: 'object: id, name'
+      metrics: 'object: impressions, clicks, spend, ctr, conversions'
+    url: /reports/marketers/{{ params.marketer_id }}/campaigns
+    query:
+      from: '{{ params.from }}'
+      to: '{{ params.to }}'
+      limit: '{{ params.limit }}'
+    params:
+      marketer_id:
+        pick: marketers
+        type: string
+        required: true
+        url_encode: true
+      from:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      to:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.results }}'
+help:
+- 'username and password: the login you use at amplify.outbrain.com (Soul trades it for a token and renews it). The login must be allowed API
+  access by your Outbrain account manager.'
+help_url: https://amplifyv01.docs.apiary.io/
+picks:
+  marketers: {action: list_marketers, value: id, label: name}
+test:
+  title: Check the connection
+  url: /marketers

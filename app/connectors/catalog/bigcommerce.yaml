@@ -1,0 +1,57 @@
+# Provider: BigCommerce Pty. Ltd. / BigCommerce Holdings, Inc., USA (Austin, Texas) and Australia (Sydney). Checked 2026-12-01 against the restricted-country list.
+connector: bigcommerce
+version: 1
+title: BigCommerce
+description: Products and orders of a BigCommerce store.
+base_url: https://api.bigcommerce.com/stores/{{ secret.store_hash }}
+auth:
+  type: api_key
+  header: X-Auth-Token
+  extra_fields:
+  - store_hash
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_products:
+    title: List the products
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      price: price
+      inventory_level: stock
+    url: /v3/catalog/products
+    query:
+      limit: '{{ params.limit }}'
+      keyword: '{{ params.keyword }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+      keyword:
+        type: string
+    output: '{{ response.body.data }}'
+  list_orders:
+    title: List the orders
+    returns: list
+    item_fields:
+      id: the id
+      status: its state
+      total_inc_tax: total
+      date_created: when
+    url: /v2/orders
+    query:
+      limit: '{{ params.limit }}'
+      status_id: '{{ params.status_id }}'
+    params:
+      limit: *id001
+      status_id:
+        type: integer
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /v3/catalog/summary
+help:
+- 'In BigCommerce: Settings > API > Store-level API accounts > create. token: the access token; store_hash: the code in the API path (stores/abc123).'
+help_url: https://developer.bigcommerce.com/docs/rest-catalog

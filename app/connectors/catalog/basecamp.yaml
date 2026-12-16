@@ -1,0 +1,71 @@
+# Provider: 37signals LLC, USA (Chicago, Illinois). Checked 2026-12-05 against the restricted-country list.
+# Basecamp's API (Basecamp 4 accounts) with OAuth 2 from an app registered at launchpad.37signals.com/integrations.
+connector: basecamp
+version: 1
+title: Basecamp
+description: "Projects, to-dos and comments in Basecamp."
+base_url: "https://3.basecampapi.com/{{ secret.account_id }}"
+auth:
+  type: oauth2
+  extra_fields: [account_id]
+  labels: {account_id: Account number}
+  authorize_url: https://launchpad.37signals.com/authorization/new
+  token_url: https://launchpad.37signals.com/authorization/token?type=web_server
+  authorize_params: {type: web_server}
+rate_limit: {requests: 40, per_seconds: 10}
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields:
+      id: "the project's id"
+      name: "its name"
+      description: "what it is"
+      dock: "list: name (todoset, message_board...), id, url (the project's tools)"
+    url: /projects.json
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    output: "{{ response.body }}"
+  list_todolists:
+    title: List a project's to-do lists
+    returns: list
+    item_fields: {id: "the list's id", title: "its name", completed_ratio: "like 3/10"}
+    url: "/buckets/{{ params.project_id }}/todosets/{{ params.todoset_id }}/todolists.json"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    params:
+      project_id: {type: integer, required: true}
+      todoset_id: {type: integer, required: true, description: "The todoset's id in the project's dock"}
+    output: "{{ response.body }}"
+  create_todo:
+    title: Add a to-do
+    method: POST
+    url: "/buckets/{{ params.project_id }}/todolists/{{ params.todolist_id }}/todos.json"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    body: {content: "{{ params.title }}", description: "{{ params.text }}", due_on: "{{ params.due_on }}"}
+    params:
+      project_id: {type: integer, required: true}
+      todolist_id: {type: integer, required: true}
+      title: {type: string, required: true}
+      text: {type: string, description: "Details (HTML is allowed)"}
+      due_on: {type: string, description: "Like 2026-12-31"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.app_url }}"}
+  add_comment:
+    title: Comment on a to-do or message
+    method: POST
+    url: "/buckets/{{ params.project_id }}/recordings/{{ params.recording_id }}/comments.json"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    body: {content: "{{ params.text }}"}
+    params:
+      project_id: {type: integer, required: true}
+      recording_id: {type: integer, required: true, description: "The to-do's or message's id"}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: https://launchpad.37signals.com/authorization.json
+  headers: {User-Agent: "Soul (https://bytepenny.com)"}
+  ok_when: "{{ response.body.identity }}"
+  output: "{{ response.body.identity.first_name }} {{ response.body.identity.last_name }}"
+help:
+  - "Register an app at launchpad.37signals.com/integrations, with Soul's sign-in address as the redirect URI. Copy its Client ID and Client Secret."
+  - "Account number: the number after 3.basecamp.com/ in your Basecamp address."
+help_url: https://launchpad.37signals.com/integrations

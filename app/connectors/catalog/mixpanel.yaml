@@ -1,0 +1,46 @@
+# Provider: Mixpanel, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Mixpanel with a service account (username and secret) and the project's id. US data residency; EU projects use the
+# eu. addresses and aren't covered here.
+connector: mixpanel
+version: 1
+title: Mixpanel
+description: "Send events to Mixpanel and read event counts."
+base_url: https://mixpanel.com/api
+auth: {type: basic, extra_fields: [project_id], labels: {username: Service account username, password: Service account secret, project_id: Project id}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  track_event:
+    title: Send an event
+    method: POST
+    url: https://api.mixpanel.com/import
+    query: {strict: "1", project_id: "{{ params.project_id }}"}
+    body:
+      - event: "{{ params.event }}"
+        properties: {distinct_id: "{{ params.user_id }}", time: "{{ params.time }}", $insert_id: "{{ params.insert_id }}", details: "{{ params.properties }}"}
+    params:
+      project_id: {type: string, required: true}
+      event: {type: string, required: true, description: "Like Signed up"}
+      user_id: {type: string, required: true}
+      time: {type: integer, required: true, description: "Unix time in seconds"}
+      insert_id: {type: string, required: true, description: "A unique id, so a retry isn't counted twice"}
+      properties: {type: object}
+    output: "{{ response.body }}"
+  event_counts:
+    title: Count an event by day
+    url: /query/segmentation
+    query: {project_id: "{{ params.project_id }}", event: "{{ params.event }}", from_date: "{{ params.from }}", to_date: "{{ params.to }}", unit: day}
+    params:
+      project_id: {type: string, required: true}
+      event: {type: string, required: true}
+      from: {type: string, required: true, description: "Like 2026-12-01"}
+      to: {type: string, required: true}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /app/me
+  ok_when: "{{ response.body.results }}"
+  output: "{{ response.body.results.name }}"
+help:
+  - "In Mixpanel: Organization Settings > Service Accounts > Add. Give it access to the project. Copy its username and secret."
+  - "Project id: Project Settings > Overview."
+help_url: https://docs.mixpanel.com/docs/orgs-and-projects/service-accounts

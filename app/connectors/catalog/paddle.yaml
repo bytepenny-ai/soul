@@ -1,0 +1,65 @@
+# Provider: Paddle.com Market Ltd, United Kingdom (London). Checked 2026-11-29 against the restricted-country list.
+# Paddle Billing (software sales, a merchant of record) with an API key (Developer tools > Authentication).
+connector: paddle
+version: 1
+title: Paddle
+description: "Transactions, customers and subscriptions of software sold through Paddle."
+base_url: "{{ env.api }}"
+environments:
+  live: {api: https://api.paddle.com}
+  sandbox: {api: https://sandbox-api.paddle.com}
+auth: {type: bearer}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_transactions:
+    title: List transactions
+    returns: list
+    item_fields:
+      id: "the transaction's id"
+      status: "draft, ready, billed, paid, completed, canceled, past_due"
+      customer_id: "the customer"
+      currency_code: "ISO code"
+      details: "object: totals and line items"
+      created_at: "ISO time"
+    url: /transactions
+    query: {per_page: "{{ params.limit }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string, description: "Only this status, like completed"}
+    output: "{{ response.body.data }}"
+  list_customers:
+    title: List customers
+    returns: list
+    item_fields:
+      id: "the customer's id"
+      name: "name"
+      email: "email"
+      status: "active or archived"
+    url: /customers
+    query: {per_page: "{{ params.limit }}", email: "{{ params.email }}"}
+    params:
+      limit: {type: integer, default: 25}
+      email: {type: string}
+    output: "{{ response.body.data }}"
+  list_subscriptions:
+    title: List subscriptions
+    returns: list
+    item_fields:
+      id: "the subscription's id"
+      status: "active, canceled, past_due, paused, trialing"
+      customer_id: "the customer"
+      next_billed_at: "ISO time"
+    url: /subscriptions
+    query: {per_page: "{{ params.limit }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /customers
+  query: {per_page: 1}
+help:
+  - "In Paddle: Developer tools > Authentication > Generate API key (read only is enough to look)."
+  - "Copy the key into token. Pick sandbox as the environment to try it with test data."
+help_url: https://developer.paddle.com/api-reference/overview

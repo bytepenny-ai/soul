@@ -1,0 +1,40 @@
+# Provider: Listen Notes, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Listen Notes Podcast API with an API key (listennotes.com/api/dashboard).
+connector: listennotes
+version: 1
+title: Listen Notes
+description: "Search podcasts and episodes, and read their details, with Listen Notes."
+base_url: https://listen-api.listennotes.com/api/v2
+auth: {type: api_key, header: X-ListenAPI-Key, labels: {token: API key}}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  search:
+    title: Search podcasts or episodes
+    returns: list
+    item_fields: {id: "its id", title_original: "the title", podcast: "the show", pub_date_ms: "when (ms)", listennotes_url: "its page"}
+    url: /search
+    query: {q: "{{ params.query }}", type: "{{ params.type }}", language: "{{ params.language }}"}
+    params:
+      query: {type: string, required: true}
+      type: {type: string, default: episode, description: "episode or podcast"}
+      language: {type: string, default: English}
+    output: "{{ response.body.results }}"
+  podcast:
+    title: Read a podcast and its latest episodes
+    url: "/podcasts/{{ params.podcast_id }}"
+    params:
+      podcast_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+    output: "{{ response.body }}"
+  episode:
+    title: Read an episode
+    url: "/episodes/{{ params.episode_id }}"
+    params:
+      episode_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /genres
+  output: "Listen Notes answered"
+help:
+  - "At listennotes.com/api/dashboard: sign up for a plan (a free one exists). Copy the API key."
+help_url: https://www.listennotes.com/api/dashboard/

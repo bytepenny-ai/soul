@@ -1,0 +1,43 @@
+# Provider: Rollbar, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Rollbar API v1 with a project access token (read scope).
+connector: rollbar
+version: 1
+title: Rollbar
+description: "Error items and occurrences from Rollbar."
+base_url: https://api.rollbar.com/api/1
+auth: {type: api_key, header: X-Rollbar-Access-Token, labels: {token: Project access token (read)}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_items:
+    title: List error items
+    returns: list
+    item_fields: {id: "the item's id", counter: "its number in the project", title: "the error", level: "error, warning, critical...", status: "active, resolved, muted", total_occurrences: "how many times", last_occurrence_timestamp: "Unix time", environment: "production..."}
+    url: /items
+    query: {status: "{{ params.status }}", level: "{{ params.level }}", environment: "{{ params.environment }}"}
+    params:
+      status: {type: string, default: active}
+      level: {type: string, description: "critical, error, warning..."}
+      environment: {type: string}
+    output: "{{ response.body.result.items }}"
+  get_item:
+    title: Read an item by its number
+    url: "/item_by_counter/{{ params.counter }}"
+    params:
+      counter: {type: integer, required: true}
+    output: "{{ response.body.result }}"
+  resolve_item:
+    title: Mark an item resolved
+    method: PATCH
+    url: "/item/{{ params.id }}"
+    body: {status: resolved}
+    params:
+      id: {type: integer, required: true, description: "The item's id (not its number)"}
+    output: "Resolved"
+test:
+  title: Check the connection
+  url: /project
+  ok_when: "{{ response.body.result.id }}"
+  output: "{{ response.body.result.name }}"
+help:
+  - "In Rollbar: the project's Settings > Project Access Tokens > Create new access token, with read (and write, to resolve items). Copy it."
+help_url: https://docs.rollbar.com/reference/getting-started-1

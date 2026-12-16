@@ -1,0 +1,48 @@
+# Provider: Netlify, Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Netlify (website hosting) with a personal access token (User settings > Applications > Personal access tokens).
+connector: netlify
+version: 1
+title: Netlify
+description: "Sites and their deploys on Netlify: see what is live and what failed."
+base_url: https://api.netlify.com/api/v1
+auth: {type: bearer}
+rate_limit: {requests: 500, per_seconds: 60}
+actions:
+  list_sites:
+    title: List sites
+    returns: list
+    item_fields:
+      id: "the site's id"
+      name: "its name"
+      url: "its address"
+      updated_at: "ISO time"
+    url: /sites
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body }}"
+  list_deploys:
+    title: List a site's deploys
+    returns: list
+    item_fields:
+      id: "the deploy's id"
+      state: "ready, error, building ..."
+      branch: "the branch"
+      created_at: "ISO time"
+      error_message: "why it failed, if it did"
+    url: "/sites/{{ params.site_id }}/deploys"
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      site_id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", pick: sites}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /user
+  output: "{{ response.body.email }}"
+help:
+  - "In Netlify: your picture > User settings > Applications > Personal access tokens > New access token."
+  - "Copy the token into token."
+help_url: https://docs.netlify.com/api/get-started/
+picks:
+  sites: {action: list_sites, value: id, label: name}

@@ -1,0 +1,54 @@
+# Provider: Shortcut Software Company, USA (New York). Checked 2026-12-05 against the restricted-country list.
+# Shortcut's REST API v3 with an API token (Settings > API Tokens).
+connector: shortcut
+version: 1
+title: Shortcut
+description: "Stories, epics and iterations in Shortcut."
+base_url: https://api.app.shortcut.com/api/v3
+auth: {type: api_key, header: Shortcut-Token}
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  search_stories:
+    title: Find stories
+    returns: list
+    item_fields: {id: "the story's id", name: "its title", story_type: "feature, bug or chore", workflow_state_id: "its state", app_url: "link", updated_at: "when"}
+    url: /search/stories
+    query: {query: "{{ params.query }}", page_size: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true, description: "Shortcut's search, like is:started owner:dana"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  create_story:
+    title: Add a story
+    method: POST
+    url: /stories
+    body: {name: "{{ params.title }}", description: "{{ params.text }}", story_type: "{{ params.type }}", workflow_state_id: "{{ params.workflow_state_id }}"}
+    params:
+      title: {type: string, required: true}
+      text: {type: string}
+      type: {type: string, default: feature, description: "feature, bug or chore"}
+      workflow_state_id: {type: integer, required: true, description: "Where it starts (List workflows)"}
+    output: {id: "{{ response.body.id }}", app_url: "{{ response.body.app_url }}"}
+  add_comment:
+    title: Comment on a story
+    method: POST
+    url: "/stories/{{ params.id }}/comments"
+    body: {text: "{{ params.text }}"}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+  list_workflows:
+    title: List workflows and their states
+    returns: list
+    item_fields: {id: "the workflow's id", name: "its name", states: "list: id, name, type"}
+    url: /workflows
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /member
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Shortcut: Settings > Your Account > API Tokens > Generate Token. Copy it."
+help_url: https://app.shortcut.com/settings/account/api-tokens

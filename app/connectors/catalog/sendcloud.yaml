@@ -1,0 +1,52 @@
+# Provider: Sendcloud B.V., Netherlands (Eindhoven). Checked 2026-11-29 against the restricted-country list.
+# Sendcloud (shipping for online shops in Europe) with an integration's API keys (Settings > Integrations > your
+# integration > API). username: the public key, password: the secret key.
+connector: sendcloud
+version: 1
+title: Sendcloud
+description: "Parcels and their tracking status for an online shop (read only)."
+base_url: https://panel.sendcloud.sc/api/v2
+auth: {type: basic}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_parcels:
+    title: List parcels
+    returns: list
+    item_fields:
+      id: "the parcel's id"
+      name: "the recipient"
+      tracking_number: "the tracking number"
+      status: "object: id and message"
+      carrier: "object: code"
+      date_created: "when"
+      tracking_url: "the tracking page"
+    url: /parcels
+    query: {tracking_number: "{{ params.tracking_number }}", parcel_status: "{{ params.status }}", cursor: "{{ params.cursor }}"}
+    params:
+      tracking_number: {type: string}
+      status: {type: integer, description: "A status id, like 11 delivered"}
+      cursor: {type: string, description: "The next page's cursor from an earlier call"}
+    output: "{{ response.body.parcels }}"
+  get_parcel:
+    title: Read a parcel
+    url: "/parcels/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.parcel }}"
+  list_integrations:
+    title: List the shops connected
+    returns: list
+    item_fields:
+      id: "the integration's id"
+      shop_name: "the shop"
+      shop_url: "its address"
+    url: /integrations
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /user
+  output: "{{ response.body.user.username }}"
+help:
+  - "In Sendcloud: Settings > Integrations > open the integration (or add an API one) > the API keys."
+  - "Copy the public key into username and the secret key into password."
+help_url: https://api.sendcloud.dev/docs/sendcloud-public-api/getting-started

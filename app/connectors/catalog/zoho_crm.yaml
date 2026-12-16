@@ -1,0 +1,66 @@
+# Provider: Zoho Corporation Pvt. Ltd., India (Chennai); US office in Austin, Texas. Checked 2026-12-05 against the restricted-country list.
+# Zoho CRM API v7 with a Self Client: its client id and secret and a refresh token (api-console.zoho.com).
+# Zoho wants "Zoho-oauthtoken" before the token, so the refresh token is traded for an access token here.
+connector: zoho_crm
+version: 1
+title: Zoho CRM
+description: "Leads, contacts, deals and other records in Zoho CRM."
+base_url: "https://www.zohoapis.{{ secret.dc }}/crm/v7"
+auth:
+  type: session
+  extra_fields: [dc]
+  choices: {dc: [com, eu, in, com.au, jp, ca, sa]}
+  labels: {dc: Data center (domain ending)}
+  session:
+    url: "https://accounts.zoho.{{ secret.dc }}/oauth/v2/token"
+    method: POST
+    form: {grant_type: refresh_token, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}", refresh_token: "{{ secret.refresh_token }}"}
+    fields: [client_id, client_secret, refresh_token]
+    token: "{{ response.body.access_token }}"
+    prefix: "Zoho-oauthtoken "
+    ttl_seconds: 3300
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_records:
+    title: List records of a module
+    returns: list
+    item_fields: {id: "the record's id", Full_Name: "name (people)", Email: "email", Deal_Name: "name (deals)", Modified_Time: "when it last changed"}
+    url: "/{{ params.module }}"
+    query: {fields: "{{ params.fields }}", per_page: "{{ params.limit }}", sort_by: Modified_Time, sort_order: desc}
+    params:
+      module: {type: string, required: true, pattern: "^[A-Za-z_]{2,40}$", description: "Leads, Contacts, Accounts, Deals..."}
+      fields: {type: string, default: "Full_Name,Email", description: "Comma separated field names"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  search_records:
+    title: Search a module
+    returns: list
+    item_fields: {id: "the record's id"}
+    url: "/{{ params.module }}/search"
+    query: {email: "{{ params.email }}", word: "{{ params.word }}"}
+    params:
+      module: {type: string, required: true, pattern: "^[A-Za-z_]{2,40}$"}
+      email: {type: string}
+      word: {type: string, description: "Any word in the record"}
+    accept_status: [204]
+    output: "{{ response.body.data }}"
+  create_record:
+    title: Add a record (like a lead)
+    method: POST
+    url: "/{{ params.module }}"
+    body: {data: ["{{ params.fields }}"]}
+    params:
+      module: {type: string, required: true, pattern: "^[A-Za-z_]{2,40}$"}
+      fields: {type: object, required: true, description: "Like {\"Last_Name\": \"Cohen\", \"Email\": \"dana@acme.com\", \"Company\": \"Acme\"}"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {type: CurrentUser}
+  ok_when: "{{ response.body.users }}"
+  output: "{{ response.body.users.0.full_name }}"
+help:
+  - "At api-console.zoho.com (your data center's): Add Client > Self Client. Copy the Client ID and Client Secret."
+  - "Generate Code with scopes ZohoCRM.modules.ALL,ZohoCRM.users.READ, then trade the code for a refresh token (POST /oauth/v2/token with grant_type=authorization_code). Paste the refresh token."
+  - "Data center: com, eu, in, com.au, jp, ca or sa, as in your Zoho address."
+help_url: https://api-console.zoho.com/

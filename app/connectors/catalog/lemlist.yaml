@@ -1,0 +1,44 @@
+# Provider: lemlist SAS, France (Paris). Checked 2026-12-05 against the restricted-country list.
+# lemlist's API with the team's API key (Settings > Integrations), sent as access_token in the address.
+connector: lemlist
+version: 1
+title: lemlist
+description: "Campaigns and leads in lemlist, the cold email and outreach tool."
+base_url: https://api.lemlist.com/api
+auth: {type: api_key, query_param: access_token}
+rate_limit: {requests: 10, per_seconds: 2}
+actions:
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields: {_id: "the campaign's id", name: "its name", status: "running, paused..."}
+    url: /campaigns
+    output: "{{ response.body }}"
+  add_lead:
+    title: Add a lead to a campaign
+    method: POST
+    url: "/campaigns/{{ params.campaign_id }}/leads/{{ params.email }}"
+    query: {deduplicate: "true"}
+    body: {firstName: "{{ params.first_name }}", lastName: "{{ params.last_name }}", companyName: "{{ params.company }}"}
+    params:
+      campaign_id: {type: string, required: true, pattern: "^[A-Za-z0-9_]{3,64}$"}
+      email: {type: string, required: true, url_encode: true}
+      first_name: {type: string}
+      last_name: {type: string}
+      company: {type: string}
+    output: "{{ response.body }}"
+  unsubscribe:
+    title: Stop all emails to a person
+    method: POST
+    url: "/unsubscribes/{{ params.email }}"
+    params:
+      email: {type: string, required: true, url_encode: true}
+    output: "Unsubscribed"
+test:
+  title: Check the connection
+  url: /team
+  ok_when: "{{ response.body._id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In lemlist: Settings > Integrations > API > Generate. Copy the key."
+help_url: https://app.lemlist.com/settings/integrations

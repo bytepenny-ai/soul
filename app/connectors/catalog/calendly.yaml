@@ -1,0 +1,42 @@
+# Calendly API v2 with a personal access token (Integrations & apps > API and webhooks). Lists need the user's URI,
+# which Who am I gives.
+connector: calendly
+version: 1
+title: Calendly
+description: Scheduled events and their invitees.
+base_url: https://api.calendly.com
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  who_am_i:
+    title: Who am I (my user URI)
+    url: /users/me
+    output: {uri: "{{ response.body.resource.uri }}", name: "{{ response.body.resource.name }}", organization: "{{ response.body.resource.current_organization }}"}
+  list_events:
+    title: List scheduled events
+    returns: list
+    item_fields: {uri: "the event's URI (its uuid is the last part)", name: "the event type's name", start_time: "when (UTC)", end_time: "", status: "active or canceled", location: "object: type, join_url"}
+    url: /scheduled_events
+    query: {user: "{{ params.user }}", status: "{{ params.status }}", min_start_time: "{{ params.from }}", count: "{{ params.limit }}", sort: "start_time:asc"}
+    params:
+      user: {type: string, required: true, pattern: "https://api\\.calendly\\.com/users/[\\w-]+", description: "Your user URI, from Who am I"}
+      status: {type: string, default: active, pattern: "active|canceled"}
+      from: {type: string, description: "Only events from this time, like 2026-11-22T00:00:00Z"}
+      limit: {type: integer, default: 20, description: "At most 100"}
+    output: "{{ response.body.collection }}"
+  list_invitees:
+    title: List an event's invitees
+    returns: list
+    item_fields: {name: "their name", email: "their email", status: "active or canceled", questions_and_answers: "list: question, answer"}
+    url: "/scheduled_events/{{ params.event_uuid }}/invitees"
+    params:
+      event_uuid: {type: string, required: true, pattern: "[\\w-]+", description: "The last part of the event's URI"}
+    output: "{{ response.body.collection }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.resource.email }}"
+help:
+  - "Calendly > Integrations & apps > API and webhooks > Personal access tokens > Generate new token. Copy it into token."
+  - "In a workflow, run Who am I first: List scheduled events needs its uri."
+help_url: https://calendly.com/integrations/api_webhooks

@@ -1,0 +1,48 @@
+# Provider: Etsy, Inc., USA (Brooklyn, New York). Checked 2026-12-05 against the restricted-country list.
+# Etsy Open API v3's public calls with an app's key (x-api-key). Reading a shop's orders needs OAuth, not covered here.
+connector: etsy
+version: 1
+title: Etsy
+description: "Search Etsy listings and read public shops and their listings."
+base_url: https://openapi.etsy.com/v3/application
+auth: {type: api_key, header: x-api-key, labels: {token: "API key (keystring, or keystring:shared secret if Etsy asks for both)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_listings:
+    title: Search active listings
+    returns: list
+    item_fields: {listing_id: "the listing's id", title: "its title", price: "object: amount, divisor, currency_code", url: "its page", shop_id: "the shop", num_favorers: "how many liked it"}
+    url: /listings/active
+    query: {keywords: "{{ params.keywords }}", limit: "{{ params.limit }}", sort_on: "{{ params.sort }}"}
+    params:
+      keywords: {type: string, required: true}
+      limit: {type: integer, default: 25, description: "Up to 100"}
+      sort: {type: string, default: score, description: "score, created, price or updated"}
+    output: "{{ response.body.results }}"
+  find_shop:
+    title: Find a shop by name
+    returns: list
+    item_fields: {shop_id: "the shop's id", shop_name: "its name", url: "its page", listing_active_count: "how many listings", review_average: "rating"}
+    url: /shops
+    query: {shop_name: "{{ params.name }}"}
+    params:
+      name: {type: string, required: true}
+    output: "{{ response.body.results }}"
+  shop_listings:
+    title: List a shop's active listings
+    returns: list
+    item_fields: {listing_id: "the listing's id", title: "its title", price: "object: amount, divisor, currency_code", quantity: "how many", url: "its page"}
+    url: "/shops/{{ params.shop_id }}/listings/active"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      shop_id: {type: integer, required: true}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /openapi-ping
+  ok_when: "{{ response.body.application_id }}"
+  output: "Etsy app {{ response.body.application_id }}"
+help:
+  - "At etsy.com/developers: Create a New App. Copy its keystring (and its shared secret, if Etsy asks for both: then paste keystring:shared secret)."
+help_url: https://www.etsy.com/developers/your-apps

@@ -1,0 +1,36 @@
+# Provider: GitHub, Inc. (npm registry; a Microsoft company), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# The public npm registry: no account needed.
+connector: npm
+version: 1
+title: npm registry
+description: "Search JavaScript packages and read their versions and download counts on npm."
+base_url: https://registry.npmjs.org
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Search packages
+    returns: list
+    item_fields: {package: "object: name, version, description, date, links", score: "object: final", downloads: "object: weekly"}
+    url: /-/v1/search
+    query: {text: "{{ params.query }}", size: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true, description: "Like react"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.objects }}"
+  latest:
+    title: Read a package's latest version
+    url: "/{{ params.package }}/latest"
+    params:
+      package: {type: string, required: true, url_encode: true, description: "Like react or @types/node"}
+    output: {name: "{{ response.body.name }}", version: "{{ response.body.version }}", description: "{{ response.body.description }}", license: "{{ response.body.license }}"}
+  downloads:
+    title: Count a package's downloads
+    url: "https://api.npmjs.org/downloads/point/{{ params.period }}/{{ params.package }}"
+    params:
+      package: {type: string, required: true, pattern: "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$", description: "Like react or @types/node"}
+      period: {type: string, default: last-week, pattern: "^(last-(day|week|month|year)|[0-9]{4}-[0-9]{2}-[0-9]{2}(:[0-9]{4}-[0-9]{2}-[0-9]{2})?)$", description: "last-day, last-week, last-month or 2026-11-01:2026-11-30"}
+    output: "{{ response.body }}"
+help:
+  - "Nothing to connect: the npm registry is public."
+help_url: https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md

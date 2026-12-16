@@ -1,0 +1,137 @@
+template: whatsapp_agent
+title: WhatsApp Chat Agent
+description: An AI assistant on your WhatsApp Business number that answers customers from your own information (FAQ, prices, hours, policies, your site's pages). When a customer wants a person, your team gets an email, and a ticket if you keep tickets.
+audience: Any business whose customers write to it on WhatsApp.
+public_chat: true  # its public id names the address Meta's webhook calls (whatsapp/agent.py)
+order: 2  # after the Website Chat Agent on the Ready-made systems page
+slots:
+  agent_store:
+    title: Where the conversation log is kept
+    builtin: kv
+    help: "Soul's own store: free and nothing to set up. Only details are kept (time, length, messages, hand-off), never the text, for 30 days."
+  whatsapp:
+    title: Your WhatsApp Business number
+    connectors: [whatsapp]
+    help: "The WhatsApp Business connection the assistant answers from (Meta's WhatsApp Cloud API)."
+  mail_out:
+    title: Sending email to your team
+    connectors: [brevo, sendgrid, mailgun, resend, postmark, mailjet]
+    help: "The mail service that emails your team when a customer asks for a person."
+    adapter: mail_out
+  ticket_store:
+    title: Also open a ticket
+    required: false
+    opt_in: true
+    connectors: [gitlab, zendesk, github, jira]
+    unlocks: [whatsapp-agent-ticket]
+    none_label: "Email only"
+    help: "Each request for a person also becomes a ticket in this service. Use the Customer Helpdesk's project to see them on its dashboard too."
+    driver: tickets
+settings:
+  company:
+    title: Company name
+    placeholder: Acme Ltd.
+    help: "How the assistant names your company."
+  bot_name:
+    title: Assistant's name
+    default: Assistant
+    help: "How the assistant names itself when asked."
+  instructions:
+    title: Extra instructions
+    required: false
+    multiline: true
+    placeholder: "Be warm and brief. Mention free delivery on orders over 50. Never discuss competitors."
+    help: "How the assistant should talk and act, added to its own rules: its tone, things to always or never say, when to suggest a person. Facts it answers from (prices, hours, policies) go under Knowledge on the dashboard. Up to 1,000 characters."
+  ai_route:
+    route: true
+    title: AI that answers
+    help: "The AI route that answers customers. Best: a route only for this assistant, with a monthly budget and prompt-attack blocking on (AI gateway & routes), so the public can never spend more than that."
+  daily_limit:
+    title: Answers a day, at most
+    default: "1000"
+    choices: [{value: "200", label: "200"}, {value: "500", label: "500"}, {value: "1000", label: "1,000"}, {value: "2000", label: "2,000"}, {value: "5000", label: "5,000"}, {value: "0", label: "No daily limit"}]
+    help: "For all customers together. Past it, the assistant stays quiet until tomorrow (UTC) and your team answers from WhatsApp. Stops a flood of messages before it reaches your monthly budget."
+  after_handoff:
+    title: After a customer asks for a person
+    default: pause
+    choices: [{value: pause, label: "The assistant pauses for that customer"}, {value: keep, label: "The assistant keeps answering"}]
+    help: "Pause: the assistant stays quiet to that customer for the hours below, so a person from your team can answer in the WhatsApp Business app without the assistant answering too. Keep: your team is told, and the assistant goes on answering."
+  pause_hours:
+    title: Pause for
+    default: "8"
+    choices: [{value: "2", label: "2 hours"}, {value: "8", label: "8 hours"}, {value: "24", label: "24 hours"}]
+    help: "Only when the assistant pauses. After that it answers that customer again."
+  media_reply:
+    title: Answer to photos, voice and other messages
+    default: "Sorry, I can read text messages only. Please write your question."
+    help: "The assistant reads text only. Write this in your customers' language."
+  team_email:
+    title: Your team's address
+    placeholder: support@yourcompany.com
+    help: "Where requests for a person are emailed, with the customer's phone number and the conversation."
+  from_email:
+    title: Sender address
+    placeholder: assistant@yourcompany.com
+    help: "The address the emails to your team come from. It must be verified in your mail service."
+  from_name:
+    title: Sender name
+    default: WhatsApp assistant
+    help: "The name on the emails to your team."
+  ticket_target:
+    title: Project or repository for the tickets
+    placeholder: yourgroup/helpdesk
+    required: false
+    pick: {slot: ticket_store, lists: {gitlab: projects, github: repos, jira: projects}}
+    help: "Only with Also open a ticket. GitLab: group/project. GitHub: owner/name. Jira: the project key. Zendesk: leave empty."
+deploy_help:
+  - "Deploy creates the assistant. Then, on its dashboard: add what it knows under Knowledge (write it, or import your website's pages), try it, and connect WhatsApp: paste your Meta app's App Secret, then give Meta the webhook address and verify token shown there."
+  - "Each customer's last messages are kept for 24 hours, encrypted with your organization's own key, so the assistant understands follow-up questions. Then they are deleted."
+  - "When a customer wants a person, your team gets an email with their phone number and the conversation, and a ticket if you chose one. Answer them in the WhatsApp Business app."
+  - "Safety: use an AI route only for this assistant, with a monthly budget and prompt-attack blocking on. Each customer gets up to 10 answers a minute and 100 a day, and the assistant answers up to its daily limit."
+  - "Only details of each conversation go in the log (when, how long, how many messages, whether a person was asked for), for 30 days. Never the text or the phone number."
+workflows:
+  whatsapp-agent-handoff:
+    steps:
+      - id: email_team
+        use: mail_out.send
+        connection: "[[ connection.mail_out ]]"
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          to: "[[ settings.team_email ]]"
+          subject: "WhatsApp: {{ input.phone }} asks for a person"
+          text: "A customer on WhatsApp asked for a person.\n\nPhone: {{ input.phone }}\n\nTheir last message:\n{{ input.message }}\n\nThe conversation with the assistant:\n{{ input.transcript }}\n\nAnswer them in the WhatsApp Business app."
+  whatsapp-agent-ticket:
+    steps:
+      - id: create_ticket
+        use: ticket.create
+        connection: "[[ connection.ticket_store ]]"
+        with:
+          target: "[[ settings.ticket_target ]]"
+          title: "WhatsApp: {{ input.phone }}"
+          text: "Customer phone: {{ input.phone }}\n\n{{ input.message }}\n\nThe conversation with the assistant:\n{{ input.transcript }}"
+          labels: "Status::New"
+          confidential: true
+workflow_titles:
+  whatsapp-agent-handoff: Email your team when a customer asks for a person
+  whatsapp-agent-ticket: Open a ticket when a customer asks for a person
+dashboard:
+  source:
+    use: sitechat.log
+    connection: agent_store
+    with: {system: whatsapp_agent}
+  id_column: id
+  status_column: outcome
+  statuses: [Answered, Handed off]
+  columns:
+    - {key: id, title: "#", field: id, kind: hidden}
+    - {key: started, title: Started, field: started, kind: date}
+    - {key: outcome, title: Outcome, field: outcome, kind: status}
+    - {key: messages, title: Messages, field: messages}
+    - {key: length, title: Length, field: length}
+    - {key: cost, title: Cost, field: cost, kind: money}
+  tiles:
+    - {title: Answered by the assistant, column: outcome, values: [Answered], tone: good}
+    - {title: Asked for a person, column: outcome, values: [Handed off], tone: warn}
+notes:
+  - "Next, on the dashboard: add what the assistant knows under Knowledge, try it, then connect WhatsApp."

@@ -1,0 +1,28 @@
+# Any RSS or Atom feed, read into a list of entries (connectors/feeds.py). Reddit, Lobsters and most news sites have one.
+connector: rss
+version: 1
+title: RSS feeds
+description: Read any RSS or Atom feed (Reddit, Lobsters, news sites, blogs) as a list of entries.
+rate_limit: {requests: 30, per_seconds: 60}
+actions:
+  read_feed:
+    title: Read a feed
+    returns: list
+    read_as: feed
+    item_fields:
+      id: "the entry's id (or its link)"
+      title: "title"
+      link: "its address"
+      text: "its summary, without HTML"
+      author: "author, when given"
+      published: "when, as the feed writes it"
+      comments: "its comments page, when given (Lobsters, Hacker News)"
+    url: "{{ params.url }}"
+    headers: {User-Agent: "Soul/1.0 (read-only feed reader)", Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml"}
+    output: "{{ response.body }}"
+    params:
+      url: {type: string, required: true, pattern: "https?://\\S+", description: "The feed's address, like https://www.reddit.com/r/LocalLLaMA/.rss or https://lobste.rs/t/ai.rss"}
+help:
+  - "Nothing to connect: give the feed's address in the step."
+  - "Reddit limits readers without an account (it may answer 429 or 404 for a while): poll it every 15 minutes or more."
+  - "Examples: Reddit https://www.reddit.com/r/<subreddit>/.rss | Lobsters https://lobste.rs/t/ai.rss | ynet https://www.ynet.co.il/Integration/StoryRss2.xml | Israel Hayom https://www.israelhayom.co.il/rss.xml | Walla https://rss.walla.co.il/feed/1"

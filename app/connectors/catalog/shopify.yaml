@@ -1,0 +1,60 @@
+# Shopify with a custom app's Admin API access token (Settings > Apps > Develop apps). shop: the part before
+# .myshopify.com.
+connector: shopify
+version: 1
+title: Shopify
+description: Orders and customers in a Shopify store.
+base_url: "https://{{ secret.shop }}.myshopify.com/admin/api/2025-07"
+auth: {type: api_key, header: X-Shopify-Access-Token, extra_fields: [shop]}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields:
+      "id": "order id"
+      "name": "order number, like #1001"
+      "email": "customer's email"
+      "total_price": "total, as text"
+      "currency": "currency code"
+      "financial_status": "paid, pending, refunded..."
+      "created_at": "when, ISO time"
+      "customer": "object: id, first_name, last_name, email"
+      "line_items": "list: title, quantity, price"
+    url: /orders.json
+    query: {status: "{{ params.status }}", limit: "{{ params.limit }}", created_at_min: "{{ params.since }}"}
+    params:
+      status: {type: string, default: any}
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "ISO date, e.g. 2026-11-01"}
+    output: "{{ response.body.orders }}"
+  get_order:
+    title: Read an order
+    url: "/orders/{{ params.id }}.json"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.order }}"
+  find_customers:
+    title: Find customers
+    returns: list
+    item_fields:
+      "id": "customer id"
+      "email": "email"
+      "first_name": "first name"
+      "last_name": "last name"
+      "phone": "phone"
+      "orders_count": "orders so far"
+    url: /customers/search.json
+    query: {query: "{{ params.query }}"}
+    params:
+      query: {type: string, required: true, description: "e.g. email:dana@acme.com"}
+    output: "{{ response.body.customers }}"
+test:
+  title: Check the connection
+  url: /shop.json
+  output: "{{ response.body.shop.name }}"
+help:
+  - "In Shopify admin: Settings > Apps and sales channels > Develop apps > Create an app (if it isn't offered, create the app in Shopify's Dev Dashboard)."
+  - "Configure Admin API scopes: read_orders and read_customers. Install the app."
+  - "Reveal the Admin API access token (shpat_..., shown once) and copy it into token."
+  - "shop: the first part of your store address (acme for acme.myshopify.com)."

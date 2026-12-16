@@ -1,0 +1,45 @@
+# Provider: Syncfusion, Inc. (BoldSign), USA (Morrisville, North Carolina). Checked 2026-12-05 against the restricted-country list.
+# BoldSign API with an API key (BoldSign > API > API key).
+connector: boldsign
+version: 1
+title: BoldSign
+description: "Follow and remind e-signature documents in BoldSign."
+base_url: https://api.boldsign.com/v1
+auth: {type: api_key, header: X-API-KEY, labels: {token: API key}}
+rate_limit: {requests: 50, per_seconds: 3600}
+actions:
+  list_documents:
+    title: List documents
+    returns: list
+    item_fields: {documentId: "the document's id", messageTitle: "its title", status: "InProgress, Completed...", createdDate: "when (Unix time)", signerDetails: "the signers"}
+    url: /document/list
+    query: {Page: "1", PageSize: "{{ params.limit }}", Status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "WaitingForMe, WaitingForOthers, Completed, Declined... (empty: all)"}
+    output: "{{ response.body.result }}"
+  get_document:
+    title: Read a document's details
+    url: /document/properties
+    query: {documentId: "{{ params.document_id }}"}
+    params:
+      document_id: {type: string, required: true}
+    output: "{{ response.body }}"
+  remind:
+    title: Remind the signers
+    method: POST
+    url: /document/remind
+    query: {documentId: "{{ params.document_id }}"}
+    body: {message: "{{ params.message }}"}
+    params:
+      document_id: {type: string, required: true}
+      message: {type: string, default: ""}
+    output: "Reminder sent"
+test:
+  title: Check the connection
+  url: /document/list
+  query: {Page: "1", PageSize: "1"}
+  output: "BoldSign answered"
+help:
+  - "In BoldSign: API > API Key > Generate API Key. Copy it."
+help_url: https://app.boldsign.com/api-management/api-key

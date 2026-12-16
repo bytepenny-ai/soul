@@ -1,0 +1,20 @@
+template: vacation_rental
+listed: false  # hidden in the beta until its workflows and dashboard are built
+title: Vacation rental host
+description: Bookings from every platform in one calendar, guest messages, cleaning and check-in reminders, and income at a glance.
+audience: Owners of rooms, apartments and small hotels.
+slots:
+  bookings:
+    title: Where bookings come from
+    connectors: [ical]
+  guest_message:
+    title: Messaging guests
+    connectors: [whatsapp, twilio, sendgrid, mailgun, microsoft365, google, resend, postmark]
+  payments:
+    title: Payments
+    required: false
+    connectors: [stripe, paypal]
+  chat_notify:
+    title: Alerts to you and your cleaners
+    required: false
+    connectors: [slack, discord, mattermost, zulip]

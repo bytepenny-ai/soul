@@ -1,0 +1,40 @@
+# Provider: The Jenkins project (CD Foundation, part of The Linux Foundation), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Jenkins Remote Access API on your own server, with a user's name and API token (user menu > Security > API token).
+connector: jenkins
+version: 1
+title: Jenkins
+description: "List jobs, start builds and read build results on your Jenkins server."
+base_url: "https://{{ secret.host }}"
+auth: {type: basic, extra_fields: [host], labels: {username: User name, password: API token, host: "Your Jenkins (like ci.acme.com)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_jobs:
+    title: List jobs
+    returns: list
+    item_fields: {name: "the job's name", color: "blue ok, red failed, notbuilt...", url: "its link"}
+    url: /api/json
+    query: {tree: "jobs[name,color,url]"}
+    output: "{{ response.body.jobs }}"
+  build:
+    title: Start a build
+    method: POST
+    url: "/job/{{ params.job }}/build"
+    params:
+      job: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+    output: "Build started"
+  last_build:
+    title: Read a job's last build
+    url: "/job/{{ params.job }}/lastBuild/api/json"
+    query: {tree: "number,result,building,duration,timestamp,url"}
+    params:
+      job: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /api/json
+  query: {tree: "mode"}
+  output: "Jenkins answered"
+help:
+  - "In Jenkins: your user menu > Security > API Token > Add new token. Copy it, and use your Jenkins user name."
+  - "Your Jenkins: its address without https://."
+help_url: https://www.jenkins.io/doc/book/using/remote-access-api/

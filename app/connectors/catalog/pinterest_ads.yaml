@@ -1,0 +1,95 @@
+# Provider: Pinterest, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: pinterest_ads
+version: 1
+title: Pinterest Ads
+description: Pinterest ad accounts, campaigns and their results.
+base_url: https://api.pinterest.com/v5
+auth:
+  type: oauth2
+  authorize_url: https://www.pinterest.com/oauth/
+  token_url: https://api.pinterest.com/v5/oauth/token
+  client_auth: basic
+  scopes:
+  - ads:read
+  - ads:write
+  - user_accounts:read
+  scope_separator: ','
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_ad_accounts:
+    title: List my ad accounts
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      currency: currency
+      country: its country
+    url: /ad_accounts
+    output: '{{ response.body.items }}'
+  list_campaigns:
+    title: List an ad account's campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: ACTIVE, PAUSED...
+      objective_type: its goal
+      daily_spend_cap: daily limit
+    url: /ad_accounts/{{ params.account_id }}/campaigns
+    query:
+      page_size: '{{ params.limit }}'
+    params:
+      account_id:
+        pick: ad_accounts
+        type: string
+        required: true
+        url_encode: true
+      limit:
+        type: integer
+        default: 25
+    output: '{{ response.body.items }}'
+  campaign_analytics:
+    title: Results of campaigns
+    url: /ad_accounts/{{ params.account_id }}/campaigns/analytics
+    query:
+      start_date: '{{ params.start_date }}'
+      end_date: '{{ params.end_date }}'
+      campaign_ids: '{{ params.campaign_ids }}'
+      columns: '{{ params.columns }}'
+      granularity: '{{ params.granularity }}'
+    params:
+      account_id:
+        pick: ad_accounts
+        type: string
+        required: true
+        url_encode: true
+      start_date:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end_date:
+        type: string
+        required: true
+      campaign_ids:
+        type: string
+        required: true
+        description: Ids, comma-separated
+      columns:
+        type: string
+        default: SPEND_IN_DOLLAR,IMPRESSION_1,CLICKTHROUGH_1
+      granularity:
+        type: string
+        default: DAY
+        description: TOTAL, DAY, WEEK, MONTH
+    output: '{{ response.body }}'
+help:
+- 'At developers.pinterest.com: create an app and ask for Standard access (ads:read needs it). Add Soul''s redirect address and give the App ID
+  and Secret here.'
+help_url: https://developers.pinterest.com/docs/api/v5/
+picks:
+  ad_accounts: {action: list_ad_accounts, value: id, label: name}
+test:
+  title: Check the connection
+  url: /ad_accounts

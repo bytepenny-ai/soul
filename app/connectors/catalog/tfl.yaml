@@ -1,0 +1,40 @@
+# Provider: Transport for London, UK (London). Checked 2026-12-05 against the restricted-country list.
+# TfL Unified API with an app key (api-portal.tfl.gov.uk > Products > Profile > Primary key).
+connector: tfl
+version: 1
+title: Transport for London
+description: "London's Tube, bus and rail: line status, live arrivals and journey plans."
+base_url: https://api.tfl.gov.uk
+auth: {type: api_key, query_param: app_key, labels: {token: App key}}
+rate_limit: {requests: 8, per_seconds: 1}
+actions:
+  line_status:
+    title: Read line status
+    returns: list
+    item_fields: {id: "the line", name: "its name", lineStatuses: "status and reason"}
+    url: "/Line/Mode/{{ params.modes }}/Status"
+    params:
+      modes: {type: string, default: "tube,elizabeth-line,overground,dlr", pattern: "^[a-z,-]+$"}
+    output: "{{ response.body }}"
+  arrivals:
+    title: Read a stop's live arrivals
+    returns: list
+    item_fields: {lineName: "the line", platformName: "platform", destinationName: "going to", timeToStation: "seconds away", expectedArrival: "when"}
+    url: "/StopPoint/{{ params.stop_id }}/Arrivals"
+    params:
+      stop_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$", description: "Like 940GZZLUOXC (Oxford Circus)"}
+    output: "{{ response.body }}"
+  journey:
+    title: Plan a journey
+    url: "/Journey/JourneyResults/{{ params.from }}/to/{{ params.to }}"
+    params:
+      from: {type: string, required: true, url_encode: true, description: "A postcode, stop id or lat,lon"}
+      to: {type: string, required: true, url_encode: true}
+    output: "{{ response.body.journeys }}"
+test:
+  title: Check the connection
+  url: /Line/Meta/Modes
+  output: "TfL answered"
+help:
+  - "At api-portal.tfl.gov.uk: sign up, Products > subscribe to the 500 Requests per min plan > Profile. Copy the primary key."
+help_url: https://api-portal.tfl.gov.uk/

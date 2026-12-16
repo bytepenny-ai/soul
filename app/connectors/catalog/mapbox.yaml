@@ -1,0 +1,60 @@
+# Provider: Mapbox, Inc., USA (Washington, D.C. and San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: mapbox
+version: 1
+title: Mapbox
+description: Turn addresses into places and places into addresses with Mapbox.
+base_url: https://api.mapbox.com
+auth:
+  type: api_key
+  query_param: access_token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  geocode:
+    title: Find a place from an address
+    returns: list
+    item_fields:
+      properties: 'object: name, full_address, coordinates'
+    url: /search/geocode/v6/forward
+    query:
+      q: '{{ params.q }}'
+      limit: '{{ params.limit }}'
+      country: '{{ params.country }}'
+    params:
+      q:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+      country:
+        type: string
+        description: A country code, like il
+    output: '{{ response.body.features }}'
+  reverse:
+    title: Find the address of a place
+    returns: list
+    item_fields:
+      properties: 'object: name, full_address'
+    url: /search/geocode/v6/reverse
+    query:
+      longitude: '{{ params.longitude }}'
+      latitude: '{{ params.latitude }}'
+    params:
+      longitude:
+        type: number
+        required: true
+      latitude:
+        type: number
+        required: true
+    output: '{{ response.body.features }}'
+help:
+- 'At account.mapbox.com: create an access token (public scopes are enough).'
+help_url: https://docs.mapbox.com/api/search/geocoding/
+test:
+  title: Check the connection
+  url: /search/geocode/v6/forward
+  query:
+    q: tel aviv
+    limit: 1

@@ -1,0 +1,65 @@
+# Provider: Automattic Inc. (WordPress.com) and the WordPress Foundation, USA (San Francisco); the software is open source. Checked 2026-12-01 against the restricted-country list.
+connector: wordpress
+version: 1
+title: WordPress
+description: 'Posts of a WordPress site: search, read and add (self-hosted or WordPress.com).'
+base_url: https://{{ secret.host }}/wp-json/wp/v2
+auth:
+  type: basic
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_posts:
+    title: List the posts
+    returns: list
+    item_fields:
+      id: the id
+      title: 'object: rendered'
+      link: its page
+      date: when
+      status: state
+    url: /posts
+    query:
+      search: '{{ params.search }}'
+      per_page: '{{ params.limit }}'
+      status: '{{ params.status }}'
+    params:
+      search:
+        type: string
+      limit:
+        type: integer
+        default: 20
+      status:
+        type: string
+        default: publish
+    output: '{{ response.body }}'
+  create_post:
+    title: Add a post
+    method: POST
+    url: /posts
+    body:
+      title: '{{ params.title }}'
+      content: '{{ params.content }}'
+      status: '{{ params.status }}'
+    params:
+      title:
+        type: string
+        required: true
+      content:
+        type: string
+        required: true
+      status:
+        type: string
+        default: draft
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.name }}'
+help:
+- 'In WordPress: Users > Profile > Application Passwords > add one. username: your login; password: that application password; host: your site''s
+  address.'
+help_url: https://developer.wordpress.org/rest-api/

@@ -1,0 +1,46 @@
+# Provider: Mastodon gGmbH, Germany (Berlin). Checked 2026-12-05 against the restricted-country list.
+# Any Mastodon server, with an access token from an application made in your account (Preferences > Development).
+connector: mastodon
+version: 1
+title: Mastodon
+description: "Post to Mastodon and read your home timeline and notifications."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: bearer, extra_fields: [host], labels: {token: Access token, host: "Your server, like mastodon.social"}}
+rate_limit: {requests: 300, per_seconds: 300}
+actions:
+  post:
+    title: Post a status
+    method: POST
+    url: /statuses
+    body: {status: "{{ params.text }}", visibility: "{{ params.visibility }}", language: "{{ params.language }}"}
+    params:
+      text: {type: string, required: true, description: "Up to 500 characters on most servers"}
+      visibility: {type: string, default: public, description: "public, unlisted, private or direct"}
+      language: {type: string, description: "Like en"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}"}
+  home_timeline:
+    title: Read the home timeline
+    returns: list
+    item_fields: {id: "the post's id", content: "the text (HTML)", account: "object: acct, display_name", created_at: "when", url: "link", reblogs_count: "boosts", favourites_count: "likes"}
+    url: /timelines/home
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20, description: "Up to 40"}
+    output: "{{ response.body }}"
+  notifications:
+    title: Read notifications
+    returns: list
+    item_fields: {id: "the notification's id", type: "mention, follow, favourite, reblog...", account: "object: acct", status: "object: content, url", created_at: "when"}
+    url: /notifications
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /accounts/verify_credentials
+  ok_when: "{{ response.body.id }}"
+  output: "@{{ response.body.acct }}"
+help:
+  - "On your Mastodon server: Preferences > Development > New application, with read and write:statuses. Open it and copy Your access token."
+help_url: https://docs.joinmastodon.org/client/token/

@@ -1,0 +1,34 @@
+# Provider: ZeroBounce LLC, USA (Florida). Checked 2026-12-01 against the restricted-country list.
+# ZeroBounce (email verification) with an API key (zerobounce.net > API). Each check uses a credit.
+connector: zerobounce
+version: 1
+title: ZeroBounce
+description: "Check that an email address exists and is safe to send to, before a campaign or a sign-up."
+base_url: https://api.zerobounce.net/v2
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  validate_email:
+    title: Check an email address
+    url: /validate
+    query: {email: "{{ params.email }}", ip_address: "{{ params.ip }}"}
+    params:
+      email: {type: string, required: true}
+      ip: {type: string, description: "The visitor's address, if you have it (optional)"}
+    output: "{{ response.body }}"
+  find_email:
+    title: Guess a person's email at a company
+    url: /guessformat
+    query: {domain: "{{ params.domain }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}"}
+    params:
+      domain: {type: string, required: true}
+      first_name: {type: string}
+      last_name: {type: string}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /getcredits
+  output: "{{ response.body.Credits }} credits"
+help:
+  - "At zerobounce.net: API > copy your API key into token."
+help_url: https://www.zerobounce.net/docs/email-validation-api-quickstart

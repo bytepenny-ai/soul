@@ -1,0 +1,51 @@
+# Provider: none, open protocol (SSH File Transfer Protocol, no company). Checked 2026-12-03 against the restricted-country list.
+# Soul calls the customer's own server.
+# No company behind it, so the provider rule can't apply: the owner approved adding it anyway (2026-12-03).
+# Talks SFTP directly (connectors/native/), not over HTTP.
+connector: sftp
+version: 1
+title: SFTP
+description: List, read, write and delete files on an SFTP server, from a workflow step.
+driver: sftp
+auth:
+  type: basic
+  extra_fields: [host, port, fingerprint]
+  text_fields: [fingerprint]
+  labels: {host: "Server address", port: "Port (22)", fingerprint: "Server key fingerprint (SHA256:...)", username: "User name"}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list:
+    title: List files in a folder
+    returns: list
+    item_fields: {name: "the file's name", path: "its full path", type: "file or folder", size: "bytes", modified: "unix time"}
+    params:
+      path: {type: string, default: ".", description: "The folder; the start folder when empty"}
+    timeout_seconds: 30
+  read:
+    title: Read a file
+    description: The file's content as text (or base64 for binary files). Files over 1 MB are refused.
+    params:
+      path: {type: string, required: true, description: "The file, like /in/orders.csv"}
+      as: {type: string, default: text, description: "text or base64"}
+    timeout_seconds: 60
+  write:
+    title: Write a file
+    description: Saves the content to the file, replacing it (or adding to it with append).
+    params:
+      path: {type: string, required: true, description: "The file, like /out/report.csv"}
+      content: {type: string, required: true, description: "The text to save (base64 if as is base64). Up to 5 MB"}
+      as: {type: string, default: text, description: "text or base64"}
+      append: {type: boolean, default: false, description: "Add to the end instead of replacing"}
+      make_folders: {type: boolean, default: false, description: "Create missing folders on the way"}
+    timeout_seconds: 60
+  delete:
+    title: Delete a file
+    params:
+      path: {type: string, required: true, description: "The file to delete"}
+    timeout_seconds: 30
+test:
+  title: Check the connection
+help:
+  - "Server address and port: where the SFTP server listens (usually 22). Use the user name and password the server's owner gave you."
+  - "Server key fingerprint: the server's SHA256 fingerprint, so Soul only signs in to the right machine. Get it from the server's owner, or run: ssh-keyscan -t ed25519 HOST | ssh-keygen -lf -  (it prints SHA256:...)."
+  - "If you don't know it yet, type SHA256:unknown and press Test: the error shows the fingerprint the server presents. Compare it with one you trust, then save it."

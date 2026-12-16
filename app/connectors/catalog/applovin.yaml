@@ -1,0 +1,52 @@
+# Provider: AppLovin Corporation, USA (Palo Alto, California). Checked 2026-12-01 against the restricted-country list.
+connector: applovin
+version: 1
+title: AppLovin
+description: Earnings and ad performance reports from AppLovin MAX and AppLovin ads.
+base_url: https://r.applovin.com
+auth:
+  type: api_key
+  query_param: api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  report:
+    title: A report
+    url: /report
+    query:
+      start: '{{ params.start }}'
+      end: '{{ params.end }}'
+      columns: '{{ params.columns }}'
+      format: json
+      report_type: '{{ params.report_type }}'
+    params:
+      start:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      columns:
+        type: string
+        default: day,application,impressions,clicks,revenue
+        description: Comma-separated columns
+      report_type:
+        type: string
+        default: publisher
+        description: publisher or advertiser
+    output: '{{ response.body.results }}'
+help:
+- 'In AppLovin: Account > Keys > the Report Key.'
+help_url: https://developers.applovin.com/
+test:
+  title: Check the connection
+  url: /report
+  query:
+    start: '2026-01-01'
+    end: '2026-01-01'
+    columns: day
+    format: json
+    report_type: publisher

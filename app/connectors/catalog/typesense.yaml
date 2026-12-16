@@ -1,0 +1,44 @@
+# Provider: Typesense, Inc., USA (registered in Delaware); team largely in India. Checked 2026-12-05 against the restricted-country list.
+# A Typesense server (Typesense Cloud or self-hosted) with an API key (X-TYPESENSE-API-KEY header).
+connector: typesense
+version: 1
+title: Typesense
+description: "Search a Typesense collection, and add or update documents in it."
+base_url: "https://{{ secret.host }}"
+auth: {type: api_key, header: X-TYPESENSE-API-KEY, extra_fields: [host], labels: {token: API key, host: "Server address, like xyz.a1.typesense.net"}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  search:
+    title: Search a collection
+    url: "/collections/{{ params.collection }}/documents/search"
+    query: {q: "{{ params.query }}", query_by: "{{ params.fields }}", per_page: "{{ params.limit }}", filter_by: "{{ params.filter }}"}
+    params:
+      collection: {type: string, required: true, pattern: "^[A-Za-z0-9_-]{1,100}$"}
+      query: {type: string, required: true, description: "* for everything"}
+      fields: {type: string, required: true, description: "The fields to search in, like title,description"}
+      filter: {type: string, description: "Like price:<100 && in_stock:true"}
+      limit: {type: integer, default: 10}
+    output: {found: "{{ response.body.found }}", hits: "{{ response.body.hits }}"}
+  upsert_document:
+    title: Add or update a document
+    method: POST
+    url: "/collections/{{ params.collection }}/documents"
+    query: {action: upsert}
+    body: "{{ params.document }}"
+    params:
+      collection: {type: string, required: true, pattern: "^[A-Za-z0-9_-]{1,100}$"}
+      document: {type: object, required: true, description: "The document, with its id"}
+    output: {id: "{{ response.body.id }}"}
+  list_collections:
+    title: List the collections
+    returns: list
+    item_fields: {name: "the collection", num_documents: "how many documents", fields: "list: name, type"}
+    url: /collections
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /collections
+  output: "Typesense answered"
+help:
+  - "In Typesense Cloud: your cluster > Generate API Keys. Copy a key and the host (like xyz.a1.typesense.net). Self-hosted: your server's address and API key."
+help_url: https://typesense.org/docs/latest/api/

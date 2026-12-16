@@ -1,0 +1,56 @@
+# Provider: Ashby, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Ashby's API (every call is a POST) with an API key as username and an empty password.
+connector: ashby
+version: 1
+title: Ashby
+description: "Jobs, candidates and applications in Ashby, the recruiting platform."
+base_url: https://api.ashbyhq.com
+auth: {type: basic, labels: {username: API key, password: "Leave empty"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_jobs:
+    title: List the jobs
+    returns: list
+    item_fields: {id: "the job's id", title: "its title", status: "Open, Closed, Draft..."}
+    method: POST
+    url: /job.list
+    body: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.results }}"
+  search_candidates:
+    title: Find a candidate by email or name
+    returns: list
+    item_fields: {id: "the candidate's id", name: "their name", primaryEmailAddress: "object: value"}
+    method: POST
+    url: /candidate.search
+    body: {email: "{{ params.email }}", name: "{{ params.name }}"}
+    params:
+      email: {type: string}
+      name: {type: string}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.results }}"
+  list_applications:
+    title: List applications
+    returns: list
+    item_fields: {id: "the application's id", status: "Active, Hired, Archived...", candidate: "object: name", job: "object: title", currentInterviewStage: "object: title", createdAt: "when"}
+    method: POST
+    url: /application.list
+    body: {limit: "{{ params.limit }}", jobId: "{{ params.job_id }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 50}
+      job_id: {type: string}
+      status: {type: string, description: "Active, Hired, Archived or Lead"}
+    ok_when: "{{ response.body.success }}"
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /apiKey.info
+  body: {}
+  ok_when: "{{ response.body.success }}"
+  output: "{{ response.body.results.title }}"
+help:
+  - "In Ashby: Admin > Integrations > API Keys > New, with the candidates and jobs reads. Copy it into username; leave the password empty."
+help_url: https://developers.ashbyhq.com/

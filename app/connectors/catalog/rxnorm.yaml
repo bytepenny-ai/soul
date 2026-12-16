@@ -1,0 +1,34 @@
+# Provider: U.S. National Library of Medicine (NIH), USA (Bethesda, Maryland). Checked 2026-12-01 against the restricted-country list.
+# RxNorm, the public names and codes of medicines. No account or key.
+connector: rxnorm
+version: 1
+title: RxNorm
+description: "Look up a medicine's standard name and code, and find ones that interact with it."
+base_url: https://rxnav.nlm.nih.gov/REST
+auth: {type: none}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  find_drug:
+    title: Find a medicine by name
+    url: /drugs.json
+    query: {name: "{{ params.name }}"}
+    params:
+      name: {type: string, required: true}
+    output: "{{ response.body.drugGroup }}"
+  spelling_suggestions:
+    title: Suggest the right spelling of a medicine
+    url: /spellingsuggestions.json
+    query: {name: "{{ params.name }}"}
+    params:
+      name: {type: string, required: true}
+    output: "{{ response.body.suggestionGroup }}"
+  interactions:
+    title: Medicines that interact with one
+    url: /interaction/interaction.json
+    query: {rxcui: "{{ params.rxcui }}"}
+    params:
+      rxcui: {type: string, required: true, description: "The medicine's RxNorm code, from Find a medicine"}
+    output: "{{ response.body }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html

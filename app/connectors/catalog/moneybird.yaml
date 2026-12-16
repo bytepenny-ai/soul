@@ -1,0 +1,60 @@
+# Provider: Moneybird B.V., Netherlands (Zwolle). Checked 2026-12-01 against the restricted-country list.
+connector: moneybird
+version: 1
+title: Moneybird
+description: Contacts and sales invoices in Moneybird accounting.
+base_url: https://moneybird.com/api/v2/{{ secret.administration_id }}
+auth:
+  type: bearer
+  extra_fields:
+  - administration_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      id: the id
+      company_name: company
+      firstname: first name
+      email: address
+    url: /contacts.json
+    query:
+      query: '{{ params.query }}'
+      per_page: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+  list_invoices:
+    title: List the sales invoices
+    returns: list
+    item_fields:
+      id: the id
+      invoice_id: its number
+      state: its state
+      total_price_incl_tax: total
+      due_date: date
+    url: /sales_invoices.json
+    query:
+      filter: '{{ params.filter }}'
+      per_page: '{{ params.limit }}'
+    params:
+      filter:
+        type: string
+        description: Like state:open
+      limit: *id001
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /contacts.json
+  query:
+    per_page: 1
+help:
+- 'At moneybird.com: Settings > External applications > Personal API tokens. administration_id: the number in your Moneybird address.'
+help_url: https://developer.moneybird.com/

@@ -1,0 +1,50 @@
+# Provider: DNSimple Corporation, USA (Jacksonville, Florida; remote team). Checked 2026-12-05 against the restricted-country list.
+# DNSimple API v2 with an account access token; the account id is in the address.
+connector: dnsimple
+version: 1
+title: DNSimple
+description: "Domains and DNS records on DNSimple."
+base_url: "https://api.dnsimple.com/v2/{{ secret.account_id }}"
+auth: {type: bearer, extra_fields: [account_id], labels: {token: Account access token, account_id: Account id}}
+rate_limit: {requests: 2400, per_seconds: 3600}
+actions:
+  list_domains:
+    title: List the domains
+    returns: list
+    item_fields: {id: "the domain's id", name: "the domain", state: "registered, hosted...", expires_at: "when it expires", auto_renew: "true or false"}
+    url: /domains
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_records:
+    title: List a zone's DNS records
+    returns: list
+    item_fields: {id: "the record's id", name: "the name (empty: the domain itself)", type: "A, CNAME, MX, TXT...", content: "its value", ttl: "seconds"}
+    url: "/zones/{{ params.zone }}/records"
+    query: {type: "{{ params.type }}", per_page: 100}
+    params:
+      zone: {type: string, required: true, pattern: "^[a-z0-9.-]{3,253}$", description: "Like acme.com"}
+      type: {type: string}
+    output: "{{ response.body.data }}"
+  create_record:
+    title: Add a DNS record
+    method: POST
+    url: "/zones/{{ params.zone }}/records"
+    body: {name: "{{ params.name }}", type: "{{ params.type }}", content: "{{ params.content }}", ttl: "{{ params.ttl }}"}
+    params:
+      zone: {type: string, required: true, pattern: "^[a-z0-9.-]{3,253}$"}
+      name: {type: string, description: "Like www (empty: the domain itself)"}
+      type: {type: string, required: true}
+      content: {type: string, required: true}
+      ttl: {type: integer, default: 3600}
+    output: {id: "{{ response.body.data.id }}"}
+test:
+  title: Check the connection
+  url: https://api.dnsimple.com/v2/whoami
+  ok_when: "{{ response.body.data }}"
+  output: "DNSimple answered"
+help:
+  - "In DNSimple: Account > Access tokens > New access token. Copy it."
+  - "Account id: the number in your account's address (dnsimple.com/a/12345/...)."
+help_url: https://dnsimple.com/user

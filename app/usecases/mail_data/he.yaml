@@ -1,0 +1,97 @@
+# Shipped wording of each system's emails, in Hebrew. {words} in braces are filled in when the email is sent.
+helpdesk:
+  confirmation:
+    subject: "קיבלנו את פנייתך ({ticket})"
+    text: |
+      שלום {name},
+
+      תודה שפנית אלינו. פנייתך "{subject}" נרשמה כפנייה {ticket}. נשיב בהקדם בדואר אלקטרוני.
+
+      {from_name}
+  reply:
+    subject: "תשובה: {subject} ({ticket})"
+    text: |
+      {reply}
+
+      {from_name}
+      פנייה {ticket}
+  resolved:
+    subject: "פנייתך טופלה ({ticket})"
+    text: |
+      שלום,
+
+      פנייתך "{subject}" ({ticket}) סומנה כטופלה. אם עדיין נדרשת עזרה, אפשר להשיב להודעה זו ונבדוק שוב.
+
+      {from_name}
+crm:
+  lead_received:
+    subject: "תודה שפנית אלינו"
+    text: |
+      שלום {name},
+
+      תודה על הפנייה. קיבלנו אותה ונחזור אליך בקרוב.
+
+      {from_name}
+  team_alert:
+    subject: "ליד חדש: {name}"
+    text: |
+      התקבל ליד חדש.
+
+      שם: {name}
+      אימייל: {email}
+      טלפון: {phone}
+      חברה: {company}
+      מקור: {source}
+
+      הודעה:
+      {message}
+
+      הוא נמצא ב-CRM שלכם כעסקה חדשה.
+  follow_up:
+    subject: "{subject}"
+    text: |
+      שלום {name},
+
+      {text}
+
+      {from_name}
+  sequence_1:
+    subject: "המשך לפנייה: {subject}"
+    text: |
+      שלום {name},
+
+      רציתי לחזור למייל הקודם שלי. האם זה נושא ש-{company} ירצו לבדוק? מספיקה תשובה קצרה, ואשמח לשלוח פרטים נוספים.
+
+      {from_name}
+
+      אם אינכם רוצים לקבל מיילים כאלה, השיבו STOP ולא נכתוב אליכם שוב.
+  sequence_2:
+    subject: "מה דעתך? {subject}"
+    text: |
+      שלום {name},
+
+      אני יודע שיש הרבה עבודה, אז זו רק תזכורת קצרה. אם זה לא הזמן המתאים, פשוט כתבו לי ואחזור אליכם בהמשך.
+
+      {from_name}
+
+      אם אינכם רוצים לקבל מיילים כאלה, השיבו STOP ולא נכתוב אליכם שוב.
+  sequence_3:
+    subject: "הודעה אחרונה: {subject}"
+    text: |
+      שלום {name},
+
+      זו הפנייה האחרונה שלי בינתיים. אם זה יהיה רלוונטי בהמשך, פשוט השיבו למייל הזה ונמשיך משם.
+
+      {from_name}
+
+      אם אינכם רוצים לקבל מיילים כאלה, השיבו STOP ולא נכתוב אליכם שוב.
+  digest:
+    subject: "מעקבים שממתינים: {count}"
+    text: |
+      העסקאות האלה דורשות מעקב היום או שהמועד שלהן עבר:
+
+      {list}
+
+      פתחו את לוח הבקרה של ה-CRM כדי לטפל בהן.
+
+      {from_name}

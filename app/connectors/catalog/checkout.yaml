@@ -1,0 +1,49 @@
+# Provider: Checkout Ltd (Checkout.com), UK (London). Checked 2026-12-05 against the restricted-country list.
+# Checkout.com API with a secret key (Dashboard > Developers > Keys); sandbox or live.
+connector: checkout
+version: 1
+title: Checkout.com
+description: "Look up payments and make refunds with Checkout.com, the online payment platform."
+base_url: "https://{{ secret.environment }}.checkout.com"
+auth:
+  type: bearer
+  labels: {token: Secret key, environment: Environment}
+  extra_fields: [environment]
+  choices: {environment: [api, api.sandbox]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  get_payment:
+    title: Read a payment
+    url: "/payments/{{ params.payment_id }}"
+    params:
+      payment_id: {type: string, required: true, pattern: "^pay_[a-z0-9]+$"}
+    output: "{{ response.body }}"
+  find_payments:
+    title: Find payments by your reference
+    returns: list
+    item_fields: {id: "the payment's id", status: "its status", amount: "amount in minor units", currency: "currency", requested_on: "when"}
+    url: /payments
+    query: {reference: "{{ params.reference }}", limit: "{{ params.limit }}"}
+    params:
+      reference: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  refund:
+    title: Refund a payment
+    method: POST
+    url: "/payments/{{ params.payment_id }}/refunds"
+    body: {amount: "{{ params.amount }}", reference: "{{ params.reference }}"}
+    params:
+      payment_id: {type: string, required: true, pattern: "^pay_[a-z0-9]+$"}
+      amount: {type: integer, description: "In minor units, like 1000 for 10.00 (empty: all of it)"}
+      reference: {type: string, default: ""}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /payments
+  query: {reference: soul-connection-test, limit: 1}
+  output: "Checkout.com answered"
+help:
+  - "In the Checkout.com Dashboard: Developers > Keys > Create a new key, with payments read and refund access. Copy the secret key."
+  - "Environment: api.sandbox for a sandbox key, api for a live key."
+help_url: https://www.checkout.com/docs/developer-resources/api/manage-api-keys

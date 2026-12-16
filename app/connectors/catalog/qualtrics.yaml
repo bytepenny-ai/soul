@@ -1,0 +1,38 @@
+# Provider: Qualtrics International Inc., USA (Provo, Utah). Checked 2026-12-05 against the restricted-country list.
+# Qualtrics API v3 with an API token (Account settings > Qualtrics IDs). The data center id is shown on the same page.
+connector: qualtrics
+version: 1
+title: Qualtrics
+description: "Surveys and their details in Qualtrics, the survey and experience platform."
+base_url: "https://{{ secret.subdomain }}.qualtrics.com/API/v3"
+auth: {type: api_key, header: X-API-TOKEN, extra_fields: [subdomain], labels: {token: API token, subdomain: "Data center ID (like iad1)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_surveys:
+    title: List surveys
+    returns: list
+    item_fields: {id: "the survey's id", name: "its name", isActive: "true when open", lastModified: "last changed"}
+    url: /surveys
+    output: "{{ response.body.result.elements }}"
+  get_survey:
+    title: Read a survey
+    url: "/surveys/{{ params.survey_id }}"
+    params:
+      survey_id: {type: string, required: true, pattern: "^[A-Za-z0-9_]+$"}
+    output: "{{ response.body.result }}"
+  list_contacts:
+    title: List a directory's contacts
+    returns: list
+    item_fields: {contactId: "the contact's id", firstName: "first name", lastName: "last name", email: "email"}
+    url: "/directories/{{ params.directory_id }}/contacts"
+    params:
+      directory_id: {type: string, required: true, pattern: "^[A-Za-z0-9_]+$"}
+    output: "{{ response.body.result.elements }}"
+test:
+  title: Check the connection
+  url: /whoami
+  output: "Qualtrics answered for {{ response.body.result.userName }}"
+help:
+  - "In Qualtrics: Account Settings > Qualtrics IDs > API > Generate Token. Copy it."
+  - "The Datacenter ID is on the same page (like iad1 or fra1)."
+help_url: https://www.qualtrics.com/support/integrations/api-integration/overview/

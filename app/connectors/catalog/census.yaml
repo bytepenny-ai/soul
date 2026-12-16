@@ -1,0 +1,28 @@
+# Provider: U.S. Census Bureau, USA (Suitland, Maryland). Checked 2026-12-05 against the restricted-country list.
+# Census Data API with a free API key (api.census.gov/data/key_signup.html).
+connector: census
+version: 1
+title: US Census
+description: "US population, income and housing figures by state, county or place, from the US Census Bureau."
+base_url: https://api.census.gov/data
+auth: {type: api_key, query_param: key, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  query:
+    title: Read figures from a dataset
+    url: "/{{ params.dataset }}"
+    query: {get: "{{ params.variables }}", for: "{{ params.for }}", in: "{{ params.in }}"}
+    params:
+      dataset: {type: string, default: 2023/acs/acs5, pattern: "^[0-9a-z/]+$", description: "Like 2023/acs/acs5 (American Community Survey)"}
+      variables: {type: string, required: true, description: "Like NAME,B01003_001E (name and total population)"}
+      for: {type: string, required: true, description: "Like state:* or county:*"}
+      in: {type: string, description: "Like state:06 (only within California)"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /2023/acs/acs5
+  query: {get: NAME, for: "state:06"}
+  output: "Census answered"
+help:
+  - "Ask for a free key at api.census.gov/data/key_signup.html; it arrives by email and must be activated from there."
+help_url: https://api.census.gov/data/key_signup.html

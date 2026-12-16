@@ -1,0 +1,147 @@
+template: website_agent
+title: Website Chat Agent
+description: An AI assistant on your website that answers visitors from your own information (FAQ, prices, hours, policies, your site's pages). When a visitor wants a person, your team gets an email, and a ticket if you keep tickets.
+audience: Any business whose website visitors ask the same questions.
+public_chat: true
+order: 1  # first on the Ready-made systems page
+slots:
+  agent_store:
+    title: Where the conversation log is kept
+    builtin: kv
+    help: "Soul's own store: free and nothing to set up. Only details are kept (time, length, messages, hand-off), never the text, for 30 days."
+  mail_out:
+    title: Sending email to your team
+    connectors: [brevo, sendgrid, mailgun, resend, postmark, mailjet]
+    help: "The mail service that emails your team when a visitor asks for a person."
+    adapter: mail_out
+  ticket_store:
+    title: Also open a ticket
+    required: false
+    opt_in: true
+    connectors: [gitlab, zendesk, github, jira]
+    unlocks: [website-agent-ticket]
+    none_label: "Email only"
+    help: "Each request for a person also becomes a ticket in this service. Use the Customer Helpdesk's project to see them on its dashboard too."
+    driver: tickets
+  bot_check:
+    title: Bot check (Cloudflare Turnstile)
+    required: false
+    opt_in: true
+    connectors: [turnstile]
+    none_label: "No bot check"
+    help: "Optional and free: a mostly invisible check that a visitor is a person before the first answer and before a message to your team. Choose it if bots start using your chat."
+settings:
+  company:
+    title: Company name
+    placeholder: Acme Ltd.
+    help: "How the assistant names your company."
+  bot_name:
+    title: Assistant's name
+    default: Assistant
+    help: "Shown at the top of the chat. Left as Assistant, it is shown in the chat's language."
+  welcome:
+    title: First message
+    default: "Hi! How can we help you?"
+    help: "What the chat says when a visitor opens it. Left as it is, it is shown in the chat's language."
+  language:
+    title: Language of the chat's buttons
+    default: en
+    choices: [{value: en, label: English}, {value: he, label: Hebrew}, {value: fr, label: French}, {value: es, label: Spanish}, {value: de, label: German}, {value: it, label: Italian}]
+    help: "The buttons and form. The assistant itself answers in the language each visitor writes in."
+  allowed_sites:
+    title: Your website addresses
+    placeholder: yourcompany.com, shop.yourcompany.com
+    help: "Only pages on these addresses (and their subdomains) can use the chat, separated by commas."
+  instructions:
+    title: Extra instructions
+    required: false
+    multiline: true
+    placeholder: "Be warm and brief. Mention free delivery on orders over 50. Never discuss competitors."
+    help: "How the assistant should talk and act, added to its own rules: its tone, things to always or never say, when to suggest a person. Facts it answers from (prices, hours, policies) go under Knowledge on the dashboard. Up to 1,000 characters."
+  ai_route:
+    route: true
+    title: AI that answers
+    help: "The AI route that answers visitors. Best: a route only for this chat, with a monthly budget and prompt-attack blocking on (AI gateway & routes), so the public can never spend more than that."
+  daily_limit:
+    title: Answers a day, at most
+    default: "1000"
+    choices: [{value: "200", label: "200"}, {value: "500", label: "500"}, {value: "1000", label: "1,000"}, {value: "2000", label: "2,000"}, {value: "5000", label: "5,000"}, {value: "0", label: "No daily limit"}]
+    help: "For the whole chat, all visitors together. Past it, the chat asks visitors to use Talk to a person until tomorrow (UTC). Stops a flood of messages before it reaches your monthly budget."
+  bot_check_site_key:
+    title: Turnstile Site key
+    needs_slot: bot_check
+    placeholder: 0x4AAAAAAAxxxxxxxxxxxxxx
+    help: "Cloudflare gives two keys for a Turnstile widget. The Site key goes here: your website shows it to run the check, so it isn't secret. The Secret key goes in the Cloudflare Turnstile connection chosen above. To get them: Cloudflare dashboard > Turnstile > Add widget > add your website's domain > Create."
+  team_email:
+    title: Your team's address
+    placeholder: support@yourcompany.com
+    help: "Where requests for a person are emailed. Reply to that email to answer the visitor."
+  from_email:
+    title: Sender address
+    placeholder: assistant@yourcompany.com
+    help: "The address the emails to your team come from. It must be verified in your mail service."
+  from_name:
+    title: Sender name
+    default: Website assistant
+    help: "The name on the emails to your team."
+  ticket_target:
+    title: Project or repository for the tickets
+    placeholder: yourgroup/helpdesk
+    required: false
+    pick: {slot: ticket_store, lists: {gitlab: projects, github: repos, jira: projects}}
+    help: "Only with Also open a ticket. GitLab: group/project. GitHub: owner/name. Jira: the project key. Zendesk: leave empty."
+deploy_help:
+  - "Deploy creates the assistant. Then, on its dashboard: add what it knows under Knowledge (write it, or import your website's pages), try it, and copy the line to paste into your website."
+  - "Visitors' messages go to your AI route; what the assistant knows goes with each question, so keep it to what visitors ask about."
+  - "When a visitor wants a person, they leave their email and a message; your team gets an email with the conversation, and a ticket if you chose one."
+  - "Safety: use an AI route only for this chat, with a monthly budget and prompt-attack blocking on. Each visitor may send 12 messages a minute and 150 a day, the whole chat answers up to its daily limit, and a conversation up to 50 answers. Add the bot check if bots find your chat."
+  - "Only details of each conversation are kept (when, how long, how many messages, whether a person was asked for), for 30 days. Never the text."
+workflows:
+  website-agent-handoff:
+    steps:
+      - id: email_team
+        use: mail_out.send
+        connection: "[[ connection.mail_out ]]"
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "{{ input.email }}"
+          to: "[[ settings.team_email ]]"
+          subject: "Website chat: {{ input.name }} asks for a person"
+          text: "A visitor on your website asked for a person.\n\nName: {{ input.name }}\nEmail: {{ input.email }}\nPage: {{ input.page }}\n\nTheir message:\n{{ input.message }}\n\nThe conversation with the assistant:\n{{ input.transcript }}\n\nReply to this email to answer them."
+  website-agent-ticket:
+    steps:
+      - id: create_ticket
+        use: ticket.create
+        connection: "[[ connection.ticket_store ]]"
+        with:
+          target: "[[ settings.ticket_target ]]"
+          title: "Website chat: {{ input.name }}"
+          text: "Customer email: {{ input.email }}\nCustomer name: {{ input.name }}\nPage: {{ input.page }}\n\n{{ input.message }}\n\nThe conversation with the assistant:\n{{ input.transcript }}"
+          labels: "Status::New"
+          confidential: true
+          requester: "{{ input.email }}"
+workflow_titles:
+  website-agent-handoff: Email your team when a visitor asks for a person
+  website-agent-ticket: Open a ticket when a visitor asks for a person
+dashboard:
+  source:
+    use: sitechat.log
+    connection: agent_store
+    with: {system: website_agent}
+  id_column: id
+  status_column: outcome
+  statuses: [Answered, Handed off]
+  columns:
+    - {key: id, title: "#", field: id, kind: hidden}
+    - {key: started, title: Started, field: started, kind: date}
+    - {key: outcome, title: Outcome, field: outcome, kind: status}
+    - {key: messages, title: Messages, field: messages}
+    - {key: length, title: Length, field: length}
+    - {key: page, title: Page, field: page}
+    - {key: cost, title: Cost, field: cost, kind: money}
+  tiles:
+    - {title: Answered by the assistant, column: outcome, values: [Answered], tone: good}
+    - {title: Asked for a person, column: outcome, values: [Handed off], tone: warn}
+notes:
+  - "Next, on the dashboard: add what the assistant knows under Knowledge, try it, then copy the line for your website."

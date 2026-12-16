@@ -1,0 +1,37 @@
+# Provider: none, open protocol (SMTP, an IETF standard; no company). Checked 2026-12-03 against the restricted-country list.
+# Soul calls the customer's own mail server. No company behind it, so the provider rule can't apply (as for sftp).
+# Talks SMTP directly (connectors/native/), not over HTTP. Always encrypted.
+connector: smtp
+version: 1
+title: Send email (SMTP)
+description: Send emails through any mail server that supports SMTP (a company mail server, Gmail or Outlook with an app password, a mail service's SMTP).
+driver: smtp
+auth:
+  type: basic
+  extra_fields: [host, port, tls, from_address]
+  text_fields: [from_address]
+  choices: {tls: [ssl, starttls]}
+  labels: {host: "SMTP server address", port: "Port (465 for ssl, 587 for starttls)", tls: "Encryption (ssl or starttls)", from_address: "Send as (email address)", username: "Login", password: "Password or app password"}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  send:
+    title: Send an email
+    description: Sends one email as the connection's address. Up to 50 recipients in all.
+    params:
+      to: {type: string, required: true, description: "One address, or several separated by commas"}
+      subject: {type: string, required: true}
+      text: {type: string, description: "The plain text"}
+      html: {type: string, description: "Optional HTML version; give text or html or both"}
+      cc: {type: string}
+      bcc: {type: string}
+      reply_to: {type: string, description: "Where answers should go"}
+      from_name: {type: string, description: "The sender's display name"}
+      in_reply_to: {type: string, description: "A message_id, to keep the email in the same thread"}
+    timeout_seconds: 60
+test:
+  title: Check the connection
+help:
+  - "Server address and port: from your mail provider (Gmail: smtp.gmail.com, 587 with starttls; Microsoft 365: smtp.office365.com, 587 with starttls)."
+  - "Send as: the address the emails come from. Your server may only allow its own addresses."
+  - "Gmail and Microsoft 365 usually need an app password (or OAuth), not the normal password."
+  - "Set up SPF and DKIM for the sending domain, or the emails may land in spam."

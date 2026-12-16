@@ -1,0 +1,118 @@
+# Provider: X Corp., USA (San Francisco, California; moving to Texas). Checked 2026-12-01 against the restricted-country list.
+connector: x
+version: 1
+title: X (Twitter)
+description: Post on X, read a person's posts and search recent posts.
+base_url: https://api.x.com/2
+auth:
+  type: oauth2
+  authorize_url: https://x.com/i/oauth2/authorize
+  token_url: https://api.x.com/2/oauth2/token
+  client_auth: basic
+  scopes:
+  - tweet.read
+  - tweet.write
+  - users.read
+  - offline.access
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  me:
+    title: Read my account
+    url: /users/me
+    output: '{{ response.body.data }}'
+  post:
+    title: Post
+    method: POST
+    url: /tweets
+    body:
+      text: '{{ params.text }}'
+    params:
+      text:
+        type: string
+        required: true
+        description: Up to 280 characters
+    output: '{{ response.body.data }}'
+  reply:
+    title: Reply to a post
+    method: POST
+    url: /tweets
+    body:
+      text: '{{ params.text }}'
+      reply:
+        in_reply_to_tweet_id: '{{ params.reply_to }}'
+    params:
+      text:
+        type: string
+        required: true
+      reply_to:
+        type: string
+        required: true
+        description: The id of the post to answer
+    output: '{{ response.body.data }}'
+  delete:
+    title: Delete a post
+    method: DELETE
+    url: /tweets/{{ params.id }}
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.data }}'
+  list_posts:
+    title: List a person's posts
+    returns: list
+    item_fields:
+      id: the post's id
+      text: its text
+      created_at: when
+      public_metrics: 'object: likes, reposts, replies'
+    url: /users/{{ params.user_id }}/tweets
+    query:
+      max_results: '{{ params.limit }}'
+      tweet.fields: created_at,public_metrics
+    params:
+      user_id:
+        type: string
+        required: true
+        description: From Read my account
+        url_encode: true
+      limit:
+        type: integer
+        default: 10
+        description: 5 to 100
+    output: '{{ response.body.data }}'
+  search_recent:
+    title: Search posts of the last 7 days
+    returns: list
+    item_fields:
+      id: the post's id
+      text: its text
+      author_id: who
+      created_at: when
+    url: /tweets/search/recent
+    query:
+      query: '{{ params.query }}'
+      max_results: '{{ params.limit }}'
+      tweet.fields: created_at,author_id
+    params:
+      query:
+        type: string
+        required: true
+        description: Like from:acme -is:retweet
+      limit:
+        type: integer
+        default: 10
+        description: 10 to 100
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.data.username }}'
+help:
+- 'At developer.x.com: create a project and an app, turn on OAuth 2.0 (type: Web App, confidential client) and add Soul''s redirect address. Give
+  the Client ID and Client Secret here.'
+- X sells API access in plans; reading and searching need a paid plan, and the free plan only allows a small number of posts each month.
+help_url: https://docs.x.com/x-api/introduction

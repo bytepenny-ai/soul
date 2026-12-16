@@ -1,0 +1,45 @@
+# Provider: Shutterstock, Inc. (GIPHY), USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: giphy
+version: 1
+title: GIPHY
+description: Search animated GIFs with GIPHY.
+base_url: https://api.giphy.com/v1
+auth:
+  type: api_key
+  query_param: api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search GIFs
+    returns: list
+    item_fields:
+      id: the id
+      title: its title
+      url: its page
+      images: 'object: sizes'
+    url: /gifs/search
+    query:
+      q: '{{ params.q }}'
+      limit: '{{ params.limit }}'
+      rating: '{{ params.rating }}'
+    params:
+      q:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+      rating:
+        type: string
+        default: g
+    output: '{{ response.body.data }}'
+help:
+- 'At developers.giphy.com: create an app and copy its API key.'
+help_url: https://developers.giphy.com/docs/api
+test:
+  title: Check the connection
+  url: /gifs/trending
+  query:
+    limit: 1

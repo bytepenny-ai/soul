@@ -1,0 +1,52 @@
+# Provider: Okta, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Okta Management API with an API token (Security > API > Tokens) on your Okta domain.
+connector: okta
+version: 1
+title: Okta
+description: "Users and groups in Okta, the identity and single sign-on service."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: api_key, header: Authorization, prefix: "SSWS ", extra_fields: [host], labels: {token: API token, host: "Okta domain (like acme.okta.com)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_users:
+    title: Find users
+    returns: list
+    item_fields: {id: "the user's id", status: "ACTIVE, SUSPENDED...", profile: "name, email, login...", lastLogin: "last sign-in"}
+    url: /users
+    query: {q: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, default: "", description: "Matches the start of names and emails"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  user_groups:
+    title: List a user's groups
+    returns: list
+    item_fields: {id: "the group's id", profile: "its name and description"}
+    url: "/users/{{ params.user_id }}/groups"
+    params:
+      user_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+  list_groups:
+    title: List groups
+    returns: list
+    item_fields: {id: "the group's id", profile: "its name and description"}
+    url: /groups
+    query: {q: "{{ params.query }}"}
+    params:
+      query: {type: string, default: ""}
+    output: "{{ response.body }}"
+  suspend_user:
+    title: Suspend a user
+    method: POST
+    url: "/users/{{ params.user_id }}/lifecycle/suspend"
+    params:
+      user_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "Suspended"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "Okta answered"
+help:
+  - "In the Okta Admin Console: Security > API > Tokens > Create token. Copy it."
+  - "Okta domain: like acme.okta.com, without https://."
+help_url: https://developer.okta.com/docs/guides/create-an-api-token/

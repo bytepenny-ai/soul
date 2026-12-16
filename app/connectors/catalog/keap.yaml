@@ -1,0 +1,52 @@
+# Provider: Keap (Infusionsoft), USA (Chandler, Arizona). Checked 2026-12-05 against the restricted-country list.
+# Keap REST API v1 with a personal access token or service account key (Keap > Settings > API).
+connector: keap
+version: 1
+title: Keap
+description: "Contacts, tags and orders in Keap (formerly Infusionsoft), the CRM for small businesses."
+base_url: https://api.infusionsoft.com/crm/rest/v1
+auth: {type: api_key, header: X-Keap-API-Key, labels: {token: Personal access token}}
+rate_limit: {requests: 25, per_seconds: 1}
+actions:
+  list_contacts:
+    title: List or find contacts
+    returns: list
+    item_fields: {id: "the contact's id", given_name: "first name", family_name: "last name", email_addresses: "emails", date_created: "when added"}
+    url: /contacts
+    query: {email: "{{ params.email }}", limit: "{{ params.limit }}"}
+    params:
+      email: {type: string, description: "Only this email (empty: all)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.contacts }}"
+  create_contact:
+    title: Add a contact
+    method: POST
+    url: /contacts
+    body: {email_addresses: [{email: "{{ params.email }}", field: EMAIL1}], given_name: "{{ params.first_name }}", family_name: "{{ params.last_name }}"}
+    params:
+      email: {type: string, required: true}
+      first_name: {type: string, default: ""}
+      last_name: {type: string, default: ""}
+    output: "{{ response.body }}"
+  tag_contact:
+    title: Add a tag to a contact
+    method: POST
+    url: "/contacts/{{ params.contact_id }}/tags"
+    body: {tagIds: ["{{ params.tag_id }}"]}
+    params:
+      contact_id: {type: integer, required: true}
+      tag_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  list_tags:
+    title: List tags
+    returns: list
+    item_fields: {id: "the tag's id", name: "its name"}
+    url: /tags
+    output: "{{ response.body.tags }}"
+test:
+  title: Check the connection
+  url: /account/profile
+  output: "Keap answered for {{ response.body.name }}"
+help:
+  - "In Keap: Settings > API > Personal Access Tokens (or Service Account Keys) > New. Copy it."
+help_url: https://developer.infusionsoft.com/pat-and-sak/

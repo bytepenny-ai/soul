@@ -1,0 +1,50 @@
+# Provider: Insightly, Inc. (part of Unbounce), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Insightly CRM API v3.1 with an API key as username and an empty password; the pod is in your API address.
+connector: insightly
+version: 1
+title: Insightly
+description: "Contacts, leads and opportunities in Insightly CRM."
+base_url: "https://api.{{ secret.pod }}.insightly.com/v3.1"
+auth: {type: basic, extra_fields: [pod], labels: {username: API key, password: "Leave empty", pod: "Pod (like na1)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_contacts:
+    title: Find contacts by a field
+    returns: list
+    item_fields: {CONTACT_ID: "the contact's id", FIRST_NAME: "first name", LAST_NAME: "last name", EMAIL_ADDRESS: "email", PHONE: "phone"}
+    url: /Contacts/Search
+    query: {field_name: "{{ params.field }}", field_value: "{{ params.value }}", top: "{{ params.limit }}"}
+    params:
+      field: {type: string, default: EMAIL_ADDRESS}
+      value: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  create_lead:
+    title: Add a lead
+    method: POST
+    url: /Leads
+    body: {FIRST_NAME: "{{ params.first_name }}", LAST_NAME: "{{ params.last_name }}", EMAIL: "{{ params.email }}", ORGANISATION_NAME: "{{ params.company }}", LEAD_DESCRIPTION: "{{ params.text }}"}
+    params:
+      first_name: {type: string}
+      last_name: {type: string, required: true}
+      email: {type: string}
+      company: {type: string}
+      text: {type: string}
+    output: {LEAD_ID: "{{ response.body.LEAD_ID }}"}
+  list_opportunities:
+    title: List opportunities
+    returns: list
+    item_fields: {OPPORTUNITY_ID: "the opportunity's id", OPPORTUNITY_NAME: "its name", OPPORTUNITY_STATE: "OPEN, WON, LOST...", BID_AMOUNT: "its value", FORECAST_CLOSE_DATE: "date"}
+    url: /Opportunities
+    query: {top: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /Users/Me
+  ok_when: "{{ response.body.USER_ID }}"
+  output: "{{ response.body.FIRST_NAME }} {{ response.body.LAST_NAME }}"
+help:
+  - "In Insightly: your avatar > User Settings > API. Copy the API key into username (leave the password empty), and the pod from the API URL shown (like na1 in api.na1.insightly.com)."
+help_url: https://api.insightly.com/v3.1/Help

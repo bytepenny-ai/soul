@@ -1,0 +1,111 @@
+# Provider: Pinterest, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: pinterest
+version: 1
+title: Pinterest
+description: Create pins and boards on Pinterest and list them.
+base_url: https://api.pinterest.com/v5
+auth:
+  type: oauth2
+  authorize_url: https://www.pinterest.com/oauth/
+  token_url: https://api.pinterest.com/v5/oauth/token
+  client_auth: basic
+  scopes:
+  - user_accounts:read
+  - boards:read
+  - boards:write
+  - pins:read
+  - pins:write
+  scope_separator: ','
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  account:
+    title: Read my account
+    url: /user_account
+    output: '{{ response.body }}'
+  list_boards:
+    title: List my boards
+    returns: list
+    item_fields:
+      id: the board's id
+      name: its name
+      pin_count: how many pins
+    url: /boards
+    query:
+      page_size: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 25
+    output: '{{ response.body.items }}'
+  create_board:
+    title: Create a board
+    method: POST
+    url: /boards
+    body:
+      name: '{{ params.name }}'
+      description: '{{ params.description }}'
+    params:
+      name:
+        type: string
+        required: true
+      description:
+        type: string
+    output: '{{ response.body }}'
+  create_pin:
+    title: Create a pin from an image address
+    method: POST
+    url: /pins
+    body:
+      board_id: '{{ params.board_id }}'
+      title: '{{ params.title }}'
+      description: '{{ params.description }}'
+      link: '{{ params.link }}'
+      media_source:
+        source_type: image_url
+        url: '{{ params.image_url }}'
+    params:
+      board_id:
+        pick: boards
+        type: string
+        required: true
+      image_url:
+        type: string
+        required: true
+        description: A public address of the picture
+      title:
+        type: string
+        description: Up to 100 characters
+      description:
+        type: string
+      link:
+        type: string
+        description: Where the pin leads
+    output: '{{ response.body }}'
+  list_pins:
+    title: List my pins
+    returns: list
+    item_fields:
+      id: the pin's id
+      title: its title
+      link: where it leads
+      board_id: its board
+    url: /pins
+    query:
+      page_size: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 25
+    output: '{{ response.body.items }}'
+test:
+  title: Check the connection
+  url: /user_account
+  output: '{{ response.body.username }}'
+help:
+- 'At developers.pinterest.com: create an app, ask for access (new apps start with Trial access: pins made then are visible only to you until
+  Pinterest upgrades the app), and add Soul''s redirect address. Give the App ID and App Secret here.'
+help_url: https://developers.pinterest.com/docs/api/v5/
+picks:
+  boards: {action: list_boards, value: id, label: name}

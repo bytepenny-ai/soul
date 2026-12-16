@@ -1,0 +1,43 @@
+# Provider: Ably Real-time Ltd, United Kingdom (London). Checked 2026-12-05 against the restricted-country list.
+# Ably's REST API with an API key, split at the colon: the part before it (app.key) as username, after it as password.
+connector: ably
+version: 1
+title: Ably
+description: "Publish realtime messages to Ably channels, and read a channel's history."
+base_url: https://rest.ably.io
+auth: {type: basic, labels: {username: Key name (before the colon), password: Key secret (after the colon)}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  publish:
+    title: Publish a message to a channel
+    method: POST
+    url: "/channels/{{ params.channel }}/messages"
+    body: {name: "{{ params.name }}", data: "{{ params.data }}"}
+    params:
+      channel: {type: string, required: true, url_encode: true}
+      name: {type: string, description: "The event's name, like order-update"}
+      data: {type: string, required: true, description: "The message (text or JSON)"}
+    output: "Published"
+  history:
+    title: Read a channel's recent messages
+    returns: list
+    item_fields:
+      id: "the message's id"
+      name: "the event's name"
+      data: "the message"
+      timestamp: "when, in milliseconds"
+    url: "/channels/{{ params.channel }}/messages"
+    query: {limit: "{{ params.limit }}", direction: backwards}
+    params:
+      channel: {type: string, required: true, url_encode: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /channels
+  query: {limit: 1}
+  output: "Ably answered"
+help:
+  - "In the Ably dashboard: your app > API Keys. A key looks like abc123.xyz789:secret. Paste the part before the colon as Key name, the part after it as Key secret."
+  - "Give the key the publish and history capabilities, and channel-metadata for Test."
+help_url: https://ably.com/accounts

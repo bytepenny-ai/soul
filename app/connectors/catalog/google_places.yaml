@@ -1,0 +1,50 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+# Google Places API (New) with an API key (Google Cloud console > APIs & Services > Credentials; enable "Places API
+# (New)" and limit the key to it). Google bills each call; show results with Google's attribution.
+connector: google_places
+version: 1
+title: Google Places
+description: "Find hotels, restaurants and other places on Google Maps, with their ratings, address and website."
+base_url: https://places.googleapis.com/v1
+auth: {type: api_key, header: X-Goog-Api-Key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_places:
+    title: Search for places by text
+    returns: list
+    item_fields:
+      id: "the place's id, for Read a place"
+      displayName: "object: text"
+      formattedAddress: "its address"
+      rating: "stars, 1 to 5"
+      userRatingCount: "how many ratings"
+      websiteUri: "its website"
+    method: POST
+    url: "/places:searchText"
+    headers: {X-Goog-FieldMask: "{{ params.fields }}"}
+    body: {textQuery: "{{ params.query }}", maxResultCount: "{{ params.limit }}", languageCode: "{{ params.language }}"}
+    params:
+      query: {type: string, required: true, description: "Like hotels near the Old City, Jerusalem"}
+      limit: {type: integer, default: 10, description: "1 to 20"}
+      language: {type: string, default: en}
+      fields: {type: string, default: "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri", description: "Which fields to return (each one can add to the cost)"}
+    output: "{{ response.body.places }}"
+  get_place:
+    title: Read a place
+    url: "/places/{{ params.id }}"
+    headers: {X-Goog-FieldMask: "{{ params.fields }}"}
+    query: {languageCode: "{{ params.language }}"}
+    params:
+      id: {type: string, required: true, url_encode: true, description: "The place's id from a search"}
+      language: {type: string, default: en}
+      fields: {type: string, default: "id,displayName,formattedAddress,rating,userRatingCount,websiteUri,internationalPhoneNumber,reviews", description: "Which fields to return"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  method: POST
+  url: "/places:searchText"
+  headers: {X-Goog-FieldMask: places.id}
+  body: {textQuery: Eiffel Tower, maxResultCount: 1}
+help:
+  - "In Google Cloud console: create or pick a project, enable Places API (New), then APIs & Services > Credentials > Create credentials > API key. Restrict the key to that API."
+help_url: https://developers.google.com/maps/documentation/places/web-service/get-api-key

@@ -1,0 +1,76 @@
+# Provider: Gecko Labs Pte. Ltd. (CoinGecko), Singapore. Checked 2026-12-01 against the restricted-country list.
+connector: coingecko
+version: 1
+title: CoinGecko
+description: Crypto prices and market data from CoinGecko.
+base_url: https://api.coingecko.com/api/v3
+auth:
+  type: api_key
+  header: x-cg-demo-api-key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  price:
+    title: Prices of coins
+    url: /simple/price
+    query:
+      ids: '{{ params.ids }}'
+      vs_currencies: '{{ params.currencies }}'
+    params:
+      ids:
+        type: string
+        required: true
+        description: Like bitcoin,ethereum
+      currencies:
+        type: string
+        default: usd
+    output: '{{ response.body }}'
+  markets:
+    title: Top coins by size
+    returns: list
+    item_fields:
+      id: the coin's id
+      symbol: ticker
+      current_price: price
+      market_cap: size
+      price_change_percentage_24h: change in a day
+    url: /coins/markets
+    query:
+      vs_currency: '{{ params.currency }}'
+      per_page: '{{ params.limit }}'
+    params:
+      currency:
+        type: string
+        default: usd
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+  history:
+    title: A coin's daily prices
+    description: The last days of one coin's price, one per day, for trend analysis.
+    url: /coins/{{ params.id }}/market_chart
+    query:
+      vs_currency: '{{ params.currency }}'
+      days: '{{ params.days }}'
+      interval: daily
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+        description: The coin's id, like bitcoin or ethereum
+      currency:
+        type: string
+        default: usd
+      days:
+        type: integer
+        default: 365
+    output: '{{ response.body.prices }}'
+test:
+  title: Check the connection
+  url: /ping
+help:
+- 'At coingecko.com/en/api: create a free Demo key.'
+help_url: https://docs.coingecko.com/

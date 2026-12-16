@@ -1,0 +1,61 @@
+# Provider: Scaleway SAS, France (Paris). Checked 2026-12-01 against the restricted-country list.
+connector: scaleway
+version: 1
+title: Scaleway
+description: 'Servers in a Scaleway account: list, start and stop.'
+base_url: https://api.scaleway.com
+auth:
+  type: api_key
+  header: X-Auth-Token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_servers:
+    title: List the servers
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      state: running, stopped...
+      commercial_type: its size
+    url: /instance/v1/zones/{{ params.zone }}/servers
+    query:
+      per_page: '{{ params.limit }}'
+    params:
+      zone:
+        url_encode: true
+        type: string
+        default: fr-par-1
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.servers }}'
+  server_action:
+    title: Start or stop a server
+    method: POST
+    url: /instance/v1/zones/{{ params.zone }}/servers/{{ params.id }}/action
+    body:
+      action: '{{ params.action }}'
+    params:
+      zone:
+        url_encode: true
+        type: string
+        default: fr-par-1
+      id:
+        type: string
+        required: true
+        url_encode: true
+      action:
+        type: string
+        required: true
+        description: poweron, poweroff or reboot
+    output: '{{ response.body }}'
+help:
+- 'In the Scaleway console: Organization > API keys > generate a key. token: the secret key.'
+help_url: https://www.scaleway.com/en/developers/api/
+test:
+  title: Check the connection
+  url: /instance/v1/zones/fr-par-1/servers
+  query:
+    per_page: 1

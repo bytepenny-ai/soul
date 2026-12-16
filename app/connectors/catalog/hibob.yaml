@@ -1,0 +1,50 @@
+# Provider: HiBob Ltd (Bob), Israel (Tel Aviv). Checked 2026-11-29 against the restricted-country list.
+# HiBob (HR) with a service user (Settings > Integrations > Service users). username: its id, password: its token.
+connector: hibob
+version: 1
+title: HiBob
+description: "Employees, who is out and time off in HiBob (HR): for onboarding and approvals."
+base_url: https://api.hibob.com/v1
+auth: {type: basic}
+rate_limit: {requests: 50, per_seconds: 60}
+actions:
+  search_people:
+    title: Find employees
+    returns: list
+    item_fields:
+      id: "the employee's id"
+      displayName: "name"
+      email: "work email"
+    method: POST
+    url: /people/search
+    body: {fields: "{{ params.fields }}", showInactive: "{{ params.inactive }}"}
+    params:
+      fields: {type: array, default: ["root.id", "root.displayName", "root.email"], description: "Field ids, like root.email, work.department, work.manager"}
+      inactive: {type: boolean, default: false, description: "True: also people who left"}
+    output: "{{ response.body.employees }}"
+  get_person:
+    title: Read an employee
+    method: POST
+    url: "/people/{{ params.id }}"
+    body: {fields: "{{ params.fields }}"}
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9@._\\-]+", description: "The employee's id or work email"}
+      fields: {type: array, default: ["root.id", "root.fullName", "root.email"]}
+    output: "{{ response.body }}"
+  whos_out:
+    title: See who is out
+    url: /timeoff/whosout
+    query: {from: "{{ params.from }}", to: "{{ params.to }}"}
+    params:
+      from: {type: string, required: true, description: "A date, like 2026-12-01"}
+      to: {type: string, required: true, description: "A date"}
+    output: "{{ response.body.outs }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /people/search
+  body: {fields: ["root.id"], showInactive: false}
+help:
+  - "In HiBob: Settings > Integrations > Service users > New service user. Give it View on the people data it should read."
+  - "Copy the service user's id into username and its token into password."
+help_url: https://apidocs.hibob.com/docs/getting-started

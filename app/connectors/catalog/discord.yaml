@@ -1,0 +1,28 @@
+# Discord channel webhooks: no bot needed. The webhook's address holds its own secret, so it is the login (in_url);
+# Soul's logs hide it (log_redact.py).
+connector: discord
+version: 1
+title: Discord
+description: Post messages to a Discord channel through its webhook.
+base_url: "https://discord.com/api/webhooks/{{ secret.token }}"
+auth: {type: api_key, in_url: true}
+rate_limit: {requests: 5, per_seconds: 2}
+actions:
+  send_message:
+    title: Post a message
+    method: POST
+    url: ""
+    query: {wait: "true"}
+    body: {content: "{{ params.text }}", username: "{{ params.name }}"}
+    params:
+      text: {type: string, required: true, description: "Up to 2000 characters; Markdown works"}
+      name: {type: string, description: "The name shown as the sender (default: the webhook's)"}
+    output: {id: "{{ response.body.id }}", channel_id: "{{ response.body.channel_id }}"}
+test:
+  title: Check the connection
+  url: ""
+  output: "#{{ response.body.channel_id }} ({{ response.body.name }})"
+help:
+  - "In Discord: the channel's settings (gear) > Integrations > Webhooks > New Webhook > Copy Webhook URL."
+  - "Paste only the part after /api/webhooks/ (two parts with a / between them) into token."
+help_url: https://support.discord.com/hc/en-us/articles/228383668

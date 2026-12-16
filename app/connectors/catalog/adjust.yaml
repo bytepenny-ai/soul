@@ -1,0 +1,47 @@
+# Provider: Adjust GmbH (an AppLovin company), Germany (Berlin). Checked 2026-12-01 against the restricted-country list.
+connector: adjust
+version: 1
+title: Adjust
+description: Mobile app install, cost and revenue reports from Adjust.
+base_url: https://automate.adjust.com
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  report:
+    title: A report
+    returns: list
+    item_fields:
+      app: the app
+      partner_name: the network
+      campaign: the campaign
+      installs: installs
+    url: /reports-service/report
+    query:
+      date_period: '{{ params.date_period }}'
+      dimensions: '{{ params.dimensions }}'
+      metrics: '{{ params.metrics }}'
+    params:
+      date_period:
+        type: string
+        required: true
+        description: Like 2026-11-01:2026-11-30, or -7d:-1d
+      dimensions:
+        type: string
+        default: app,partner_name,campaign
+      metrics:
+        type: string
+        default: installs,network_cost,revenue
+    output: '{{ response.body.rows }}'
+help:
+- 'In the Adjust dashboard: your account > Account settings > API token.'
+help_url: https://dev.adjust.com/en/api/rs-api/reports
+test:
+  title: Check the connection
+  url: /reports-service/report
+  query:
+    date_period: -1d:-1d
+    dimensions: app
+    metrics: installs

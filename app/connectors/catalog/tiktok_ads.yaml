@@ -1,0 +1,90 @@
+# Provider: TikTok Pte. Ltd. (TikTok for Business, ByteDance group), Singapore. Checked 2026-12-01 against the restricted-country list.
+connector: tiktok_ads
+version: 1
+title: TikTok Ads
+description: TikTok advertisers, campaigns and performance reports.
+base_url: https://business-api.tiktok.com/open_api/v1.3
+auth:
+  type: api_key
+  header: Access-Token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  advertiser_info:
+    title: Read advertisers
+    url: /advertiser/info/
+    query:
+      advertiser_ids: '["{{ params.advertiser_id }}"]'
+    params:
+      advertiser_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+    output: '{{ response.body.data }}'
+  list_campaigns:
+    title: List an advertiser's campaigns
+    returns: list
+    item_fields:
+      campaign_id: the id
+      campaign_name: its name
+      operation_status: ENABLE or DISABLE
+      objective_type: its goal
+      budget: its budget
+    url: /campaign/get/
+    query:
+      advertiser_id: '{{ params.advertiser_id }}'
+      page: '{{ params.page }}'
+      page_size: '{{ params.page_size }}'
+    params:
+      advertiser_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      page:
+        type: integer
+        default: 1
+      page_size:
+        type: integer
+        default: 20
+    output: '{{ response.body.data.list }}'
+  report:
+    title: A performance report
+    url: /report/integrated/get/
+    query:
+      advertiser_id: '{{ params.advertiser_id }}'
+      report_type: BASIC
+      data_level: '{{ params.level }}'
+      dimensions: '{{ params.dimensions }}'
+      metrics: '{{ params.metrics }}'
+      start_date: '{{ params.start_date }}'
+      end_date: '{{ params.end_date }}'
+    params:
+      advertiser_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      level:
+        type: string
+        default: AUCTION_CAMPAIGN
+      dimensions:
+        type: string
+        default: '["campaign_id"]'
+        description: A JSON list, like ["campaign_id","stat_time_day"]
+      metrics:
+        type: string
+        default: '["spend","impressions","clicks"]'
+      start_date:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end_date:
+        type: string
+        required: true
+    output: '{{ response.body.data.list }}'
+help:
+- 'At business-api.tiktok.com: create a developer app, have an advertiser authorize it, and copy the long-lived access token into token.'
+help_url: https://business-api.tiktok.com/portal/docs
+test:
+  title: Check the connection
+  url: /user/info/

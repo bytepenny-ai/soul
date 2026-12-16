@@ -1,0 +1,78 @@
+# Slack Web API with a bot token (xoxb-...). Slack answers 200 even on errors, with {"ok": false}: ok_when catches it.
+connector: slack
+version: 1
+title: Slack
+description: Send messages and read channels in a Slack workspace.
+base_url: https://slack.com/api
+auth:
+  type: bearer
+  secret_fields: [token]
+# Slack's Tier 3 methods allow about 50 calls a minute; chat.postMessage about one a second per channel.
+rate_limit: {requests: 50, per_seconds: 60}
+actions:
+  post_message:
+    title: Send a message
+    method: POST
+    url: /chat.postMessage
+    body:
+      channel: "{{ params.channel }}"
+      text: "{{ params.text }}"
+    params:
+      channel: {type: string, required: true, description: Channel id or name., pick: channels}
+      text: {type: string, required: true}
+    ok_when: "{{ response.body.ok }}"
+    output:
+      channel: "{{ response.body.channel }}"
+      ts: "{{ response.body.ts }}"
+  list_channels:
+    title: List channels
+    returns: list
+    item_fields:
+      "id": "channel id, like C0123ABCD"
+      "name": "channel name without #"
+      "is_member": "true when the bot is in it (it can read only those)"
+      "is_private": "true for a private channel"
+      "num_members": "members"
+    method: GET
+    url: /conversations.list
+    query:
+      limit: "{{ params.limit }}"
+    params:
+      limit: {type: integer, default: 200}
+    ok_when: "{{ response.body.ok }}"
+    output: "{{ response.body.channels }}"
+  read_messages:
+    title: Read a channel's messages
+    returns: list
+    item_fields:
+      "text": "the message"
+      "user": "sender's user id (U...)"
+      "ts": "time, a Unix time as text; also the message's id"
+      "thread_ts": "the thread it belongs to"
+      "reply_count": "replies in its thread"
+      "bot_id": "set when a bot sent it"
+    method: GET
+    url: /conversations.history
+    query:
+      channel: "{{ params.channel }}"
+      limit: "{{ params.limit }}"
+      oldest: "{{ params.oldest }}"
+    params:
+      channel: {type: string, required: true, description: "The channel's id (like C0123ABCD), from List channels", pick: channels}
+      limit: {type: integer, default: 50, description: "The newest messages, at most this many"}
+      oldest: {type: string, description: "Only messages after this Unix time, like 1763600000"}
+    ok_when: "{{ response.body.ok }}"
+    output: "{{ response.body.messages }}"  # each: {text, user, ts, ...}
+test:  # the Test button: who the token belongs to
+  title: Check the connection
+  url: /auth.test
+  ok_when: "{{ response.body.ok }}"
+  output: "{{ response.body.user }} in {{ response.body.team }}"
+help:
+  - "Open api.slack.com/apps and choose Create New App > From scratch, in your workspace."
+  - "OAuth & Permissions > Bot Token Scopes: add chat:write and channels:read (and channels:history to read messages)."
+  - "Press Install to Workspace, then copy the Bot User OAuth Token (starts with xoxb-) into token."
+  - "In Slack, invite the app to each channel it should post in or read: /invite @your-app."
+help_url: https://api.slack.com/apps
+picks:
+  channels: {action: list_channels, value: id, label: name}

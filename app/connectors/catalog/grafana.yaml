@@ -1,0 +1,50 @@
+# Provider: Grafana Labs, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: grafana
+version: 1
+title: Grafana
+description: Dashboards and alert rules in a Grafana server or Grafana Cloud stack.
+base_url: https://{{ secret.host }}/api
+auth:
+  type: bearer
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search dashboards and folders
+    returns: list
+    item_fields:
+      uid: the id
+      title: its name
+      url: its path
+      type: its kind
+    url: /search
+    query:
+      query: '{{ params.query }}'
+      type: '{{ params.type }}'
+    params:
+      query:
+        type: string
+      type:
+        type: string
+        description: dash-db or dash-folder
+    output: '{{ response.body }}'
+  list_alert_rules:
+    title: List the alert rules
+    returns: list
+    item_fields:
+      uid: the id
+      title: its name
+      folderUID: its folder
+      condition: its condition
+    url: /v1/provisioning/alert-rules
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /org
+  output: '{{ response.body.name }}'
+help:
+- 'In Grafana: Administration > Users and access > Service accounts > add a token. host: like acme.grafana.net.'
+help_url: https://grafana.com/docs/grafana/latest/developers/http_api/

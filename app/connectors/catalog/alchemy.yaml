@@ -1,0 +1,42 @@
+# Provider: Alchemy Insights, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Alchemy blockchain API: the key is part of the address (in_url). Read-only calls (balances, blocks, token balances).
+connector: alchemy
+version: 1
+title: Alchemy
+description: "Read blockchain data (balances, blocks, tokens) on Ethereum and other networks through Alchemy."
+base_url: "https://{{ secret.network }}.g.alchemy.com/v2/{{ secret.token }}"
+auth:
+  type: api_key
+  in_url: true
+  labels: {token: API key, network: Network}
+  extra_fields: [network]
+  choices: {network: [eth-mainnet, eth-sepolia, polygon-mainnet, base-mainnet, arb-mainnet, opt-mainnet]}
+rate_limit: {requests: 25, per_seconds: 1}
+actions:
+  block_number:
+    title: Read the latest block number
+    method: POST
+    body: {jsonrpc: "2.0", id: 1, method: eth_blockNumber, params: []}
+    output: "{{ response.body.result }}"
+  balance:
+    title: Read an address's balance (in wei, hex)
+    method: POST
+    body: {jsonrpc: "2.0", id: 1, method: eth_getBalance, params: ["{{ params.address }}", latest]}
+    params:
+      address: {type: string, required: true, pattern: "^0x[0-9a-fA-F]{40}$"}
+    output: "{{ response.body.result }}"
+  token_balances:
+    title: Read an address's token balances
+    method: POST
+    body: {jsonrpc: "2.0", id: 1, method: alchemy_getTokenBalances, params: ["{{ params.address }}", erc20]}
+    params:
+      address: {type: string, required: true, pattern: "^0x[0-9a-fA-F]{40}$"}
+    output: "{{ response.body.result }}"
+test:
+  title: Check the connection
+  method: POST
+  body: {jsonrpc: "2.0", id: 1, method: eth_blockNumber, params: []}
+  output: "Alchemy answered"
+help:
+  - "In the Alchemy dashboard: Apps > your app > API Key. Copy the key, and pick the network your app uses."
+help_url: https://dashboard.alchemy.com/

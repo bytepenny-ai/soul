@@ -1,0 +1,55 @@
+# Provider: none (an open standard, HL7 FHIR); the server is your own or your supplier's. Checked 2026-12-01 against the restricted-country list.
+# Any FHIR R4 server (hospital system, clinic software or test server). host: the server's address without https://,
+# like hapi.fhir.org. The path before the resource is a parameter (base), often fhir or baseR4. token: a bearer token
+# if the server wants one (some test servers want none: enter any word).
+connector: fhir
+version: 1
+title: FHIR server
+description: "Read and add patients, appointments and observations on any FHIR server (the health data standard)."
+base_url: "https://{{ secret.host }}"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Search a kind of record
+    returns: list
+    item_fields:
+      resource: "object: the record (resourceType, id, ...)"
+    url: "/{{ params.base }}/{{ params.type }}"
+    query: {_count: "{{ params.limit }}", name: "{{ params.name }}", identifier: "{{ params.identifier }}", patient: "{{ params.patient }}", date: "{{ params.date }}"}
+    params:
+      base: {type: string, default: fhir, description: "The server's path, like fhir or baseR4"}
+      type: {type: string, required: true, pattern: "[A-Za-z]+", description: "Like Patient, Appointment or Observation"}
+      limit: {type: integer, default: 10}
+      name: {type: string}
+      identifier: {type: string}
+      patient: {type: string, description: "A patient's id (for records that belong to one)"}
+      date: {type: string, description: "Like ge2026-01-01"}
+    output: "{{ response.body.entry }}"
+  read:
+    title: Read one record
+    url: "/{{ params.base }}/{{ params.type }}/{{ params.id }}"
+    params:
+      base: {type: string, default: fhir}
+      type: {type: string, required: true, pattern: "[A-Za-z]+"}
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+  create:
+    title: Add a record
+    method: POST
+    url: "/{{ params.base }}/{{ params.type }}"
+    headers: {Content-Type: application/fhir+json}
+    body: "{{ params.resource }}"
+    params:
+      base: {type: string, default: fhir}
+      type: {type: string, required: true, pattern: "[A-Za-z]+"}
+      resource: {type: object, required: true, description: "The record, as FHIR JSON"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /fhir/metadata
+  accept_status: [401, 403, 404]
+help:
+  - "host: the server's address without https:// (like hapi.fhir.org). Ask the supplier for the path (base) and a token."
+  - "Real patient data is private health information: connect only a server you are allowed to use, and test on a test server first."
+help_url: https://hl7.org/fhir/R4/http.html

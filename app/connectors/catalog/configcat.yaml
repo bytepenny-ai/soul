@@ -1,0 +1,48 @@
+# Provider: ConfigCat Kft., Hungary (Budapest). Checked 2026-12-05 against the restricted-country list.
+# ConfigCat Public Management API with Basic auth credentials (app.configcat.com/my-account/public-api-credentials).
+connector: configcat
+version: 1
+title: ConfigCat
+description: "Read and switch feature flags in ConfigCat."
+base_url: https://api.configcat.com/v1
+auth: {type: basic, labels: {username: Basic auth user name, password: Basic auth password}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_products:
+    title: List products
+    returns: list
+    item_fields: {productId: "the product's id", name: "its name"}
+    url: /products
+    output: "{{ response.body }}"
+  list_flags:
+    title: List a config's feature flags
+    returns: list
+    item_fields: {settingId: "the flag's id", key: "its key", name: "its name", settingType: "boolean, string..."}
+    url: "/configs/{{ params.config_id }}/settings"
+    params:
+      config_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  get_value:
+    title: Read a flag's value in an environment
+    url: "/environments/{{ params.environment_id }}/settings/{{ params.setting_id }}/value"
+    params:
+      environment_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      setting_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  switch_flag:
+    title: Turn a flag on or off in an environment
+    method: PATCH
+    url: "/environments/{{ params.environment_id }}/settings/{{ params.setting_id }}/value"
+    body: [{op: replace, path: /value, value: "{{ params.on }}"}]
+    params:
+      environment_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      setting_id: {type: integer, required: true}
+      "on": {type: boolean, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "ConfigCat answered for {{ response.body.email }}"
+help:
+  - "In ConfigCat: open app.configcat.com/my-account/public-api-credentials > Add credentials. Copy the user name and password."
+help_url: https://app.configcat.com/my-account/public-api-credentials

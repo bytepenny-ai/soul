@@ -1,0 +1,80 @@
+# Provider: Hostaway, Inc., USA. Checked 2026-11-29 against the restricted-country list.
+# Hostaway (vacation rental management) with an API key (Settings > Hostaway API). client_id: your account id,
+# client_secret: the API key.
+connector: hostaway
+version: 1
+title: Hostaway
+description: "Reservations, listings and guest conversations of a vacation rental business in Hostaway."
+base_url: https://api.hostaway.com/v1
+auth:
+  type: session
+  session:
+    url: /accessTokens
+    method: POST
+    form: {grant_type: client_credentials, scope: general, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 82800
+rate_limit: {requests: 15, per_seconds: 10}
+actions:
+  list_reservations:
+    title: List reservations
+    returns: list
+    item_fields:
+      id: "the reservation's id"
+      listingMapId: "the listing"
+      guestName: "the guest"
+      guestEmail: "their email"
+      arrivalDate: "date"
+      departureDate: "date"
+      status: "new, modified, cancelled ..."
+      channelName: "the channel, like Airbnb or Booking.com"
+      totalPrice: "the total"
+    url: /reservations
+    query: {limit: "{{ params.limit }}", offset: "{{ params.offset }}", listingId: "{{ params.listing_id }}", arrivalStartDate: "{{ params.arrival_from }}", arrivalEndDate: "{{ params.arrival_to }}"}
+    params:
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+      listing_id: {type: integer}
+      arrival_from: {type: string, description: "A date, like 2026-12-01"}
+      arrival_to: {type: string, description: "A date"}
+    output: "{{ response.body.result }}"
+  get_reservation:
+    title: Read a reservation
+    url: "/reservations/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.result }}"
+  list_listings:
+    title: List listings (apartments, rooms, houses)
+    returns: list
+    item_fields:
+      id: "the listing's id"
+      name: "its name"
+      city: "the city"
+      bedroomsNumber: "number"
+      price: "base price per night"
+    url: /listings
+    query: {limit: "{{ params.limit }}", offset: "{{ params.offset }}"}
+    params:
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body.result }}"
+  send_message:
+    title: Send a message to a guest
+    method: POST
+    url: "/conversations/{{ params.conversation_id }}/messages"
+    body: {body: "{{ params.text }}", communicationType: "{{ params.channel }}"}
+    params:
+      conversation_id: {type: integer, required: true}
+      text: {type: string, required: true}
+      channel: {type: string, default: email, description: "email, sms or channel (the booking channel's own chat)"}
+    output: "{{ response.body.result }}"
+test:
+  title: Check the connection
+  url: /listings
+  query: {limit: 1}
+help:
+  - "In Hostaway: Settings > Hostaway API > Create. Copy the account id and the API key."
+  - "Put the account id into client_id and the API key into client_secret."
+help_url: https://api.hostaway.com/documentation

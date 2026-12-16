@@ -1,0 +1,43 @@
+# Provider: Auctane (ShipEngine), USA (Austin, Texas). Checked 2026-12-05 against the restricted-country list.
+# ShipEngine API with an API key (dashboard > API management).
+connector: shipengine
+version: 1
+title: ShipEngine
+description: "Track parcels and list carriers with ShipEngine, the shipping API for many carriers."
+base_url: https://api.shipengine.com/v1
+auth: {type: api_key, header: API-Key, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  track:
+    title: Track a parcel
+    url: /tracking
+    query: {carrier_code: "{{ params.carrier }}", tracking_number: "{{ params.tracking_number }}"}
+    params:
+      carrier: {type: string, required: true, description: "Like ups, fedex, usps, dhl_express"}
+      tracking_number: {type: string, required: true}
+    output: "{{ response.body }}"
+  list_carriers:
+    title: List your connected carriers
+    returns: list
+    item_fields: {carrier_id: "the carrier's id", carrier_code: "its code", friendly_name: "its name", services: "its services"}
+    url: /carriers
+    output: "{{ response.body.carriers }}"
+  validate_address:
+    title: Check an address
+    method: POST
+    url: /addresses/validate
+    body: [{address_line1: "{{ params.line1 }}", city_locality: "{{ params.city }}", state_province: "{{ params.state }}", postal_code: "{{ params.postal_code }}", country_code: "{{ params.country }}"}]
+    params:
+      line1: {type: string, required: true}
+      city: {type: string, required: true}
+      state: {type: string, default: ""}
+      postal_code: {type: string, required: true}
+      country: {type: string, default: US}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /carriers
+  output: "ShipEngine answered"
+help:
+  - "In the ShipEngine dashboard: API Management > API Keys. Copy a sandbox or production key."
+help_url: https://app.shipengine.com/#/portal/apimanagement

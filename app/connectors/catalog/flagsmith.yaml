@@ -1,0 +1,41 @@
+# Provider: Flagsmith Ltd (formerly Bullet Train Ltd), UK (London). Checked 2026-12-05 against the restricted-country list.
+# Flagsmith Admin API with an organisation API key (Organisation settings > API keys). Cloud, or your own server.
+connector: flagsmith
+version: 1
+title: Flagsmith
+description: "Projects, feature flags and environments in Flagsmith."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: api_key, header: Authorization, prefix: "Api-Key ", extra_fields: [host], labels: {token: Organisation API key, host: "Server (api.flagsmith.com, or your own)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_projects:
+    title: List projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name", organisation: "its organisation"}
+    url: /projects/
+    output: "{{ response.body }}"
+  list_features:
+    title: List a project's feature flags
+    returns: list
+    item_fields: {id: "the flag's id", name: "its name", description: "what it is for", default_enabled: "on by default"}
+    url: "/projects/{{ params.project_id }}/features/"
+    params:
+      project_id: {type: integer, required: true}
+    output: "{{ response.body.results }}"
+  list_environments:
+    title: List a project's environments
+    returns: list
+    item_fields: {id: "the environment's id", name: "its name", api_key: "its client key"}
+    url: /environments/
+    query: {project: "{{ params.project_id }}"}
+    params:
+      project_id: {type: integer, required: true}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /organisations/
+  output: "Flagsmith answered"
+help:
+  - "In Flagsmith: Organisation settings > API Keys > Create API key. Copy it."
+  - "Server: api.flagsmith.com for Flagsmith's cloud, or your own server's address."
+help_url: https://docs.flagsmith.com/integrating-with-flagsmith/flagsmith-api-overview/admin-api

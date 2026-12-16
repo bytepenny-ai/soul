@@ -1,0 +1,36 @@
+# Asana with a personal access token (My settings > Apps > Developer apps).
+connector: asana
+version: 1
+title: Asana
+description: Tasks in Asana.
+base_url: https://app.asana.com/api/1.0
+auth: {type: bearer}
+rate_limit: {requests: 150, per_seconds: 60}
+actions:
+  create_task:
+    title: Create a task
+    method: POST
+    url: /tasks
+    body: {data: {name: "{{ params.name }}", notes: "{{ params.notes }}", projects: ["{{ params.project_id }}"], due_on: "{{ params.due_on }}"}}
+    params:
+      name: {type: string, required: true}
+      project_id: {type: string, required: true}
+      notes: {type: string, default: ""}
+      due_on: {type: string, description: "YYYY-MM-DD"}
+    output: {id: "{{ response.body.data.gid }}"}
+  list_tasks:
+    title: List a project's tasks
+    url: /tasks
+    query: {project: "{{ params.project_id }}", opt_fields: "name,completed,due_on,assignee.name"}
+    params:
+      project_id: {type: string, required: true}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.data.name }}"
+help:
+  - "In Asana: your profile photo > My settings > Apps > Manage developer apps (or open the link)."
+  - "Under Personal access tokens, press Create new token and name it."
+  - "Copy the token into token. It acts as you: use a service account for shared work."
+help_url: https://app.asana.com/0/my-apps

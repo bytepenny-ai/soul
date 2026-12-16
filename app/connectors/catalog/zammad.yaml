@@ -1,0 +1,102 @@
+# Provider: Zammad GmbH, Germany (Berlin). Checked 2026-11-29 against the restricted-country list.
+# Zammad (self-hosted or cloud) with an API token (your picture > Profile > Token Access), with the permission
+# ticket.agent. host: your Zammad address without https://, like support.acme.com or acme.zammad.com.
+connector: zammad
+version: 1
+title: Zammad
+description: "Support tickets in Zammad: find, read, create, reply or add a note, change."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: api_key, header: Authorization, prefix: "Token token=", extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_tickets:
+    title: Find tickets
+    returns: list
+    item_fields:
+      id: "the ticket's id"
+      number: "the ticket's number"
+      title: "title"
+      state_id: "its state (1 new, 2 open, 4 closed by default)"
+      priority_id: "1 low, 2 normal, 3 high"
+      group_id: "its group"
+      customer_id: "who asked"
+      created_at: "when, ISO time"
+      updated_at: "last change, ISO time"
+    url: /tickets/search
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", expand: true}
+    params:
+      query: {type: string, required: true, description: "Zammad search, like state.name:open or login problem"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  get_ticket:
+    title: Read a ticket
+    url: "/tickets/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  list_articles:
+    title: Read a ticket's messages
+    returns: list
+    item_fields:
+      id: "the message's id"
+      from: "who wrote it"
+      subject: "subject"
+      body: "text"
+      type: "email, note, web ..."
+      internal: "true for a note only agents see"
+      created_at: "when, ISO time"
+    url: "/ticket_articles/by_ticket/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  create_ticket:
+    title: Create a ticket
+    method: POST
+    url: /tickets
+    body:
+      title: "{{ params.title }}"
+      group: "{{ params.group }}"
+      customer_id: "guess:{{ params.customer_email }}"
+      article: {subject: "{{ params.title }}", body: "{{ params.text }}", type: note, internal: false}
+    params:
+      title: {type: string, required: true}
+      group: {type: string, default: Users, description: "The group's name"}
+      customer_email: {type: string, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}", number: "{{ response.body.number }}"}
+  add_article:
+    title: Reply to a ticket, or add a note
+    method: POST
+    url: /ticket_articles
+    body:
+      ticket_id: "{{ params.id }}"
+      subject: "{{ params.subject }}"
+      body: "{{ params.text }}"
+      type: "{{ params.type }}"
+      internal: "{{ params.internal }}"
+      to: "{{ params.to }}"
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+      subject: {type: string, default: Re}
+      type: {type: string, default: note, description: "note, or email to answer the customer by email"}
+      internal: {type: boolean, default: false, description: "True: only agents see it"}
+      to: {type: string, description: "For type email: the customer's address"}
+    output: {id: "{{ response.body.id }}"}
+  update_ticket:
+    title: Change a ticket
+    method: PUT
+    url: "/tickets/{{ params.id }}"
+    body: "{{ params.changes }}"
+    params:
+      id: {type: integer, required: true}
+      changes: {type: object, required: true, description: "Like {state: closed} or {priority: 3 high} or {owner: agent@acme.com}"}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.firstname }} {{ response.body.lastname }}"
+help:
+  - "In Zammad: your picture > Profile > Token Access > Create. Give it the permission ticket.agent."
+  - "Copy the token into token, and your Zammad address (like support.acme.com) into host."
+help_url: https://docs.zammad.org/en/latest/api/intro.html

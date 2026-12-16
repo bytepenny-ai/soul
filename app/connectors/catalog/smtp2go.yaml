@@ -1,0 +1,44 @@
+# Provider: SMTP2GO, New Zealand (Christchurch). Checked 2026-12-05 against the restricted-country list.
+# SMTP2GO's REST API with an API key (Sending > API Keys).
+connector: smtp2go
+version: 1
+title: SMTP2GO
+description: "Send emails and read sending totals with SMTP2GO."
+base_url: https://api.smtp2go.com/v3
+auth: {type: api_key, header: X-Smtp2go-Api-Key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /email/send
+    body:
+      sender: "{{ params.from }}"
+      to: ["{{ params.to }}"]
+      subject: "{{ params.subject }}"
+      text_body: "{{ params.text }}"
+      html_body: "{{ params.html }}"
+    params:
+      from: {type: string, required: true, description: "A verified sender, like Acme <hello@acme.com>"}
+      to: {type: string, required: true}
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+      html: {type: string}
+    ok_when: "{{ response.body.data.succeeded }}"
+    output: {email_id: "{{ response.body.data.email_id }}"}
+  email_summary:
+    title: Read this month's sending totals
+    method: POST
+    url: /stats/email_summary
+    body: {}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /stats/email_summary
+  body: {}
+  ok_when: "{{ response.body.data }}"
+  output: "SMTP2GO answered"
+help:
+  - "In SMTP2GO: Sending > API Keys > Add API Key, with the email and stats permissions. Copy the key."
+help_url: https://app.smtp2go.com/sending/apikeys/

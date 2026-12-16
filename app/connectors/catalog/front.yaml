@@ -1,0 +1,67 @@
+# Provider: Front Platform, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Front (shared team inbox) with an API token (Settings > Developers > API tokens).
+connector: front
+version: 1
+title: Front
+description: "Conversations, messages and contacts of a team inbox in Front."
+base_url: https://api2.frontapp.com
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_conversations:
+    title: Find conversations
+    returns: list
+    item_fields:
+      id: "the conversation's id"
+      subject: "its subject"
+      status: "unassigned, assigned, archived, deleted"
+      recipient: "object: who it is with"
+      assignee: "object: who has it"
+      created_at: "a Unix time"
+    url: /conversations
+    query: {q: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, description: "Front's search, like is:open tag:vip"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body._results }}"
+  list_messages:
+    title: List the messages of a conversation
+    returns: list
+    item_fields:
+      id: "the message's id"
+      type: "email, sms, ..."
+      is_inbound: "true when it came in"
+      subject: "its subject"
+      text: "its text"
+      created_at: "a Unix time"
+    url: "/conversations/{{ params.id }}/messages"
+    params:
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body._results }}"
+  add_comment:
+    title: Add an internal comment
+    method: POST
+    url: "/conversations/{{ params.id }}/comments"
+    body: {body: "{{ params.text }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      text: {type: string, required: true}
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      id: "the contact's id"
+      name: "their name"
+      handles: "list: email addresses and phone numbers"
+    url: /contacts
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body._results }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "{{ response.body.name }}"
+help:
+  - "In Front: Settings > Developers > API tokens > create a token with the scopes you need."
+help_url: https://dev.frontapp.com/docs/create-and-revoke-api-tokens

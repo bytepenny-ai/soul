@@ -1,0 +1,39 @@
+# Provider: Rev.com, Inc. (Rev AI), USA (Austin, Texas). Checked 2026-12-05 against the restricted-country list.
+# Rev AI speech-to-text API with an access token (rev.ai > Access token).
+connector: rev_ai
+version: 1
+title: Rev AI
+description: "Turn audio and video recordings into text with Rev AI's speech recognition."
+base_url: https://api.rev.ai/speechtotext/v1
+auth: {type: bearer, labels: {token: Access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  transcribe:
+    title: Start a transcription from a file's address
+    method: POST
+    url: /jobs
+    body: {source_config: {url: "{{ params.url }}"}, language: "{{ params.language }}"}
+    params:
+      url: {type: string, required: true, description: "A public link to the audio or video file"}
+      language: {type: string, default: en}
+    output: "{{ response.body }}"
+  job:
+    title: Check a transcription's status
+    url: "/jobs/{{ params.job_id }}"
+    params:
+      job_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+  transcript:
+    title: Read a finished transcript
+    url: "/jobs/{{ params.job_id }}/transcript"
+    headers: {Accept: text/plain}
+    params:
+      job_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account
+  output: "Rev AI answered for {{ response.body.email }}"
+help:
+  - "At rev.ai: sign in > Access Token > Generate new access token. Copy it."
+help_url: https://www.rev.ai/access-token

@@ -1,0 +1,57 @@
+# Provider: HashiCorp, Inc. (an IBM company), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# HCP Terraform (Terraform Cloud) API v2 with a team or user API token.
+connector: terraform_cloud
+version: 1
+title: HCP Terraform
+description: "Workspaces and runs in HCP Terraform (Terraform Cloud)."
+base_url: https://app.terraform.io/api/v2
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 30, per_seconds: 1}
+actions:
+  list_workspaces:
+    title: List an organization's workspaces
+    returns: list
+    item_fields: {id: "the workspace's id", attributes: "object: name, terraform-version, resource-count, updated-at"}
+    url: "/organizations/{{ params.organization }}/workspaces"
+    headers: {Content-Type: application/vnd.api+json}
+    query: {"page[size]": "{{ params.limit }}"}
+    params:
+      organization: {type: string, required: true, pattern: "^[A-Za-z0-9_-]{1,80}$"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_runs:
+    title: List a workspace's runs
+    returns: list
+    item_fields: {id: "the run's id", attributes: "object: status (planned, applied, errored...), message, created-at, has-changes"}
+    url: "/workspaces/{{ params.workspace_id }}/runs"
+    headers: {Content-Type: application/vnd.api+json}
+    query: {"page[size]": "{{ params.limit }}"}
+    params:
+      workspace_id: {type: string, required: true, pattern: "^ws-[A-Za-z0-9]{10,30}$"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  start_run:
+    title: Start a plan (run)
+    method: POST
+    url: /runs
+    headers: {Content-Type: application/vnd.api+json}
+    body:
+      data:
+        type: runs
+        attributes: {message: "{{ params.message }}", plan-only: "{{ params.plan_only }}"}
+        relationships: {workspace: {data: {type: workspaces, id: "{{ params.workspace_id }}"}}}
+    params:
+      workspace_id: {type: string, required: true}
+      message: {type: string, default: "Started from Soul"}
+      plan_only: {type: boolean, default: true, description: "true: only plan, never apply"}
+    output: {id: "{{ response.body.data.id }}", status: "{{ response.body.data.attributes.status }}"}
+test:
+  title: Check the connection
+  url: /account/details
+  headers: {Content-Type: application/vnd.api+json}
+  ok_when: "{{ response.body.data.id }}"
+  output: "{{ response.body.data.attributes.username }}"
+help:
+  - "In HCP Terraform: User settings > Tokens > Create an API token (or a team token under the organization's Teams). Copy it."
+  - "A team token can't read account details: Test then reports an error, but the other steps work."
+help_url: https://app.terraform.io/app/settings/tokens

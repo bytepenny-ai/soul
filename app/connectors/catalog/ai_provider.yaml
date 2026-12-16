@@ -1,0 +1,8 @@
+# An AI provider's API key (OpenAI, Anthropic, OpenRouter, a Matricxon API key...), for the AI gateway's model routes.
+# It has no actions: the gateway uses it (gateway/gateway.py).
+connector: ai_provider
+version: 1
+title: AI provider key
+description: An API key for the AI gateway's model routes.
+auth: {type: bearer}
+actions: {}

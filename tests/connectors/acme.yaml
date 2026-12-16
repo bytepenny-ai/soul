@@ -1,0 +1,15 @@
+# A made-up OAuth service for tests/test_oauth.py.
+connector: acme
+version: 1
+title: Acme
+base_url: https://api.acme.test
+auth:
+  type: oauth2
+  authorize_url: https://acme.test/oauth/authorize
+  token_url: https://acme.test/oauth/token
+  scopes: [read, write]
+  authorize_params: {access_type: offline}
+actions:
+  me:
+    title: Who am I
+    url: /me

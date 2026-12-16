@@ -1,0 +1,39 @@
+# Provider: Lever, Inc. (part of Employ Inc.), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Lever's API with an API key as username and an empty password (Settings > Integrations and API > API Credentials).
+connector: lever
+version: 1
+title: Lever
+description: "Postings and candidates (opportunities) in Lever."
+base_url: https://api.lever.co/v1
+auth: {type: basic, labels: {username: API key, password: "Leave empty"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_postings:
+    title: List the job postings
+    returns: list
+    item_fields: {id: "the posting's id", text: "its title", state: "published, internal, closed...", categories: "object: team, location, commitment", urls: "object: show (its page)"}
+    url: /postings
+    query: {state: "{{ params.state }}", limit: "{{ params.limit }}"}
+    params:
+      state: {type: string, default: published}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_opportunities:
+    title: List candidates (opportunities)
+    returns: list
+    item_fields: {id: "the opportunity's id", name: "the candidate", emails: "list of emails", stage: "its stage id", applications: "list of ids", createdAt: "when, in milliseconds"}
+    url: /opportunities
+    query: {limit: "{{ params.limit }}", posting_id: "{{ params.posting_id }}", created_at_start: "{{ params.since_ms }}"}
+    params:
+      limit: {type: integer, default: 50}
+      posting_id: {type: string}
+      since_ms: {type: integer, description: "Only after this Unix time in milliseconds"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {limit: 1}
+  output: "Lever answered"
+help:
+  - "In Lever (super admin): Settings > Integrations and API > API Credentials > Generate New Key, with read access. Copy it into username; leave the password empty."
+help_url: https://hire.lever.co/settings/integrations?tab=api

@@ -1,0 +1,77 @@
+# Provider: Block, Inc. (Square), USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Square (payments, orders, catalog, customers) with an access token (Developer dashboard > your app > Credentials).
+connector: square
+version: 1
+title: Square
+description: "Payments, orders, items and customers of a Square seller: shops, cafes, services."
+base_url: https://connect.squareup.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_locations:
+    title: List locations
+    returns: list
+    item_fields:
+      id: "the location's id"
+      name: "its name"
+      status: "ACTIVE or INACTIVE"
+      currency: "its currency"
+    url: /locations
+    headers: {Square-Version: "2024-10-17"}
+    output: "{{ response.body.locations }}"
+  list_payments:
+    title: List payments
+    returns: list
+    item_fields:
+      id: "the payment's id"
+      status: "COMPLETED, APPROVED, FAILED, CANCELED"
+      amount_money: "object: amount (in cents) and currency"
+      location_id: "where"
+      created_at: "ISO time"
+    url: /payments
+    headers: {Square-Version: "2024-10-17"}
+    query: {begin_time: "{{ params.since }}", limit: "{{ params.limit }}", location_id: "{{ params.location_id }}"}
+    params:
+      since: {type: string, description: "ISO time: only payments from then"}
+      limit: {type: integer, default: 25}
+      location_id: {type: string}
+    output: "{{ response.body.payments }}"
+  search_orders:
+    title: Find orders
+    method: POST
+    url: /orders/search
+    headers: {Square-Version: "2024-10-17"}
+    body: {location_ids: ["{{ params.location_id }}"], limit: "{{ params.limit }}"}
+    params:
+      location_id: {type: string, required: true}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.orders }}"
+  list_items:
+    title: List catalog items
+    returns: list
+    item_fields:
+      id: "the item's id"
+      type: "ITEM"
+      item_data: "object: name, description, variations (with prices)"
+    url: /catalog/list
+    headers: {Square-Version: "2024-10-17"}
+    query: {types: ITEM}
+    output: "{{ response.body.objects }}"
+  search_customers:
+    title: Find a customer by email
+    method: POST
+    url: /customers/search
+    headers: {Square-Version: "2024-10-17"}
+    body: {query: {filter: {email_address: {exact: "{{ params.email }}"}}}}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body.customers }}"
+test:
+  title: Check the connection
+  url: /locations
+  headers: {Square-Version: "2024-10-17"}
+  output: "{{ response.body.locations.0.name }}"
+help:
+  - "In the Square Developer dashboard: your app > Credentials. Copy the Production access token into token."
+  - "Use the Sandbox token to try it with test data first."
+help_url: https://developer.squareup.com/docs

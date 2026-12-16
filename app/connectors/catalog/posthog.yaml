@@ -1,0 +1,28 @@
+# Provider: PostHog Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# PostHog (cloud or self-hosted) with a personal API key (your picture > Personal API keys, scope: query read).
+# host: us.posthog.com, eu.posthog.com or your own server, without https://.
+connector: posthog
+version: 1
+title: PostHog
+description: "Product analytics: run a query over events and people (HogQL) for dashboards and reports."
+base_url: "https://{{ secret.host }}"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 120, per_seconds: 60}
+actions:
+  query:
+    title: Run a query
+    method: POST
+    url: "/api/projects/{{ params.project }}/query/"
+    body: {query: {kind: HogQLQuery, query: "{{ params.hogql }}"}}
+    params:
+      project: {type: string, required: true, pattern: "[0-9]+", description: "The project's number (in its address after /project/)"}
+      hogql: {type: string, required: true, description: "A read-only query, like SELECT event, count() FROM events WHERE timestamp > now() - INTERVAL 7 DAY GROUP BY event"}
+    output: {columns: "{{ response.body.columns }}", results: "{{ response.body.results }}"}
+test:
+  title: Check the connection
+  url: /api/users/@me/
+  output: "{{ response.body.email }}"
+help:
+  - "In PostHog: your picture > Personal API keys > Create. Give it read access to Query."
+  - "Copy the key into token, and your PostHog address (us.posthog.com or eu.posthog.com) into host."
+help_url: https://posthog.com/docs/api

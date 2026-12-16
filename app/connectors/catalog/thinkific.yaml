@@ -1,0 +1,76 @@
+# Provider: Thinkific Labs Inc., Canada (Vancouver, British Columbia). Checked 2026-12-01 against the restricted-country list.
+connector: thinkific
+version: 1
+title: Thinkific
+description: Courses, students and enrollments in Thinkific.
+base_url: https://api.thinkific.com/api/public/v1
+auth:
+  type: api_key
+  header: X-Auth-API-Key
+  extra_fields:
+  - subdomain
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_courses:
+    title: List the courses
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: state
+    url: /courses
+    headers:
+      X-Auth-Subdomain: '{{ secret.subdomain }}'
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.items }}'
+  list_users:
+    title: List the students
+    returns: list
+    item_fields:
+      id: the id
+      email: address
+      first_name: name
+    url: /users
+    headers:
+      X-Auth-Subdomain: '{{ secret.subdomain }}'
+    query:
+      limit: '{{ params.limit }}'
+      query[email]: '{{ params.email }}'
+    params:
+      limit: *id001
+      email:
+        type: string
+    output: '{{ response.body.items }}'
+  list_enrollments:
+    title: List the enrollments
+    returns: list
+    item_fields:
+      id: the id
+      user_email: student
+      course_name: course
+      percentage_completed: progress
+    url: /enrollments
+    headers:
+      X-Auth-Subdomain: '{{ secret.subdomain }}'
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.items }}'
+test:
+  title: Check the connection
+  url: /courses
+  headers:
+    X-Auth-Subdomain: '{{ secret.subdomain }}'
+  query:
+    limit: 1
+help:
+- 'In Thinkific: Settings > Code & analytics > API > copy the key. subdomain: your school''s subdomain.'
+help_url: https://developers.thinkific.com/api/api-documentation/

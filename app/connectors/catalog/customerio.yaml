@@ -1,0 +1,50 @@
+# Provider: Customer.io, Inc., USA (Portland, Oregon). Checked 2026-12-01 against the restricted-country list.
+connector: customerio
+version: 1
+title: Customer.io
+description: Send messages and list campaigns with Customer.io.
+base_url: https://api.customer.io/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the campaign's id
+      name: its name
+      type: its kind
+      active: true if running
+    url: /campaigns
+    output: '{{ response.body.campaigns }}'
+  send_email:
+    title: Send a transactional email
+    method: POST
+    url: /send/email
+    body:
+      to: '{{ params.to }}'
+      transactional_message_id: '{{ params.message_id }}'
+      identifiers:
+        email: '{{ params.to }}'
+      message_data: '{{ params.data }}'
+    params:
+      to:
+        type: string
+        required: true
+      message_id:
+        type: string
+        required: true
+        description: The id or trigger name of the message you made
+      data:
+        type: object
+        description: Words the message uses
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /campaigns
+help:
+- 'In Customer.io: Settings > Account settings > API credentials > App API keys. Use the App API key (not the Track one).'
+help_url: https://docs.customer.io/integrations/api/app/

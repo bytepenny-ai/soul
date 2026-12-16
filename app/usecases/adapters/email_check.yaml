@@ -1,0 +1,13 @@
+# The "email_check" slot: is an address real and able to receive mail (email_check.check: email).
+slot: email_check
+operations:
+  check:
+    neverbounce:
+      use: neverbounce.check_email
+      with: {email: "((email))"}
+    zerobounce:
+      use: zerobounce.validate_email
+      with: {email: "((email))"}
+    hunter:
+      use: hunter.verify_email
+      with: {email: "((email))"}

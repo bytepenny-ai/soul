@@ -1,0 +1,32 @@
+# Provider: Payward, Inc. (Kraken), USA (San Francisco, California; remote-first). Checked 2026-12-05 against the restricted-country list.
+# Kraken's public market data: no account needed. Prices are for information only.
+connector: kraken
+version: 1
+title: Kraken prices
+description: "Crypto prices, daily candles and the asset list from Kraken's public market data."
+base_url: https://api.kraken.com/0/public
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  ticker:
+    title: Read the price of a pair
+    url: /Ticker
+    query: {pair: "{{ params.pair }}"}
+    params:
+      pair: {type: string, required: true, description: "Like XBTUSD or ETHEUR"}
+    output: "{{ response.body.result }}"
+  candles:
+    title: Read price candles
+    url: /OHLC
+    query: {pair: "{{ params.pair }}", interval: "{{ params.minutes }}"}
+    params:
+      pair: {type: string, required: true}
+      minutes: {type: integer, default: 1440, description: "1, 5, 15, 30, 60, 240, 1440..."}
+    output: "{{ response.body.result }}"
+  assets:
+    title: List the assets
+    url: /Assets
+    output: "{{ response.body.result }}"
+help:
+  - "Nothing to connect: these are Kraken's public prices. For information only, not trading advice."
+help_url: https://docs.kraken.com/api/

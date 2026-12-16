@@ -1,0 +1,53 @@
+# Provider: Deepgram, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: deepgram
+version: 1
+title: Deepgram
+description: Turn a recording at a web address into text with Deepgram.
+base_url: https://api.deepgram.com/v1
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'Token '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  transcribe_url:
+    title: Transcribe a recording by its address
+    method: POST
+    url: /listen
+    query:
+      model: '{{ params.model }}'
+      language: '{{ params.language }}'
+      smart_format: '{{ params.smart_format }}'
+    body:
+      url: '{{ params.url }}'
+    params:
+      url:
+        type: string
+        required: true
+        description: A public address of the audio
+      model:
+        type: string
+        default: nova-3
+      language:
+        type: string
+        default: en
+      smart_format:
+        type: boolean
+        default: true
+    output: '{{ response.body.results }}'
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields:
+      project_id: the id
+      name: its name
+    url: /projects
+    output: '{{ response.body.projects }}'
+test:
+  title: Check the connection
+  url: /projects
+help:
+- 'At console.deepgram.com: API Keys > create a key.'
+help_url: https://developers.deepgram.com/reference

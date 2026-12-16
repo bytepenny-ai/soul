@@ -1,0 +1,55 @@
+# Provider: U.S. Food and Drug Administration (openFDA), USA (Silver Spring, Maryland). Checked 2026-12-01 against the restricted-country list.
+# openFDA, public drug, device and food safety data. No key needed (a key only raises the daily limit).
+connector: openfda
+version: 1
+title: openFDA
+description: "Public drug data: adverse event reports, drug labels and recalls from the US FDA."
+base_url: https://api.fda.gov
+auth: {type: none}
+rate_limit: {requests: 4, per_seconds: 1}
+actions:
+  drug_events:
+    title: Search drug adverse event reports
+    returns: list
+    item_fields:
+      safetyreportid: "the report's id"
+      receivedate: "when it arrived"
+      serious: "1 if serious"
+      patient: "object: reactions and drugs"
+    url: /drug/event.json
+    query: {search: "{{ params.search }}", limit: "{{ params.limit }}"}
+    params:
+      search: {type: string, required: true, description: "Like patient.drug.medicinalproduct:aspirin"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+  drug_labels:
+    title: Search drug labels
+    returns: list
+    item_fields:
+      openfda: "object: brand_name, generic_name, manufacturer_name"
+      indications_and_usage: "list: what it is for"
+      warnings: "list"
+    url: /drug/label.json
+    query: {search: "{{ params.search }}", limit: "{{ params.limit }}"}
+    params:
+      search: {type: string, required: true, description: "Like openfda.generic_name:ibuprofen"}
+      limit: {type: integer, default: 5}
+    output: "{{ response.body.results }}"
+  drug_recalls:
+    title: Search drug recalls
+    returns: list
+    item_fields:
+      recalling_firm: "who recalled it"
+      product_description: "what"
+      reason_for_recall: "why"
+      status: "its status"
+      report_date: "date"
+    url: /drug/enforcement.json
+    query: {search: "{{ params.search }}", limit: "{{ params.limit }}"}
+    params:
+      search: {type: string, description: "Like product_description:ibuprofen (empty: the latest)"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://open.fda.gov/apis/

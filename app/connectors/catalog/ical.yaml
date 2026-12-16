@@ -1,0 +1,55 @@
+# Provider: none, an open standard (iCalendar, RFC 5545). Checked 2026-11-29 against the restricted-country list.
+# A calendar link (.ics) read into a list of events. Airbnb, Booking.com, VRBO, Google Calendar and most booking
+# systems give one per listing. The link is secret (anyone with it can read the calendar), so each listing is one
+# connection whose login is its link (in_url, like Discord's webhook); Soul's logs hide it (log_redact.py).
+connector: ical
+version: 1
+title: Calendar link (iCal)
+description: "Read a calendar link (.ics) of a listing or a calendar: its bookings or events, and the free nights."
+base_url: "{{ secret.token }}"
+auth: {type: api_key, in_url: true, labels: {token: iCal link}}
+rate_limit: {requests: 30, per_seconds: 60}
+actions:
+  read_calendar:
+    title: Read the events of a listing's calendar
+    returns: list
+    read_as: ical
+    item_fields:
+      uid: "the event's id"
+      summary: "its title (Airbnb: Reserved or Airbnb (Not available); Booking.com: CLOSED - Not available)"
+      description: "its text; Airbnb adds a reservation link and the last 4 digits of the guest's phone"
+      status: "CONFIRMED, TENTATIVE or CANCELLED, when given"
+      start: "ISO date (the check-in day), or date and time"
+      end: "ISO date (the check-out day, not a night of the stay), or date and time"
+      all_day: "true when the event has dates only"
+      nights: "days between start and end"
+    url: ""
+    headers: {User-Agent: "Soul/1.0 (read-only calendar reader)", Accept: "text/calendar, text/plain, */*"}
+    output: "{{ response.body }}"
+    params:
+      from: {type: string, description: "Only events that touch the time from this date (like 2026-12-01)"}
+      to: {type: string, description: "Only events that touch the time before this date"}
+      limit: {type: integer, default: 200}
+  free_nights:
+    title: Find the free nights of a listing's calendar
+    returns: list
+    read_as: ical_gaps
+    item_fields:
+      from: "the first free day (check-in)"
+      to: "the day the free stretch ends"
+      nights: "how many free nights"
+    url: ""
+    headers: {User-Agent: "Soul/1.0 (read-only calendar reader)", Accept: "text/calendar, text/plain, */*"}
+    output: "{{ response.body }}"
+    params:
+      from: {type: string, required: true, description: "The first day to look at, like 2026-12-01"}
+      to: {type: string, required: true, description: "The day to stop at, like 2027-01-01"}
+test:
+  title: Check the connection
+  url: ""
+  read_as: ical
+  output: "The calendar link answers"
+help:
+  - "One connection per listing: name it after the listing (like Beach flat - Airbnb) and paste its calendar link into the iCal link field. A listing on two platforms has two connections."
+  - "Airbnb: Calendar > Availability settings > Connect calendars > Export calendar, and copy the link. Booking.com: Rates & Availability > Sync calendars > Export calendar."
+  - "The link is secret: anyone who has it can read the calendar. It is stored encrypted and never shown again. Calendars show which nights are taken, not who the guest is."

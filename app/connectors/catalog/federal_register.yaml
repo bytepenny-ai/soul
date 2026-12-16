@@ -1,0 +1,30 @@
+# Provider: Office of the Federal Register (US National Archives), USA (Washington, DC). Checked 2026-12-05 against the restricted-country list.
+# Federal Register API v1. Free and open: no sign-in.
+connector: federal_register
+version: 1
+title: Federal Register
+description: "US federal rules, proposed rules and notices, from the Federal Register."
+base_url: https://www.federalregister.gov/api/v1
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Search documents
+    returns: list
+    item_fields: {document_number: "its number", title: "its title", type: "Rule, Proposed Rule, Notice...", publication_date: "when", agencies: "who issued it", html_url: "its link"}
+    url: /documents.json
+    query: {"conditions[term]": "{{ params.term }}", "conditions[type][]": "{{ params.type }}", per_page: "{{ params.limit }}", order: newest}
+    params:
+      term: {type: string, required: true}
+      type: {type: string, description: "RULE, PRORULE or NOTICE (empty: all)"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+  get_document:
+    title: Read a document
+    url: "/documents/{{ params.document_number }}.json"
+    params:
+      document_number: {type: string, required: true, pattern: "^[0-9-]+$", description: "Like 2026-01234"}
+    output: "{{ response.body }}"
+help:
+  - "Nothing to connect: the Federal Register's API is open to everyone."
+help_url: https://www.federalregister.gov/developers/documentation/api/v1

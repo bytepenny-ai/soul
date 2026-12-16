@@ -1,0 +1,46 @@
+# Provider: Yousign SAS, France (Caen). Checked 2026-12-05 against the restricted-country list.
+# Yousign API v3 with an API key (Developers > API keys); sandbox or production.
+connector: yousign
+version: 1
+title: Yousign
+description: "Follow and remind e-signature requests in Yousign, the European e-signature service."
+base_url: "https://{{ secret.environment }}.yousign.app/v3"
+auth:
+  type: bearer
+  labels: {token: API key, environment: Environment}
+  extra_fields: [environment]
+  choices: {environment: [api, api-sandbox]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_requests:
+    title: List signature requests
+    returns: list
+    item_fields: {id: "the request's id", name: "its name", status: "draft, ongoing, done...", created_at: "when", expiration_date: "when it expires"}
+    url: /signature_requests
+    query: {status: "{{ params.status }}", limit: "{{ params.limit }}"}
+    params:
+      status: {type: string, description: "draft, ongoing, done, expired... (empty: all)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  get_request:
+    title: Read a signature request
+    url: "/signature_requests/{{ params.request_id }}"
+    params:
+      request_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  remind_signer:
+    title: Remind a signer
+    method: POST
+    url: "/signature_requests/{{ params.request_id }}/signers/{{ params.signer_id }}/send_reminder"
+    params:
+      request_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      signer_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "Reminder sent"
+test:
+  title: Check the connection
+  url: /users
+  output: "Yousign answered"
+help:
+  - "In Yousign: Developers > API keys > Create API key. Copy it."
+  - "Environment: api-sandbox for a sandbox key, api for a production key."
+help_url: https://developers.yousign.com/docs/set-up-your-account

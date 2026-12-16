@@ -1,0 +1,78 @@
+# Provider: Supabase Inc., USA. Checked 2026-11-29 against the restricted-country list.
+# Supabase (a Postgres database with an API) with the project's service_role or anon key (Project Settings > API).
+# project: the part before .supabase.co. The service_role key bypasses row security: keep it for workflows only.
+connector: supabase
+version: 1
+title: Supabase
+description: "Rows in a Supabase (Postgres) project: find, add, change, delete. For tickets, contacts or any table."
+base_url: "https://{{ secret.project }}.supabase.co/rest/v1"
+auth: {type: api_key, header: apikey, extra_fields: [project]}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  select_rows:
+    title: Find rows in a table
+    returns: list
+    item_fields:
+      id: "the row's id, when the table has one"
+    url: "/{{ params.table }}"
+    headers: {Authorization: "Bearer {{ secret.token }}"}
+    query: {select: "{{ params.select }}", order: "{{ params.order }}", limit: "{{ params.limit }}", offset: "{{ params.offset }}"}
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      select: {type: string, default: "*", description: "The columns, like id,title,status"}
+      order: {type: string, description: "Like created_at.desc"}
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body }}"
+  find_rows:
+    title: Find rows that match
+    returns: list
+    item_fields:
+      id: "the row's id, when the table has one (every column of the row is there)"
+    url: "/{{ params.table }}"
+    headers: {Authorization: "Bearer {{ secret.token }}"}
+    query: "{{ params.where }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      where: {type: object, required: true, description: "Column to test, like {status: eq.open, priority: gte.2, select: 'id,title'}. Tests: eq, neq, gt, gte, lt, lte, like, ilike, in, is"}
+    output: "{{ response.body }}"
+  insert_row:
+    title: Add a row
+    method: POST
+    url: "/{{ params.table }}"
+    headers: {Authorization: "Bearer {{ secret.token }}", Prefer: "return=representation"}
+    body: "{{ params.fields }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      fields: {type: object, required: true, description: "Column names and values"}
+    output: "{{ response.body }}"
+  update_rows:
+    title: Change the rows that match
+    method: PATCH
+    url: "/{{ params.table }}"
+    headers: {Authorization: "Bearer {{ secret.token }}", Prefer: "return=representation"}
+    query: "{{ params.where }}"
+    body: "{{ params.fields }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      where: {type: object, required: true, description: "Which rows, like {id: eq.5}. Needed, so no call changes every row by mistake"}
+      fields: {type: object, required: true, description: "The new values"}
+    output: "{{ response.body }}"
+  delete_rows:
+    title: Delete the rows that match
+    method: DELETE
+    url: "/{{ params.table }}"
+    headers: {Authorization: "Bearer {{ secret.token }}", Prefer: "return=representation"}
+    query: "{{ params.where }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      where: {type: object, required: true, description: "Which rows, like {id: eq.5}"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: "https://{{ secret.project }}.supabase.co/auth/v1/settings"
+help:
+  - "In Supabase: open your project > Project Settings > API."
+  - "Copy the service_role key (or the anon key, if row security is set up for it) into token."
+  - "project is the part of your project address before .supabase.co."
+help_url: https://supabase.com/docs/guides/api/api-keys

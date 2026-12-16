@@ -1,0 +1,42 @@
+# Provider: EasyPost (Simpler Postage, Inc.), USA (Lehi, Utah). Checked 2026-12-05 against the restricted-country list.
+# EasyPost's API with an API key as username and an empty password.
+connector: easypost
+version: 1
+title: EasyPost
+description: "Track parcels with any carrier and list shipments, with EasyPost."
+base_url: https://api.easypost.com/v2
+auth: {type: basic, labels: {username: API key, password: "Leave empty"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  track:
+    title: Start tracking a parcel
+    method: POST
+    url: /trackers
+    body: {tracker: {tracking_code: "{{ params.tracking_code }}", carrier: "{{ params.carrier }}"}}
+    params:
+      tracking_code: {type: string, required: true}
+      carrier: {type: string, description: "Like USPS, UPS, FedEx, DHLExpress (empty: guessed)"}
+    output: {id: "{{ response.body.id }}", status: "{{ response.body.status }}", est_delivery_date: "{{ response.body.est_delivery_date }}", public_url: "{{ response.body.public_url }}"}
+  get_tracker:
+    title: Read a tracker's status
+    url: "/trackers/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "^trk_[0-9a-f]{20,40}$"}
+    output: {status: "{{ response.body.status }}", status_detail: "{{ response.body.status_detail }}", est_delivery_date: "{{ response.body.est_delivery_date }}", tracking_details: "{{ response.body.tracking_details }}"}
+  list_shipments:
+    title: List shipments
+    returns: list
+    item_fields: {id: "the shipment's id", tracking_code: "tracking number", status: "its status", selected_rate: "object: carrier, service, rate", created_at: "when"}
+    url: /shipments
+    query: {page_size: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.shipments }}"
+test:
+  title: Check the connection
+  url: /users
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In EasyPost: Account settings > API Keys. Copy the Production (or Test) key into username; leave the password empty."
+help_url: https://app.easypost.com/account/api-keys

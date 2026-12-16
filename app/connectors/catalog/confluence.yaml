@@ -1,0 +1,56 @@
+# Provider: Atlassian Corporation, Australia (Sydney) and USA (San Francisco). Checked 2026-12-05 against the restricted-country list.
+# Confluence Cloud REST API v2 with an Atlassian account email and an API token (basic auth).
+connector: confluence
+version: 1
+title: Confluence
+description: "Read, search and write pages in Confluence Cloud."
+base_url: "https://{{ secret.site }}.atlassian.net/wiki"
+auth: {type: basic, extra_fields: [site], labels: {username: Your Atlassian email, password: API token, site: Site name}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search:
+    title: Search pages (CQL)
+    returns: list
+    item_fields: {content: "object: id, title, type", excerpt: "matching text", url: "the page's address (after /wiki)", lastModified: "when"}
+    url: /rest/api/search
+    query: {cql: "{{ params.cql }}", limit: "{{ params.limit }}"}
+    params:
+      cql: {type: string, required: true, description: "Like text ~ \"refund policy\" and type = page"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+  get_page:
+    title: Read a page
+    url: "/api/v2/pages/{{ params.id }}"
+    query: {body-format: storage}
+    params:
+      id: {type: string, required: true, pattern: "^[0-9]{1,30}$"}
+    output: {id: "{{ response.body.id }}", title: "{{ response.body.title }}", body: "{{ response.body.body.storage.value }}", version: "{{ response.body.version.number }}"}
+  create_page:
+    title: Create a page
+    method: POST
+    url: /api/v2/pages
+    body: {spaceId: "{{ params.space_id }}", parentId: "{{ params.parent_id }}", status: current, title: "{{ params.title }}", body: {representation: storage, value: "{{ params.html }}"}}
+    params:
+      space_id: {type: string, required: true}
+      parent_id: {type: string}
+      title: {type: string, required: true}
+      html: {type: string, required: true, description: "The page in Confluence's HTML (storage format), like <p>Hello</p>"}
+    output: {id: "{{ response.body.id }}", link: "{{ response.body._links.webui }}"}
+  list_spaces:
+    title: List the spaces
+    returns: list
+    item_fields: {id: "the space's id", key: "its key", name: "its name"}
+    url: /api/v2/spaces
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /rest/api/user/current
+  ok_when: "{{ response.body.accountId }}"
+  output: "{{ response.body.displayName }}"
+help:
+  - "Create an API token at id.atlassian.com/manage-profile/security/api-tokens. Use it with your Atlassian email."
+  - "Site name: the part before .atlassian.net."
+help_url: https://id.atlassian.com/manage-profile/security/api-tokens

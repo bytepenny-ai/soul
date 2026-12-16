@@ -1,0 +1,70 @@
+# Provider: Seam Labs, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Seam (one API for many smart-lock brands) with an API key (console.seam.co > API keys). An access code is a
+# real key to a door: give a workflow the key only when you mean it to make codes.
+connector: seam
+version: 1
+title: Seam
+description: "Smart locks of many brands in one place: list devices and make or remove door codes."
+base_url: https://connect.getseam.com
+auth: {type: bearer}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_devices:
+    title: List the devices
+    returns: list
+    item_fields:
+      device_id: "the device's id"
+      device_type: "its kind, like august_lock or schlage_lock"
+      properties: "object: name, locked, battery level"
+      connected_account_id: "the account it belongs to"
+    method: POST
+    url: /devices/list
+    body: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.devices }}"
+  list_access_codes:
+    title: List the codes of a lock
+    returns: list
+    item_fields:
+      access_code_id: "the code's id"
+      name: "its name"
+      code: "the digits"
+      type: "ongoing or time_bound"
+      status: "setting, set, removing..."
+      starts_at: "ISO time"
+      ends_at: "ISO time"
+    method: POST
+    url: /access_codes/list
+    body: {device_id: "{{ params.device_id }}"}
+    params:
+      device_id: {type: string, required: true}
+    output: "{{ response.body.access_codes }}"
+  create_access_code:
+    title: Make a door code
+    method: POST
+    url: /access_codes/create
+    body: {device_id: "{{ params.device_id }}", name: "{{ params.name }}", code: "{{ params.code }}", starts_at: "{{ params.starts_at }}", ends_at: "{{ params.ends_at }}"}
+    params:
+      device_id: {type: string, required: true}
+      name: {type: string, description: "Who it is for, like Guest Dana"}
+      code: {type: string, description: "The digits (4 to 8); empty lets Seam choose"}
+      starts_at: {type: string, description: "ISO time, like 2026-12-01T15:00:00Z (with ends_at it is a time-limited code)"}
+      ends_at: {type: string}
+    output: "{{ response.body.action_attempt }}"
+  delete_access_code:
+    title: Remove a door code
+    method: POST
+    url: /access_codes/delete
+    body: {access_code_id: "{{ params.access_code_id }}"}
+    params:
+      access_code_id: {type: string, required: true}
+    output: "{{ response.body.action_attempt }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /devices/list
+  body: {limit: 1}
+help:
+  - "At console.seam.co: pick a workspace > API keys > create a key. Connect your lock brands under Devices first."
+help_url: https://docs.seam.co/latest/

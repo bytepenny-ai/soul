@@ -1,0 +1,29 @@
+# Twilio: username = the Account SID, password = the Auth Token (Console > Account info).
+connector: twilio
+version: 1
+title: Twilio
+description: Send SMS and WhatsApp messages.
+base_url: "https://api.twilio.com/2010-04-01/Accounts/{{ secret.username }}"
+auth: {type: basic}
+rate_limit: {requests: 100, per_seconds: 1}
+actions:
+  send_message:
+    title: Send an SMS or WhatsApp message
+    method: POST
+    url: /Messages.json
+    body_format: form
+    body: {To: "{{ params.to }}", From: "{{ params.from }}", Body: "{{ params.text }}"}
+    params:
+      to: {type: string, required: true, description: "+972..., or whatsapp:+972... for WhatsApp"}
+      from: {type: string, required: true}
+      text: {type: string, required: true}
+    output: {sid: "{{ response.body.sid }}", status: "{{ response.body.status }}"}
+test:
+  title: Check the connection
+  url: /Balance.json
+  output: "balance {{ response.body.balance }} {{ response.body.currency }}"
+help:
+  - "Open the Twilio Console: Account Info is on its home page."
+  - "username: the Account SID (AC...). password: the Auth Token (press Show)."
+  - "API keys (SK...) don't work here: the address needs the Account SID."
+help_url: https://console.twilio.com

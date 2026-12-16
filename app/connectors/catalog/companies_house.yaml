@@ -1,0 +1,43 @@
+# Provider: Companies House (UK government agency), United Kingdom (Cardiff). Checked 2026-12-05 against the restricted-country list.
+# Companies House public data API with a free API key as username and an empty password.
+connector: companies_house
+version: 1
+title: Companies House (UK)
+description: "Look up UK companies: their details, officers and filings, from Companies House."
+base_url: https://api.company-information.service.gov.uk
+auth: {type: basic, labels: {username: API key, password: "Leave empty"}}
+rate_limit: {requests: 600, per_seconds: 300}
+actions:
+  search:
+    title: Search companies
+    returns: list
+    item_fields: {company_number: "its number", title: "its name", company_status: "active, dissolved...", date_of_creation: "date", address_snippet: "its address"}
+    url: /search/companies
+    query: {q: "{{ params.name }}", items_per_page: "{{ params.limit }}"}
+    params:
+      name: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.items }}"
+  company:
+    title: Read a company
+    url: "/company/{{ params.number }}"
+    params:
+      number: {type: string, required: true, pattern: "^[A-Z0-9]{8}$", description: "8 characters, like 00445790"}
+    output: "{{ response.body }}"
+  officers:
+    title: List a company's officers
+    returns: list
+    item_fields: {name: "the officer", officer_role: "director, secretary...", appointed_on: "date", resigned_on: "date, if they left", nationality: "nationality"}
+    url: "/company/{{ params.number }}/officers"
+    params:
+      number: {type: string, required: true, pattern: "^[A-Z0-9]{8}$"}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /search/companies
+  query: {q: "tesco", items_per_page: 1}
+  ok_when: "{{ response.body.items }}"
+  output: "Companies House answered"
+help:
+  - "At developer.company-information.service.gov.uk: Your applications > Create an application > Create new key (REST). Copy the key into username; leave the password empty."
+help_url: https://developer.company-information.service.gov.uk/manage-applications

@@ -1,0 +1,57 @@
+# Provider: Dub Technologies, Inc. (Dub.co), USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: dub
+version: 1
+title: Dub
+description: Create short links and list them with Dub.
+base_url: https://api.dub.co
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  create_link:
+    title: Create a short link
+    method: POST
+    url: /links
+    body:
+      url: '{{ params.url }}'
+      key: '{{ params.key }}'
+      domain: '{{ params.domain }}'
+    params:
+      url:
+        type: string
+        required: true
+      key:
+        type: string
+        description: The short part; empty means random
+      domain:
+        type: string
+    output: '{{ response.body }}'
+  list_links:
+    title: List the links
+    returns: list
+    item_fields:
+      id: the id
+      shortLink: the short link
+      url: where it goes
+      clicks: clicks
+    url: /links
+    query:
+      search: '{{ params.search }}'
+      pageSize: '{{ params.limit }}'
+    params:
+      search:
+        type: string
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+help:
+- 'At app.dub.co: Settings > API Keys > create a key.'
+help_url: https://dub.co/docs/api-reference/introduction
+test:
+  title: Check the connection
+  url: /links
+  query:
+    pageSize: 1

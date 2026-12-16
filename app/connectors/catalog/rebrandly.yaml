@@ -1,0 +1,50 @@
+# Provider: Rebrandly Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: rebrandly
+version: 1
+title: Rebrandly
+description: Create branded short links and list them with Rebrandly.
+base_url: https://api.rebrandly.com/v1
+auth:
+  type: api_key
+  header: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  create_link:
+    title: Create a short link
+    method: POST
+    url: /links
+    body:
+      destination: '{{ params.destination }}'
+      slashtag: '{{ params.slashtag }}'
+    params:
+      destination:
+        type: string
+        required: true
+      slashtag:
+        type: string
+    output: '{{ response.body }}'
+  list_links:
+    title: List the links
+    returns: list
+    item_fields:
+      id: the id
+      shortUrl: the short link
+      destination: where it goes
+      clicks: clicks
+    url: /links
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /account
+  output: '{{ response.body.email }}'
+help:
+- 'At app.rebrandly.com: Account > API keys > create a key.'
+help_url: https://developers.rebrandly.com/docs

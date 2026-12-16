@@ -1,0 +1,773 @@
+template: crm
+title: Sales Pipeline (CRM)
+description: New leads from your website go into a simple pipeline (New, Contacted, Proposal, Won, Lost) with notes, follow-up dates, emails sent from one place, and a morning email of who to call today.
+audience: Small sales teams and freelancers.
+slots:
+  crm_store:
+    title: Where contacts and deals are kept
+    builtin: kv
+    help: "Soul's own store: free and nothing to set up. Good for up to about 1,000 contacts and deals."
+  mail_out:
+    title: Sending email
+    connectors: [brevo, sendgrid, mailgun, resend, postmark, mailjet]
+    help: "The mail service that sends your emails to leads and the morning list to your team."
+    adapter: mail_out
+  mailbox:
+    title: Watch a mailbox for new emails
+    required: false
+    opt_in: true
+    connectors: [google, microsoft365, imap]
+    unlocks: [crm-mail-in]
+    none_label: "Don't watch a mailbox"
+    help: "Every new email in this mailbox's inbox becomes a lead, about a minute after it arrives. An email from someone who already has an open deal is added to that deal instead, and its follow-up moves to today. Use a mailbox made for sales: Soul reads every message there and changes nothing. Automatic mail is skipped."
+settings:
+  from_email:
+    title: Sender address
+    placeholder: sales@yourcompany.com
+    help: "The address emails come from. It must be verified in your mail service, or the mail is refused."
+  from_name:
+    title: Sender name
+    default: Sales
+    help: "The name people see on your emails, and the signature of each one."
+  reply_to:
+    title: Reply-to address
+    default_from: from_email
+    required: false
+    help: "Where answers go. Leave it empty to use the sender address. If it is the mailbox Soul watches, answers are added to their deal."
+  notify_email:
+    title: Your team's email
+    placeholder: team@yourcompany.com
+    help: "Where a new lead is announced and where the morning list of follow-ups is sent."
+  follow_up_days:
+    title: First follow-up after (days)
+    default: "3"
+    choices: [{value: "1", label: "1 day"}, {value: "2", label: "2 days"}, {value: "3", label: "3 days"}, {value: "5", label: "5 days"}, {value: "7", label: "7 days"}]
+    help: "A new lead gets a follow-up date this many days ahead. You can change it on each deal."
+  digest_hour:
+    title: Morning list at
+    default: "8"
+    choices: [{value: "6", label: "06:00"}, {value: "7", label: "07:00"}, {value: "8", label: "08:00"}, {value: "9", label: "09:00"}, {value: "10", label: "10:00"}]
+    help: "The hour the list of follow-ups due or overdue is emailed to your team, in the time zone below."
+  timezone:
+    title: Time zone
+    default: UTC
+    placeholder: Asia/Jerusalem
+    help: "Your city's time zone, like Asia/Jerusalem, Europe/Paris or America/New_York. A new system starts with your browser's zone; start typing a city to pick another."
+  default_language:
+    title: Main language
+    default: en
+    choices: [{value: en, label: English}, {value: fr, label: French}, {value: es, label: Spanish}, {value: de, label: German}, {value: he, label: Hebrew}, {value: it, label: Italian}]
+    help: "The language of emails when a lead's own language is not given. English is always the last fallback."
+  second_language:
+    title: Second language
+    default: ""
+    required: false
+    choices: [{value: "", label: "None (the main language only)"}, {value: fr, label: French}, {value: es, label: Spanish}, {value: de, label: German}, {value: he, label: Hebrew}, {value: it, label: Italian}]
+    help: "Leads who write in this language get its email templates. More languages can be added later under Email templates."
+  sequence_days:
+    title: Automatic follow-up emails, every
+    default: "4"
+    choices: [{value: "2", label: "2 days"}, {value: "3", label: "3 days"}, {value: "4", label: "4 days"}, {value: "7", label: "7 days"}, {value: "14", label: "14 days"}]
+    help: "After you press Start follow-ups on a deal, a short follow-up email goes out this many days apart while the contact doesn't answer."
+  sequence_count:
+    title: Follow-up emails at most
+    default: "2"
+    choices: [{value: "1", label: "1 email"}, {value: "2", label: "2 emails"}, {value: "3", label: "3 emails"}]
+    help: "How many automatic follow-ups a deal gets. They stop at once when the contact answers (with a watched mailbox), asks to stop, or the deal is won or lost."
+  ai_route:
+    route: true
+    title: AI for contact summaries
+    required: false
+    placeholder: fast
+    help: "With an AI route, the AI summary button sums up a contact's history and suggests a next step. Without one, the button is off."
+deploy_help:
+  - "Deploy creates everything and switches it on at once. You can change any answer later and press Update; nothing is lost."
+  - "Contacts, deals and notes are kept in Soul's own store, so the only service you need is one that sends email (connect it under Connections first). A mailbox to watch is optional."
+  - "After deploying you get: a web address that turns your website's contact form into a lead, a pipeline dashboard, and Email templates to change the wording of the emails."
+  - "Every morning your team gets one email with the deals whose follow-up date is today or past (Won and Lost deals are left out)."
+  - "Automatic follow-ups start only on a deal where you press Start follow-ups. Each email says how to stop them: a contact who replies STOP is marked Do not contact and gets nothing more."
+emails:
+  lead_received:
+    title: Thank-you to a new lead
+    description: Sent to a lead when they come in through the webhook, if they gave an email.
+    placeholders: [name, from_name]
+  team_alert:
+    title: New lead alert to your team
+    description: Sent to your team's email when a lead arrives.
+    placeholders: [name, email, phone, company, source, message, from_name]
+  follow_up:
+    title: Email to a contact
+    description: Wraps what you write with the dashboard's Send email button.
+    placeholders: [name, subject, text, from_name]
+  sequence_1:
+    title: Automatic follow-up 1
+    description: The first automatic follow-up of a deal, sent when no answer came.
+    placeholders: [name, company, subject, from_name]
+  sequence_2:
+    title: Automatic follow-up 2
+    description: The second automatic follow-up, if the contact still hasn't answered.
+    placeholders: [name, company, subject, from_name]
+  sequence_3:
+    title: Automatic follow-up 3
+    description: The last automatic follow-up.
+    placeholders: [name, company, subject, from_name]
+  digest:
+    title: Morning list of follow-ups
+    description: Sent to your team's email each morning when something is due.
+    placeholders: [count, list, from_name]
+workflows:
+  crm-new-lead:
+    steps:
+      - id: lead
+        use: object.fill
+        with:
+          value: "{{ input.body }}"
+          defaults: {name: "", email: "", phone: "", company: "", message: "", source: website, origin: "", language: "", subject: "", amount: 0, quiet: ""}
+      - id: choose_language
+        use: mail.language
+        with: {vars: "{{ steps.lead.output.value }}", default_lang: "[[ settings.default_language ]]", second_lang: "[[ settings.second_language ]]"}
+      - id: first_follow_up
+        use: date.add
+        with: {days: "[[ settings.follow_up_days ]]"}
+      - id: contact
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: contacts
+          match: email
+          fields:
+            name: "{{ steps.lead.output.value.name }}"
+            email: "{{ steps.lead.output.value.email }}"
+            phone: "{{ steps.lead.output.value.phone }}"
+            company: "{{ steps.lead.output.value.company }}"
+            source: "{{ steps.lead.output.value.source }}"
+            origin: "{{ steps.lead.output.value.origin }}"
+            language: "{{ steps.choose_language.output.lang }}"
+      - id: open_deal
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, where: {contact_id: "{{ steps.contact.output.value.id }}", stage: {in: [New, Contacted, Proposal]}}, sort: -updated_at, limit: 1}
+      - id: existing
+        use: object.fill
+        when: {value: "{{ steps.open_deal.output.value }}", op: not_empty}
+        with: {value: "{{ steps.open_deal.output.value.0 }}", defaults: {}}
+      - id: touch_existing
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.existing.output }}", op: not_empty}
+        with: {table: deals, id: "{{ steps.existing.output.value.id }}", fields: {sequence_next: ""}}
+      - id: deal
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.open_deal.output.value }}", op: is_empty}
+        with:
+          table: deals
+          fields:
+            contact_id: "{{ steps.contact.output.value.id }}"
+            contact_name: "{{ steps.contact.output.value.name }}"
+            contact_email: "{{ steps.contact.output.value.email }}"
+            company: "{{ steps.contact.output.value.company }}"
+            title: "{{ steps.lead.output.value.subject }}"
+            amount: "{{ steps.lead.output.value.amount }}"
+            follow_up: "{{ steps.first_follow_up.output.date }}"
+            source: "{{ steps.lead.output.value.source }}"
+      - id: first_note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.lead.output.value.message }}", op: not_empty}
+        with:
+          table: notes
+          fields:
+            contact_id: "{{ steps.contact.output.value.id }}"
+            deal_id: "{{ steps.deal.output.value.id }}{{ steps.existing.output.value.id }}"
+            kind: lead
+            text: "{{ steps.lead.output.value.message }}"
+            by: "{{ steps.lead.output.value.source }}"
+      - id: write_alert
+        use: mail.compose
+        when: {value: "{{ steps.lead.output.value.quiet }}", op: not_equals, to: "yes"}
+        with:
+          system: crm
+          email: team_alert
+          lang: "[[ settings.default_language ]]"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          extra: {name: "{{ steps.lead.output.value.name }}", email: "{{ steps.lead.output.value.email }}", phone: "{{ steps.lead.output.value.phone }}", company: "{{ steps.lead.output.value.company }}", source: "{{ steps.lead.output.value.source }}", message: "{{ steps.lead.output.value.message }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_alert
+        use: mail_out.send
+        connection: "[[ connection.mail_out ]]"
+        when: {value: "{{ steps.lead.output.value.quiet }}", op: not_equals, to: "yes"}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "[[ settings.notify_email ]]"
+          subject: "{{ steps.write_alert.output.subject }}"
+          text: "{{ steps.write_alert.output.text }}"
+      - id: write_thanks
+        use: mail.compose
+        when: {all: [{value: "{{ steps.lead.output.value.email }}", op: not_empty}, {value: "{{ steps.lead.output.value.quiet }}", op: not_equals, to: "yes"}]}
+        with:
+          system: crm
+          email: lead_received
+          lang: "{{ steps.choose_language.output.lang }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          extra: {name: "{{ steps.lead.output.value.name }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_thanks
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        when: {all: [{value: "{{ steps.lead.output.value.email }}", op: not_empty}, {value: "{{ steps.lead.output.value.quiet }}", op: not_equals, to: "yes"}]}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.lead.output.value.email }}"
+          subject: "{{ steps.write_thanks.output.subject }}"
+          text: "{{ steps.write_thanks.output.text }}"
+          html: "{{ steps.write_thanks.output.html }}"
+    output: {deal: "{{ steps.deal.output.value.id }}{{ steps.existing.output.value.id }}", contact: "{{ steps.contact.output.value.id }}", new_contact: "{{ steps.contact.output.created }}", joined_open_deal: "{{ steps.existing.output.value.id }}"}
+  crm-daily-digest:
+    steps:
+      - id: today
+        use: date.add
+        with: {days: 0}
+      - id: due
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: deals
+          where: {stage: {in: [New, Contacted, Proposal]}, follow_up: {lte: "{{ steps.today.output.date }}", gt: ""}}
+          sort: follow_up
+          limit: 100
+      - id: lines
+        use: list.format
+        with: {items: "{{ steps.due.output.value }}", line: "- {title} ({contact_name}, {company}): {stage}, {amount}, due {follow_up}"}
+      - id: write_digest
+        use: mail.compose
+        when: {value: "{{ steps.lines.output.count }}", op: greater_than, to: 0}
+        with:
+          system: crm
+          email: digest
+          lang: "[[ settings.default_language ]]"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          extra: {count: "{{ steps.lines.output.count }}", list: "{{ steps.lines.output.text }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_digest
+        use: mail_out.send
+        connection: "[[ connection.mail_out ]]"
+        when: {value: "{{ steps.lines.output.count }}", op: greater_than, to: 0}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "[[ settings.notify_email ]]"
+          subject: "{{ steps.write_digest.output.subject }}"
+          text: "{{ steps.write_digest.output.text }}"
+  crm-move-deal:
+    steps:
+      - id: today
+        use: date.add
+        with: {days: 0}
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: close
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {any: [{value: "{{ input.stage }}", op: equals, to: Won}, {value: "{{ input.stage }}", op: equals, to: Lost}]}
+        with: {table: deals, id: "{{ input.id }}", fields: {stage: "{{ input.stage }}", closed_at: "{{ steps.today.output.date }}"}}
+      - id: reopen
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {all: [{value: "{{ input.stage }}", op: not_equals, to: Won}, {value: "{{ input.stage }}", op: not_equals, to: Lost}]}
+        with: {table: deals, id: "{{ input.id }}", fields: {stage: "{{ input.stage }}", closed_at: ""}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: notes
+          fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: stage, text: "Moved to {{ input.stage }}", by: dashboard}
+  crm-update-deal:
+    steps:
+      - id: change
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}", fields: "{{ input.changes }}"}
+  crm-add-note:
+    steps:
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: note, text: "{{ input.text }}", by: dashboard}}
+      - id: touch
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}", fields: {}}
+  crm-edit-note:
+    steps:
+      - id: edit
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, id: "{{ input.note_id }}", fields: {text: "{{ input.text }}"}}
+  crm-delete-note:
+    steps:
+      - id: drop
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, id: "{{ input.note_id }}"}
+  crm-send-email:
+    steps:
+      - id: options
+        use: object.fill
+        with: {value: "{{ input }}", defaults: {direction: ""}}
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: contact
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: contacts, id: "{{ steps.deal.output.value.contact_id }}"}
+      - id: blocked
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.contact.output.value.status }}", op: equals, to: do_not_contact}
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: email, text: "Not sent: this contact asked not to be emailed.", by: dashboard}}
+      - id: write
+        use: mail.compose
+        when: {value: "{{ steps.contact.output.value.status }}", op: not_equals, to: do_not_contact}
+        with:
+          system: crm
+          email: follow_up
+          lang: "{{ steps.contact.output.value.language }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          rich: text
+          direction: "{{ steps.options.output.value.direction }}"
+          extra: {name: "{{ steps.contact.output.value.name }}", subject: "{{ input.subject }}", text: "{{ input.text }}", from_name: "[[ settings.from_name ]]"}
+      - id: send
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        when: {value: "{{ steps.contact.output.value.status }}", op: not_equals, to: do_not_contact}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.contact.output.value.email }}"
+          subject: "{{ steps.write.output.subject }}"
+          text: "{{ steps.write.output.text }}"
+          html: "{{ steps.write.output.html }}"
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.contact.output.value.status }}", op: not_equals, to: do_not_contact}
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: email, text: "Email sent: {{ input.subject }}", by: dashboard}}
+      - id: touch
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}", fields: {}}
+  crm-summarise:
+    steps:
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: history
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, where: {contact_id: "{{ steps.deal.output.value.contact_id }}"}, sort: -created_at, limit: 40}
+      - id: lines
+        use: list.format
+        with: {items: "{{ steps.history.output.value }}", line: "[{kind}] {created_at}: {text}"}
+      - id: summarise
+        use: agent.run
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with:
+          model: "[[ settings.ai_route ]]"
+          task: "You help a salesperson. Contact: {{ steps.deal.output.value.contact_name }} ({{ steps.deal.output.value.company }}). Deal: {{ steps.deal.output.value.title }}, stage {{ steps.deal.output.value.stage }}, amount {{ steps.deal.output.value.amount }}, follow-up {{ steps.deal.output.value.follow_up }}. Everything we know, newest first:\n{{ steps.lines.output.text }}\n\nWrite a short summary (three or four lines) of where things stand, then one line that starts with Next step: and suggests the single best next action. Answer in the language of the notes."
+      - id: save
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: ai, text: "{{ steps.summarise.output.answer }}", by: AI}}
+      - id: no_route
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "[[ settings.ai_route ]]", op: is_empty}
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: ai, text: "No AI route is set for this system. Set one in the system's settings (Update), then try again.", by: AI}}
+  crm-delete-lead:
+    steps:
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: notes
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, where: {deal_id: "{{ input.id }}"}, limit: 500}
+      - id: drop_notes
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        for_each: "{{ steps.notes.output.value }}"
+        max_items: 500
+        with: {table: notes, id: "{{ item.id }}"}
+      - id: drop_deal
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: others
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, where: {contact_id: "{{ steps.deal.output.value.contact_id }}"}, limit: 1}
+      - id: drop_contact
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.others.output.value }}", op: is_empty}
+        with: {table: contacts, id: "{{ steps.deal.output.value.contact_id }}"}
+  crm-mail-in:
+    steps:
+      - id: read
+        use: mailbox.read
+        connection: "[[ connection.mailbox ]]"
+        with: {id: "{{ input.item.id }}", own_address: "[[ settings.from_email ]]"}
+      - id: stop
+        use: text.find
+        when: {value: "{{ steps.read.output.skip }}", op: is_false}
+        with: {text: "{{ steps.read.output.subject }}\n{{ steps.read.output.message }}", pattern: "(?im)^\\s*(?:re:\\s*)?(stop|unsubscribe|remove me|opt[ -]?out)\\b", group: 1}
+      - id: people
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: contacts, where: {email: "{{ steps.read.output.email }}"}, limit: 5}
+      - id: do_not_contact
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.stop.output.found }}", op: is_true}
+        for_each: "{{ steps.people.output.value }}"
+        max_items: 5
+        with: {table: contacts, id: "{{ item.id }}", fields: {status: do_not_contact}}
+      - id: open_deal
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.read.output.skip }}", op: is_false}
+        with: {table: deals, where: {contact_email: "{{ steps.read.output.email }}", stage: {in: [New, Contacted, Proposal]}}, sort: -updated_at, limit: 1}
+      - id: existing
+        use: object.fill
+        when: {value: "{{ steps.open_deal.output.value }}", op: not_empty}
+        with: {value: "{{ steps.open_deal.output.value.0 }}", defaults: {}}
+      - id: today
+        use: date.add
+        when: {value: "{{ steps.existing.output }}", op: not_empty}
+        with: {days: 0}
+      - id: add_answer
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.existing.output }}", op: not_empty}
+        with: {table: notes, fields: {contact_id: "{{ steps.existing.output.value.contact_id }}", deal_id: "{{ steps.existing.output.value.id }}", kind: email_in, text: "Email from {{ steps.read.output.name }}: {{ steps.read.output.subject }}\n\n{{ steps.read.output.message }}", by: email}}
+      - id: due_today
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.existing.output }}", op: not_empty}
+        with: {table: deals, id: "{{ steps.existing.output.value.id }}", fields: {follow_up: "{{ steps.today.output.date }}", sequence_next: ""}}
+      - id: pass_on
+        use: workflow.start
+        when: {all: [{value: "{{ steps.read.output.skip }}", op: is_false}, {value: "{{ steps.existing.output }}", op: is_empty}, {value: "{{ steps.stop.output.found }}", op: is_false}]}
+        with:
+          workflow: crm-new-lead
+          input: {body: {name: "{{ steps.read.output.name }}", email: "{{ steps.read.output.email }}", subject: "{{ steps.read.output.subject }}", message: "{{ steps.read.output.message }}", source: email}}
+  crm-follow-ups:
+    steps:
+      - id: today
+        use: date.add
+        with: {days: 0}
+      - id: due
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: deals
+          where: {stage: {in: [New, Contacted, Proposal]}, sequence_next: {lte: "{{ steps.today.output.date }}", gt: ""}, sequence_step: {lt: "[[ settings.sequence_count ]]"}}
+          sort: sequence_next
+          limit: 100
+      - id: each
+        use: workflow.start
+        for_each: "{{ steps.due.output.value }}"
+        max_items: 100
+        with: {workflow: crm-follow-up-email, input: {id: "{{ item.id }}"}}
+    output: {due: "{{ steps.due.output.value }}"}
+  crm-follow-up-email:
+    steps:
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: contact
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: contacts, id: "{{ steps.deal.output.value.contact_id }}"}
+      - id: allowed
+        use: object.fill
+        when: {all: [{value: "{{ steps.contact.output.value.status }}", op: not_equals, to: do_not_contact}, {value: "{{ steps.contact.output.value.email }}", op: not_empty}]}
+        with: {value: {}, defaults: {ok: "yes"}}
+      - id: stop
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.allowed.output }}", op: is_empty}
+        with: {table: deals, id: "{{ input.id }}", fields: {sequence_next: ""}}
+      - id: first
+        use: mail.compose
+        when: {all: [{value: "{{ steps.allowed.output }}", op: not_empty}, {value: "{{ steps.deal.output.value.sequence_step }}", op: less_than, to: 1}]}
+        with: {system: crm, email: sequence_1, lang: "{{ steps.contact.output.value.language }}", default_lang: "[[ settings.default_language ]]", second_lang: "[[ settings.second_language ]]", extra: {name: "{{ steps.contact.output.value.name }}", company: "{{ steps.deal.output.value.company }}", subject: "{{ steps.deal.output.value.title }}", from_name: "[[ settings.from_name ]]"}}
+      - id: second
+        use: mail.compose
+        when: {all: [{value: "{{ steps.allowed.output }}", op: not_empty}, {value: "{{ steps.deal.output.value.sequence_step }}", op: equals, to: 1}]}
+        with: {system: crm, email: sequence_2, lang: "{{ steps.contact.output.value.language }}", default_lang: "[[ settings.default_language ]]", second_lang: "[[ settings.second_language ]]", extra: {name: "{{ steps.contact.output.value.name }}", company: "{{ steps.deal.output.value.company }}", subject: "{{ steps.deal.output.value.title }}", from_name: "[[ settings.from_name ]]"}}
+      - id: third
+        use: mail.compose
+        when: {all: [{value: "{{ steps.allowed.output }}", op: not_empty}, {value: "{{ steps.deal.output.value.sequence_step }}", op: greater_than, to: 1}]}
+        with: {system: crm, email: sequence_3, lang: "{{ steps.contact.output.value.language }}", default_lang: "[[ settings.default_language ]]", second_lang: "[[ settings.second_language ]]", extra: {name: "{{ steps.contact.output.value.name }}", company: "{{ steps.deal.output.value.company }}", subject: "{{ steps.deal.output.value.title }}", from_name: "[[ settings.from_name ]]"}}
+      - id: send
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        when: {value: "{{ steps.allowed.output }}", op: not_empty}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.contact.output.value.email }}"
+          subject: "{{ steps.first.output.subject }}{{ steps.second.output.subject }}{{ steps.third.output.subject }}"
+          text: "{{ steps.first.output.text }}{{ steps.second.output.text }}{{ steps.third.output.text }}"
+          html: "{{ steps.first.output.html }}{{ steps.second.output.html }}{{ steps.third.output.html }}"
+      - id: next
+        use: date.add
+        when: {value: "{{ steps.allowed.output }}", op: not_empty}
+        with: {days: "[[ settings.sequence_days ]]"}
+      - id: one
+        use: object.fill
+        when: {value: "{{ steps.first.output }}", op: not_empty}
+        with: {value: {}, defaults: {n: "1"}}
+      - id: two
+        use: object.fill
+        when: {value: "{{ steps.second.output }}", op: not_empty}
+        with: {value: {}, defaults: {n: "2"}}
+      - id: three
+        use: object.fill
+        when: {value: "{{ steps.third.output }}", op: not_empty}
+        with: {value: {}, defaults: {n: "3"}}
+      - id: mark
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.allowed.output }}", op: not_empty}
+        with: {table: deals, id: "{{ input.id }}", fields: {sequence_step: "{{ steps.one.output.value.n }}{{ steps.two.output.value.n }}{{ steps.three.output.value.n }}", sequence_next: "{{ steps.next.output.date }}"}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.allowed.output }}", op: not_empty}
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: email, text: "Automatic follow-up {{ steps.one.output.value.n }}{{ steps.two.output.value.n }}{{ steps.three.output.value.n }} sent: {{ steps.first.output.subject }}{{ steps.second.output.subject }}{{ steps.third.output.subject }}", by: follow-ups}}
+  crm-start-follow-ups:
+    steps:
+      - id: first_day
+        use: date.add
+        with: {days: "[[ settings.sequence_days ]]"}
+      - id: start
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}", fields: {sequence_step: 0, sequence_next: "{{ steps.first_day.output.date }}"}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {contact_id: "{{ steps.start.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: stage, text: "Automatic follow-ups started: the first on {{ steps.first_day.output.date }}, at most [[ settings.sequence_count ]], every [[ settings.sequence_days ]] days while there is no answer.", by: dashboard}}
+  crm-stop-follow-ups:
+    steps:
+      - id: stop
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}", fields: {sequence_next: ""}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {contact_id: "{{ steps.stop.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: stage, text: "Automatic follow-ups stopped.", by: dashboard}}
+  crm-do-not-contact:
+    steps:
+      - id: deal
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: deals, id: "{{ input.id }}"}
+      - id: contact
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: contacts, id: "{{ steps.deal.output.value.contact_id }}", fields: {status: "{{ input.status }}"}}
+      - id: stop
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ input.status }}", op: equals, to: do_not_contact}
+        with: {table: deals, id: "{{ input.id }}", fields: {sequence_next: ""}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {contact_id: "{{ steps.deal.output.value.contact_id }}", deal_id: "{{ input.id }}", kind: stage, text: "Contact marked: {{ input.status }}", by: dashboard}}
+workflow_titles:
+  crm-new-lead: New lead from a form, email or by hand
+  crm-daily-digest: Morning list of follow-ups
+  crm-move-deal: Move a deal to another stage
+  crm-update-deal: Change a deal's follow-up or amount
+  crm-add-note: Add a note
+  crm-edit-note: Edit a note
+  crm-delete-note: Delete a note
+  crm-send-email: Send an email to a contact
+  crm-summarise: AI summary of a contact
+  crm-delete-lead: Delete a lead
+  crm-mail-in: Read the watched mailbox
+  crm-follow-ups: Send the automatic follow-ups due today
+  crm-follow-up-email: Send one automatic follow-up
+  crm-start-follow-ups: Start automatic follow-ups on a deal
+  crm-stop-follow-ups: Stop automatic follow-ups on a deal
+  crm-do-not-contact: Mark a contact as do not contact
+triggers:
+  - {workflow: crm-new-lead, kind: webhook}
+  - workflow: crm-mail-in
+    kind: poll
+    slot: mailbox
+    config:
+      every_minutes: 1
+      use: mailbox.recent
+      connection: "[[ connection.mailbox ]]"
+      with: {limit: 20}
+      id_field: id
+  - workflow: crm-daily-digest
+    kind: schedule
+    config: {cron: "0 [[ settings.digest_hour ]] * * *", timezone: "[[ settings.timezone ]]"}
+  - workflow: crm-follow-ups
+    kind: schedule
+    config: {cron: "30 [[ settings.digest_hour ]] * * *", timezone: "[[ settings.timezone ]]"}
+dashboard:
+  source:
+    use: record.find
+    connection: crm_store
+    with: {table: deals, sort: -updated_at, limit: 300}
+  id_column: id
+  status_column: stage
+  statuses: [New, Contacted, Proposal, Won, Lost]
+  columns:
+    - {key: id, title: "#", field: id, kind: hidden}
+    - {key: deal, title: Deal, field: title}
+    - {key: contact, title: Contact, field: contact_name}
+    - {key: email, title: Email, field: contact_email}
+    - {key: company, title: Company, field: company}
+    - {key: amount, title: Amount, field: amount, kind: money}
+    - {key: stage, title: Stage, field: stage, kind: status}
+    - {key: follow_up, title: Follow-up, field: follow_up, kind: due}
+    - {key: updated, title: Updated, field: updated_at, kind: date}
+    - {key: auto, title: Next automatic email, field: sequence_next, kind: hidden}
+  tiles:
+    - {title: New, column: stage, values: [New], sum: amount, tone: warn}
+    - {title: Contacted, column: stage, values: [Contacted], sum: amount}
+    - {title: Proposal, column: stage, values: [Proposal], sum: amount}
+    - {title: Won, column: stage, values: [Won], sum: amount, tone: good}
+    - {title: Lost, column: stage, values: [Lost], sum: amount, tone: bad}
+  detail:
+    use: record.find
+    connection: crm_store
+    with: {table: notes, where: {deal_id: "{{ row_id }}"}, sort: -created_at, limit: 100}
+    text_field: text
+    editable_field: kind
+    editable_values: [note]
+    edit_workflow: crm-edit-note
+    delete_workflow: crm-delete-note
+    who_field: by
+    when_field: created_at
+  actions:
+    - key: email
+      title: Send email
+      kind: primary
+      workflow: crm-send-email
+      requires: [email]
+      fields:
+        - {name: subject, label: Subject}
+        - {name: text, label: Your message, type: richtext}
+        - name: direction
+          label: Text direction
+          type: select
+          required: false
+          choices: ["", ltr, rtl]
+          choice_labels: {"": "Automatic (by the text you write)", ltr: Left to right, rtl: Right to left}
+      input: {id: "{{ row_id }}", subject: "{{ form.subject }}", text: "{{ form.text }}", direction: "{{ form.direction }}"}
+    - key: stage
+      title: Move to stage
+      workflow: crm-move-deal
+      fields: [{name: stage, label: New stage, type: select, choices: [New, Contacted, Proposal, Won, Lost], default: "@next"}]
+      input: {id: "{{ row_id }}", stage: "{{ form.stage }}"}
+    - key: note
+      title: Add note
+      workflow: crm-add-note
+      fields: [{name: text, label: Note (only your team sees it), type: textarea}]
+      input: {id: "{{ row_id }}", text: "{{ form.text }}"}
+    - key: follow_up
+      title: Set follow-up
+      workflow: crm-update-deal
+      on_rows: [New, Contacted, Proposal]
+      fields: [{name: day, label: Follow up on, type: date}]
+      input: {id: "{{ row_id }}", changes: {follow_up: "{{ form.day }}"}}
+    - key: amount
+      title: Change amount
+      workflow: crm-update-deal
+      fields: [{name: amount, label: Amount, type: number}]
+      input: {id: "{{ row_id }}", changes: {amount: "{{ form.amount }}"}}
+    - key: summary
+      title: AI summary
+      workflow: crm-summarise
+      input: {id: "{{ row_id }}"}
+    - key: start_follow_ups
+      title: Start follow-ups
+      workflow: crm-start-follow-ups
+      on_rows: [New, Contacted, Proposal]
+      requires: [email]
+      confirm: "Send automatic follow-up emails to this contact while they don't answer? They stop when the contact answers or asks to stop."
+      input: {id: "{{ row_id }}"}
+    - key: stop_follow_ups
+      title: Stop follow-ups
+      workflow: crm-stop-follow-ups
+      requires: [auto]
+      input: {id: "{{ row_id }}"}
+    - key: contact_status
+      title: Do not contact
+      workflow: crm-do-not-contact
+      fields:
+        - name: status
+          label: This contact
+          type: select
+          choices: [do_not_contact, active]
+          choice_labels: {do_not_contact: "Asked not to be emailed: send nothing", active: "May be emailed again"}
+          default: do_not_contact
+      input: {id: "{{ row_id }}", status: "{{ form.status }}"}
+    - key: delete
+      title: Delete lead
+      kind: danger
+      workflow: crm-delete-lead
+      confirm: "Delete this lead? Its deal and timeline are removed for good, and so is its contact if it has no other deal."
+      input: {id: "{{ row_id }}"}
+    - key: add_lead
+      title: Add a lead
+      kind: primary
+      row_action: false
+      workflow: crm-new-lead
+      fields:
+        - {name: name, label: Name}
+        - {name: email, label: Email, type: email, required: false}
+        - {name: phone, label: Phone, required: false}
+        - {name: company, label: Company, required: false}
+        - {name: amount, label: "Deal amount", type: number, required: false}
+        - {name: message, label: Note, type: textarea, required: false}
+      input: {body: {name: "{{ form.name }}", email: "{{ form.email }}", phone: "{{ form.phone }}", company: "{{ form.company }}", amount: "{{ form.amount }}", message: "{{ form.message }}", source: manual, quiet: "yes"}}
+notes:
+  - "Getting leads in: send each contact-form message to the web address shown above (a POST with JSON {name, email, phone, company, message, amount}; only name or email is needed). Or press Update on this system and choose a mailbox to watch. Or press Add a lead on the dashboard."
+  - "Each new lead gets a contact, a deal in New with a follow-up date, a note with its message, an email to your team, and a thank-you email if it gave an address. Leads you add by hand are not emailed."
+  - "Working the pipeline: click a deal to move it between stages, add notes, set the next follow-up, send an email or ask for an AI summary."
+  - "Answers from leads: when Soul watches the mailbox your reply-to address goes to, an email from someone with an open deal is added to that deal's timeline and its follow-up moves to today, so it shows under Needs you. A lead who writes again through your form joins their open deal too, instead of starting a new one."
+  - "Automatic follow-ups: press Start follow-ups on a deal after your first email. Up to the number you chose, a short follow-up goes out every few days while the contact doesn't answer. An answer to the watched mailbox, a reply that says STOP, Won or Lost, or Stop follow-ups ends them."
+  - "Do not contact: a contact who replies STOP (or unsubscribe) is marked Do not contact, and no email of any kind goes to them after that, by hand or automatic. The Do not contact button sets or clears it."
+  - "Contacts: the Contacts view on the dashboard lists each person once, with their deals, open amount and last change. Click one to see only their deals."

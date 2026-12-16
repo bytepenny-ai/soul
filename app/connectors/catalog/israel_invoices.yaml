@@ -1,0 +1,108 @@
+# Israel Tax Authority, "Israel Invoices" (allocation numbers): the Approval service of the Israel Invoice Model API,
+# version 2.0 (7.2024), https://www.gov.il/BlobFolder/generalpage/israel-invoice-160723/he/vat_software-houses-180724-en.pdf
+# Sign-in: OAuth2 authorization code ("user restricted", long-time token), from the OpenAPI user guide
+# (secapp.taxes.gov.il/OpenApiUserGuide/OpenApiUserGuide.pdf) and the authority's Node example on GitHub
+# (isrTaxesOpenApi/nodejsexample): client id and secret in Basic auth to the token address, scope "scope".
+# The app is registered on the authority's developer portal; the business's representative signs in with their
+# personal-area login, so the token acts for that business.
+# Not checked against a live account yet: the items list's key ("items"), and whether the sandbox's OAuth path is
+# tsandbox (the guide) or sandbox (the Node example).
+connector: israel_invoices
+version: 1
+title: Israel Invoices (Tax Authority)
+description: Allocation numbers for tax invoices from the Israel Tax Authority, and invoice details by number.
+base_url: "https://ita-api.taxes.gov.il/shaam/{{ secret.environment }}"
+auth:
+  type: oauth2
+  authorize_url: "https://openapi.taxes.gov.il/shaam/{{ secret.environment }}/longtimetoken/oauth2/authorize"
+  token_url: "https://openapi.taxes.gov.il/shaam/{{ secret.environment }}/longtimetoken/oauth2/token"
+  scopes: [scope]
+  client_auth: basic
+  extra_fields: [environment]
+  choices: {environment: [tsandbox, production]}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  request_number:
+    title: Get an allocation number for an invoice
+    method: POST
+    url: /Invoices/v2/Approval
+    headers: {Accept: application/json}
+    body:
+      invoice_id: "{{ params.invoice_id }}"
+      invoice_type: "{{ params.invoice_type }}"
+      vat_number: "{{ params.vat_number }}"
+      union_vat_number: "{{ params.union_vat_number }}"
+      authorized_company: "{{ params.authorized_company }}"
+      user_id: "{{ params.user_id }}"
+      user_name: "{{ params.user_name }}"
+      invoice_reference_number: "{{ params.invoice_reference_number }}"
+      customer_vat_number: "{{ params.customer_vat_number }}"
+      customer_name: "{{ params.customer_name }}"
+      invoice_date: "{{ params.invoice_date }}"
+      invoice_issuance_date: "{{ params.invoice_issuance_date }}"
+      branch_id: "{{ params.branch_id }}"
+      accounting_software_number: "{{ params.accounting_software_number }}"
+      client_software_key: "{{ params.client_software_key }}"
+      amount_before_discount: "{{ params.amount_before_discount }}"
+      Discount: "{{ params.discount }}"
+      payment_amount: "{{ params.payment_amount }}"
+      vat_amount: "{{ params.vat_amount }}"
+      payment_amount_including_vat: "{{ params.payment_amount_including_vat }}"
+      invoice_note: "{{ params.invoice_note }}"
+      Action: "{{ params.action }}"
+      items: "{{ params.items }}"
+    params:
+      invoice_id: {type: string, required: true, description: "Your own unique id for this invoice (bookkeeping number), up to 50 characters"}
+      invoice_type: {type: integer, required: true, description: "305 tax invoice, 310 periodic, 320 tax invoice/receipt, 332 pro forma, 340 reservation, 345 agent, 348 log command"}
+      vat_number: {type: integer, required: true, description: "The issuer's licensed dealer number (9 digits); in a dealers' union, the dealer's own number"}
+      union_vat_number: {type: integer, description: "The union's number, when the dealer reports in a dealers' union or partnership"}
+      authorized_company: {type: integer, description: "The authorized corporation's number, when it issues the invoices for the dealer"}
+      user_id: {type: integer, description: "ID number of the person asking (user_id or user_name is required)"}
+      user_name: {type: string, description: "Name or user code of the person asking (user_id or user_name is required)"}
+      invoice_reference_number: {type: string, required: true, description: "The number printed on the invoice"}
+      customer_vat_number: {type: integer, required: true, description: "The customer's licensed dealer number"}
+      customer_name: {type: string, description: "Up to 25 characters"}
+      invoice_date: {type: string, required: true, description: "The date printed on the invoice, YYYY-MM-DD"}
+      invoice_issuance_date: {type: string, required: true, description: "When the system issued it, YYYY-MM-DD"}
+      branch_id: {type: string}
+      accounting_software_number: {type: integer, required: true, description: "The software's registration certificate number; without one, the company number of whoever produces the document"}
+      client_software_key: {type: string}
+      amount_before_discount: {type: number, required: true}
+      discount: {type: number, default: 0, description: "The discount as a positive amount"}
+      payment_amount: {type: number, required: true, description: "Total before VAT"}
+      vat_amount: {type: number, required: true}
+      payment_amount_including_vat: {type: number, required: true}
+      invoice_note: {type: string, description: "Up to 100 characters"}
+      action: {type: integer, description: "3: reverse charge (VAT must be 0); 4: a tax invoice from a pro forma invoice"}
+      items: {type: array, description: 'Lines, like [{"index": 1, "catalog_id": "P-1", "description": "...", "quantity": 2, "price_per_unit": 50, "total_amount": 100, "vat_rate": 17, "vat_amount": 17}]'}
+    output:
+      approved: "{{ response.body.approved }}"
+      confirmation_number: "{{ response.body.confirmation_number }}"
+      message: "{{ response.body.message }}"
+  invoice_details:
+    title: Read an invoice by its allocation number
+    method: POST
+    url: /invoice-information/v1/details
+    headers: {Accept: application/json}
+    body:
+      Customer_VAT_Number: "{{ params.customer_vat_number }}"
+      Confirmation_Number: "{{ params.confirmation_number }}"
+      Vat_Number: "{{ params.vat_number }}"
+    params:
+      customer_vat_number: {type: integer, required: true, description: "Your licensed dealer number (the invoice's customer)"}
+      confirmation_number: {type: string, required: true, description: "The allocation number, or its 9 right-most digits"}
+      vat_number: {type: integer, description: "The supplier's licensed dealer number (recommended)"}
+test:  # a lookup with no real invoice: "bad request" (400) means the token was accepted
+  title: Check the connection
+  method: POST
+  url: /invoice-information/v1/details
+  headers: {Accept: application/json}
+  body: {Customer_VAT_Number: 0, Confirmation_Number: "0"}
+  accept_status: [400]
+help:
+  - "Register the software on the Tax Authority's developer portal (openapi-portal.taxes.gov.il; first sign up at secapp.taxes.gov.il/srRishum). Create an app there with the redirect URI {redirect_uri}, and subscribe it to the Israel Invoices services. Copy its client id and secret."
+  - "environment: tsandbox to try it with test data, production for real invoices (each has its own app registration)."
+  - "When connecting, the business's authorized representative signs in with their Tax Authority personal-area login. A bookkeeper or software house acting for the business must first be authorized for it (taxes.gov.il/hasmacha)."
+  - "Which invoices need a number: tax invoices (305, 310, 320, 340, 345) above the threshold before VAT, NIS 10,000 from January 2026 and NIS 5,000 from June 2026. Print the number's 9 right-most digits on the invoice."
+  - "When approved is false the error list says why (460: data is fine but not approved; 461/462: an unapproved invoice already exists). Then the business decides how to go on, per the Tax Authority's instructions."
+help_url: https://www.gov.il/he/service/connect-to-shaam

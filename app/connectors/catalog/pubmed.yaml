@@ -1,0 +1,37 @@
+# Provider: U.S. National Library of Medicine (NCBI, NIH), USA (Bethesda, Maryland). Checked 2026-12-01 against the restricted-country list.
+# PubMed through NCBI's E-utilities, the public index of medical papers. No account or key (a key only raises the limit).
+connector: pubmed
+version: 1
+title: PubMed
+description: "Search medical papers and read their titles, authors and abstracts."
+base_url: https://eutils.ncbi.nlm.nih.gov/entrez/eutils
+auth: {type: none}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  search:
+    title: Search for papers
+    url: /esearch.fcgi
+    query: {db: pubmed, retmode: json, term: "{{ params.query }}", retmax: "{{ params.limit }}", sort: "{{ params.sort }}", mindate: "{{ params.from }}", datetype: pdat}
+    params:
+      query: {type: string, required: true, description: "Words, like diabetes AND exercise"}
+      limit: {type: integer, default: 10}
+      sort: {type: string, default: relevance, description: "relevance or pub_date"}
+      from: {type: string, description: "Papers from this year or date on, like 2025"}
+    output: "{{ response.body.esearchresult.idlist }}"
+  summaries:
+    title: Read the details of papers
+    url: /esummary.fcgi
+    query: {db: pubmed, retmode: json, id: "{{ params.ids }}"}
+    params:
+      ids: {type: string, required: true, description: "PubMed ids, comma-separated, from Search"}
+    output: "{{ response.body.result }}"
+  abstract:
+    title: Read a paper's abstract
+    url: /efetch.fcgi
+    query: {db: pubmed, rettype: abstract, retmode: text, id: "{{ params.id }}"}
+    params:
+      id: {type: string, required: true}
+    output: "{{ response.body }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://www.ncbi.nlm.nih.gov/books/NBK25497/

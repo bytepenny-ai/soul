@@ -1,0 +1,56 @@
+# Provider: Cisco Systems, Inc., USA (San Jose, California). Checked 2026-12-05 against the restricted-country list.
+# Webex Messaging with a bot's access token (developer.webex.com > My Webex Apps > Create a Bot).
+connector: webex
+version: 1
+title: Webex
+description: "Post and read messages in Webex spaces, as a bot."
+base_url: https://webexapis.com/v1
+auth: {type: bearer, labels: {token: Bot access token}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  send_message:
+    title: Post a message in a space
+    method: POST
+    url: /messages
+    body: {roomId: "{{ params.space_id }}", toPersonEmail: "{{ params.to_email }}", markdown: "{{ params.text }}"}
+    params:
+      space_id: {type: string, description: "The space's id (from List spaces); or leave empty and give to_email"}
+      to_email: {type: string, description: "A person's email, for a direct message"}
+      text: {type: string, required: true, description: "Markdown is allowed"}
+    output: {id: "{{ response.body.id }}"}
+  list_spaces:
+    title: List the spaces the bot is in
+    returns: list
+    item_fields:
+      id: "the space's id"
+      title: "its name"
+      type: "group or direct"
+      lastActivity: "when"
+    url: /rooms
+    query: {max: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+  list_messages:
+    title: Read a space's recent messages
+    returns: list
+    item_fields:
+      id: "the message's id"
+      text: "what was written"
+      personEmail: "who wrote it"
+      created: "when"
+    url: /messages
+    query: {roomId: "{{ params.space_id }}", max: "{{ params.limit }}"}
+    params:
+      space_id: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /people/me
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.displayName }}"
+help:
+  - "At developer.webex.com: My Webex Apps > Create a New App > Bot. Copy the Bot access token."
+  - "Add the bot to a space (by its address, like name@webex.bot) before posting there."
+help_url: https://developer.webex.com/my-apps

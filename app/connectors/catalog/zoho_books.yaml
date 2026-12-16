@@ -1,0 +1,60 @@
+# Provider: Zoho Corporation Pvt. Ltd., India (Chennai); US office in Austin, Texas. Checked 2026-12-05 against the restricted-country list.
+# Zoho Books API v3 with a Self Client refresh token, like Zoho CRM; every call names the organization.
+connector: zoho_books
+version: 1
+title: Zoho Books
+description: "Invoices, contacts and payments in Zoho Books accounting."
+base_url: "https://www.zohoapis.{{ secret.dc }}/books/v3"
+auth:
+  type: session
+  extra_fields: [dc, organization_id]
+  choices: {dc: [com, eu, in, com.au, jp, ca, sa]}
+  labels: {dc: Data center (domain ending), organization_id: Organization id}
+  session:
+    url: "https://accounts.zoho.{{ secret.dc }}/oauth/v2/token"
+    method: POST
+    form: {grant_type: refresh_token, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}", refresh_token: "{{ secret.refresh_token }}"}
+    fields: [client_id, client_secret, refresh_token]
+    token: "{{ response.body.access_token }}"
+    prefix: "Zoho-oauthtoken "
+    ttl_seconds: 3300
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  list_invoices:
+    title: List invoices
+    returns: list
+    item_fields: {invoice_id: "the invoice's id", invoice_number: "its number", customer_name: "who", status: "draft, sent, paid, overdue...", total: "the amount", balance: "what is still owed", due_date: "date"}
+    url: /invoices
+    headers: {X-com-zoho-books-organizationid: "{{ secret.organization_id }}"}
+    query: {status: "{{ params.status }}", per_page: "{{ params.limit }}", sort_column: date, sort_order: D}
+    params:
+      status: {type: string, description: "sent, draft, overdue, paid, unpaid..."}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.invoices }}"
+  list_contacts:
+    title: List customers and vendors
+    returns: list
+    item_fields: {contact_id: "the contact's id", contact_name: "name", email: "email", contact_type: "customer or vendor", outstanding_receivable_amount: "what they owe"}
+    url: /contacts
+    headers: {X-com-zoho-books-organizationid: "{{ secret.organization_id }}"}
+    query: {search_text: "{{ params.search }}", per_page: "{{ params.limit }}"}
+    params:
+      search: {type: string}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.contacts }}"
+  get_invoice:
+    title: Read an invoice
+    url: "/invoices/{{ params.id }}"
+    headers: {X-com-zoho-books-organizationid: "{{ secret.organization_id }}"}
+    params:
+      id: {type: string, required: true, pattern: "^[0-9]{1,30}$"}
+    output: "{{ response.body.invoice }}"
+test:
+  title: Check the connection
+  url: /organizations
+  ok_when: "{{ response.body.organizations }}"
+  output: "{{ response.body.organizations.0.name }}"
+help:
+  - "At api-console.zoho.com: Add Client > Self Client. Generate a code with scope ZohoBooks.fullaccess.all and trade it for a refresh token."
+  - "Organization id: in Zoho Books, the organization menu (top right) shows it."
+help_url: https://api-console.zoho.com/

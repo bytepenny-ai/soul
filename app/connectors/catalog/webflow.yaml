@@ -1,0 +1,61 @@
+# Provider: Webflow, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: webflow
+version: 1
+title: Webflow
+description: 'Sites and CMS items in Webflow: list and add.'
+base_url: https://api.webflow.com/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_sites:
+    title: List the sites
+    returns: list
+    item_fields:
+      id: the id
+      displayName: its name
+      shortName: short name
+    url: /sites
+    output: '{{ response.body.sites }}'
+  list_items:
+    title: List a collection's items
+    returns: list
+    item_fields:
+      id: the id
+      fieldData: 'object: the item''s fields'
+    url: /collections/{{ params.collection_id }}/items
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      collection_id:
+        type: string
+        required: true
+        url_encode: true
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.items }}'
+  create_item:
+    title: Add an item to a collection
+    method: POST
+    url: /collections/{{ params.collection_id }}/items
+    body:
+      fieldData: '{{ params.fields }}'
+    params:
+      collection_id:
+        type: string
+        required: true
+        url_encode: true
+      fields:
+        type: object
+        required: true
+        description: 'Like {"name": "Title", "slug": "title"}'
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /sites
+help:
+- 'In Webflow: Site settings > Apps & integrations > API access > generate a token.'
+help_url: https://developers.webflow.com/data/reference

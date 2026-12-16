@@ -1,0 +1,48 @@
+# Provider: Pexels GmbH (a Canva company), Germany (Berlin). Checked 2026-12-05 against the restricted-country list.
+# Pexels API with an API key (pexels.com/api). Free stock photos and videos.
+connector: pexels
+version: 1
+title: Pexels
+description: "Search free stock photos and videos on Pexels."
+base_url: https://api.pexels.com
+auth: {type: api_key, header: Authorization, labels: {token: API key}}
+rate_limit: {requests: 200, per_seconds: 3600}
+actions:
+  search_photos:
+    title: Search photos
+    returns: list
+    item_fields: {id: "the photo's id", alt: "what it shows", photographer: "by", src: "image links (original, large, medium...)", url: "its page"}
+    url: /v1/search
+    query: {query: "{{ params.query }}", orientation: "{{ params.orientation }}", per_page: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      orientation: {type: string, description: "landscape, portrait or square (empty: any)"}
+      limit: {type: integer, default: 15}
+    output: "{{ response.body.photos }}"
+  search_videos:
+    title: Search videos
+    returns: list
+    item_fields: {id: "the video's id", duration: "seconds", user: "by", video_files: "file links", url: "its page"}
+    url: /videos/search
+    query: {query: "{{ params.query }}", per_page: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 15}
+    output: "{{ response.body.videos }}"
+  curated:
+    title: List hand-picked photos
+    returns: list
+    item_fields: {id: "the photo's id", alt: "what it shows", photographer: "by", src: "image links"}
+    url: /v1/curated
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 15}
+    output: "{{ response.body.photos }}"
+test:
+  title: Check the connection
+  url: /v1/curated
+  query: {per_page: 1}
+  output: "Pexels answered"
+help:
+  - "At pexels.com/api: sign in and request an API key. Copy it."
+help_url: https://www.pexels.com/api/

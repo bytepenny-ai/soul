@@ -1,0 +1,47 @@
+# Provider: BunnyWay d.o.o. (bunny.net), Slovenia (Ljubljana). Checked 2026-12-05 against the restricted-country list.
+# bunny.net's API with the account API key (AccessKey header).
+connector: bunny
+version: 1
+title: bunny.net
+description: "Pull zones on bunny.net CDN: list them, purge the cache, read statistics."
+base_url: https://api.bunny.net
+auth: {type: api_key, header: AccessKey}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_pullzones:
+    title: List the pull zones
+    returns: list
+    item_fields: {Id: "the zone's id", Name: "its name", OriginUrl: "the origin", Hostnames: "list: Value", MonthlyBandwidthUsed: "bytes this month"}
+    url: /pullzone
+    output: "{{ response.body }}"
+  purge_url:
+    title: Purge one address from the cache
+    method: POST
+    url: /purge
+    query: {url: "{{ params.url }}"}
+    params:
+      url: {type: string, required: true, description: "Like https://cdn.acme.com/logo.png (* allowed at the end)"}
+    output: "Purged"
+  purge_zone:
+    title: Purge a pull zone's whole cache
+    method: POST
+    url: "/pullzone/{{ params.id }}/purgeCache"
+    params:
+      id: {type: integer, required: true}
+    output: "Purged"
+  statistics:
+    title: Read traffic statistics
+    url: /statistics
+    query: {dateFrom: "{{ params.from }}", dateTo: "{{ params.to }}", pullZone: "{{ params.zone_id }}"}
+    params:
+      from: {type: string, description: "Like 2026-12-01"}
+      to: {type: string}
+      zone_id: {type: integer}
+    output: {TotalBandwidthUsed: "{{ response.body.TotalBandwidthUsed }}", TotalRequestsServed: "{{ response.body.TotalRequestsServed }}", CacheHitRate: "{{ response.body.CacheHitRate }}"}
+test:
+  title: Check the connection
+  url: /pullzone
+  output: "bunny.net answered"
+help:
+  - "In bunny.net: Account settings > API key. Copy it."
+help_url: https://dash.bunny.net/account/api-key

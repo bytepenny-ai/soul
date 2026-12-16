@@ -1,0 +1,61 @@
+# Provider: International Bank for Reconstruction and Development (The World Bank), USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+connector: worldbank
+version: 1
+title: World Bank
+description: 'Country statistics from the World Bank: population, GDP and more.'
+base_url: https://api.worldbank.org/v2
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  indicator:
+    title: A country's indicator by year
+    returns: list
+    item_fields:
+      date: the year
+      value: the number
+      country: 'object: value'
+    url: /country/{{ params.country }}/indicator/{{ params.indicator }}
+    query:
+      format: json
+      date: '{{ params.date }}'
+      per_page: '{{ params.limit }}'
+    params:
+      country:
+        type: string
+        required: true
+        description: A code, like IL, US or all
+        url_encode: true
+      indicator:
+        type: string
+        required: true
+        description: Like NY.GDP.MKTP.CD (GDP) or SP.POP.TOTL (population)
+        url_encode: true
+      date:
+        type: string
+        description: A year or range, like 2015:2024
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.1 }}'
+  list_countries:
+    title: List the countries
+    returns: list
+    item_fields:
+      id: its code
+      name: its name
+      region: 'object: value'
+    url: /country
+    query:
+      format: json
+      per_page: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 300
+    output: '{{ response.body.1 }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://datahelpdesk.worldbank.org/knowledgebase/topics/125589

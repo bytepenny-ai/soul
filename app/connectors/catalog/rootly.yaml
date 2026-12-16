@@ -1,0 +1,43 @@
+# Provider: Rootly, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Rootly API with an API key (Organization settings > API keys). JSON:API shapes.
+connector: rootly
+version: 1
+title: Rootly
+description: "Open and read incidents in Rootly, the on-call and incident response platform."
+base_url: https://api.rootly.com/v1
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 50, per_seconds: 60}
+actions:
+  list_incidents:
+    title: List incidents
+    returns: list
+    item_fields: {id: "the incident's id", attributes: "title, status, severity, started_at..."}
+    url: /incidents
+    query: {"page[size]": "{{ params.limit }}", "filter[status]": "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "started, mitigated, resolved... (empty: all)"}
+    output: "{{ response.body.data }}"
+  create_incident:
+    title: Declare an incident
+    method: POST
+    url: /incidents
+    headers: {Content-Type: application/vnd.api+json}
+    body: {data: {type: incidents, attributes: {title: "{{ params.title }}", summary: "{{ params.summary }}"}}}
+    params:
+      title: {type: string, required: true}
+      summary: {type: string, default: ""}
+    output: "{{ response.body.data }}"
+  list_services:
+    title: List services
+    returns: list
+    item_fields: {id: "the service's id", attributes: "name, description..."}
+    url: /services
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "Rootly answered"
+help:
+  - "In Rootly: Organization settings > API Keys > Generate new API key. Copy it."
+help_url: https://rootly.com/account/api_keys

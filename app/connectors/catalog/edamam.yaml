@@ -1,0 +1,40 @@
+# Provider: Edamam LLC, USA (New York). Checked 2026-12-01 against the restricted-country list.
+# Edamam food and recipe data with an application id and key (developer.edamam.com). token: the application key;
+# app_id: the application id. Both go in the query, as Edamam asks.
+connector: edamam
+version: 1
+title: Edamam
+description: "Recipes with their nutrition and diet labels, and the nutrients of a food."
+base_url: https://api.edamam.com
+auth: {type: api_key, query_param: app_key, extra_fields: [app_id], query_fields: [app_id]}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  search_recipes:
+    title: Search recipes
+    returns: list
+    item_fields:
+      recipe: "object: label, url, calories, ingredientLines, dietLabels, healthLabels, totalNutrients"
+    url: /api/recipes/v2
+    query: {type: public, q: "{{ params.query }}", diet: "{{ params.diet }}", health: "{{ params.health }}", mealType: "{{ params.meal }}"}
+    headers: {Edamam-Account-User: soul}
+    params:
+      query: {type: string, required: true}
+      diet: {type: string, description: "Like balanced or low-carb"}
+      health: {type: string, description: "Like vegan or gluten-free"}
+      meal: {type: string, description: "Like Dinner"}
+    output: "{{ response.body.hits }}"
+  food_search:
+    title: Search foods and their nutrients
+    url: /api/food-database/v2/parser
+    query: {ingr: "{{ params.query }}"}
+    params:
+      query: {type: string, required: true}
+    output: "{{ response.body.parsed }}"
+help:
+  - "At developer.edamam.com: create an application (Recipe Search or Food Database), copy its Application ID into app_id and its Key into token."
+help_url: https://developer.edamam.com/edamam-docs-recipe-api
+test:
+  title: Check the connection
+  url: /api/food-database/v2/parser
+  query:
+    ingr: apple

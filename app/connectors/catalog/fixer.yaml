@@ -1,0 +1,51 @@
+# Provider: apilayer GmbH (Fixer), Austria (Vienna). Checked 2026-12-01 against the restricted-country list.
+connector: fixer
+version: 1
+title: Fixer
+description: Current and past exchange rates and conversion, from Fixer.
+base_url: https://data.fixer.io/api
+auth:
+  type: api_key
+  query_param: access_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  latest:
+    title: The latest rates
+    url: /latest
+    query:
+      base: '{{ params.base }}'
+      symbols: '{{ params.symbols }}'
+    params:
+      base:
+        type: string
+        default: EUR
+      symbols:
+        type: string
+        description: Like USD,ILS,GBP
+    output: '{{ response.body }}'
+  historical:
+    title: The rates on a past day
+    url: /{{ params.date }}
+    query:
+      base: '{{ params.base }}'
+      symbols: '{{ params.symbols }}'
+    params:
+      date:
+        type: string
+        required: true
+        description: Like 2026-11-30
+        url_encode: true
+      base:
+        type: string
+        default: EUR
+      symbols:
+        type: string
+    output: '{{ response.body }}'
+help:
+- 'At fixer.io: sign up and copy your API access key into token.'
+help_url: https://fixer.io/documentation
+test:
+  title: Check the connection
+  url: /latest

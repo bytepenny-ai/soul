@@ -1,0 +1,52 @@
+# Provider: Toggl OU, Estonia (Tallinn). Checked 2026-12-05 against the restricted-country list.
+# Toggl Track API v9 with an API token as username and api_token as password.
+connector: toggl
+version: 1
+title: Toggl Track
+description: "Time entries, projects and running timers in Toggl Track."
+base_url: https://api.track.toggl.com/api/v9
+auth: {type: basic, labels: {username: API token, password: "api_token (these exact words)"}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  list_time_entries:
+    title: List time entries
+    returns: list
+    item_fields: {id: "the entry's id", description: "what was done", start: "ISO time", stop: "ISO time (empty: running)", duration: "seconds", project_id: "its project", tags: "list of tags"}
+    url: /me/time_entries
+    query: {start_date: "{{ params.from }}", end_date: "{{ params.to }}"}
+    params:
+      from: {type: string, description: "Like 2026-12-01"}
+      to: {type: string, description: "Like 2026-12-08"}
+    output: "{{ response.body }}"
+  current_entry:
+    title: Read the running timer
+    url: /me/time_entries/current
+    output: "{{ response.body }}"
+  start_timer:
+    title: Start a timer
+    method: POST
+    url: "/workspaces/{{ params.workspace_id }}/time_entries"
+    body: {workspace_id: "{{ params.workspace_id }}", description: "{{ params.description }}", project_id: "{{ params.project_id }}", start: "{{ params.start }}", duration: -1, created_with: Soul}
+    params:
+      workspace_id: {type: integer, required: true}
+      description: {type: string, required: true}
+      project_id: {type: integer}
+      start: {type: string, required: true, description: "Now, in ISO time UTC, like 2026-12-05T09:00:00Z"}
+    output: {id: "{{ response.body.id }}"}
+  list_projects:
+    title: List a workspace's projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name", active: "true or false"}
+    url: "/workspaces/{{ params.workspace_id }}/projects"
+    params:
+      workspace_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /me
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.fullname }}"
+help:
+  - "In Toggl Track: Profile settings > API Token. Copy it into username and type api_token as password."
+  - "Your workspace id is default_workspace_id in Test's answer, or in the address of the workspace settings."
+help_url: https://track.toggl.com/profile

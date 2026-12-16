@@ -1,0 +1,54 @@
+# Xero: an app at developer.xero.com (Web app), redirect URI = pAIring's. tenant_id: the organisation id
+# (GET https://api.xero.com/connections after connecting).
+connector: xero
+version: 1
+title: Xero
+description: Contacts and invoices in Xero.
+base_url: https://api.xero.com/api.xro/2.0
+auth:
+  type: oauth2
+  authorize_url: https://login.xero.com/identity/connect/authorize
+  token_url: https://identity.xero.com/connect/token
+  scopes: [offline_access, accounting.transactions, accounting.contacts]
+  client_auth: basic
+  extra_fields: [tenant_id]
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  find_invoices:
+    title: Find invoices
+    url: /Invoices
+    headers: {xero-tenant-id: "{{ secret.tenant_id }}", Accept: application/json}
+    query: {where: "{{ params.where }}", page: "{{ params.page }}"}
+    params:
+      where: {type: string, description: "e.g. Status==\"AUTHORISED\""}
+      page: {type: integer, default: 1}
+    output: "{{ response.body.Invoices }}"
+  create_contact:
+    title: Create a contact
+    method: POST
+    url: /Contacts
+    headers: {xero-tenant-id: "{{ secret.tenant_id }}", Accept: application/json}
+    body: {Contacts: [{Name: "{{ params.name }}", EmailAddress: "{{ params.email }}"}]}
+    params:
+      name: {type: string, required: true}
+      email: {type: string, default: ""}
+    output: "{{ response.body.Contacts.0 }}"
+  create_invoice:
+    title: Create an invoice
+    method: POST
+    url: /Invoices
+    headers: {xero-tenant-id: "{{ secret.tenant_id }}", Accept: application/json}
+    body: {Invoices: ["{{ params.invoice }}"]}
+    params:
+      invoice: {type: object, required: true, description: "Xero Invoice: {Type: ACCREC, Contact: {ContactID}, LineItems: [...]}"}
+    output: "{{ response.body.Invoices.0 }}"
+test:
+  title: Check the connection
+  url: /Contacts  # the scopes don't include organisation settings; one contact needs only accounting.contacts
+  headers: {xero-tenant-id: "{{ secret.tenant_id }}", Accept: application/json}
+  query: {page: 1, pageSize: 1}
+help:
+  - "At developer.xero.com > My Apps > New app, type Web app. Redirect URI: {redirect_uri}"
+  - "Configuration > Generate a secret. client_id and client_secret come from that page."
+  - "tenant_id: your organisation's id. Find it with Xero's API Explorer (GET /connections > tenantId) after connecting there once. Then Continue to sign in."
+help_url: https://developer.xero.com/app/manage

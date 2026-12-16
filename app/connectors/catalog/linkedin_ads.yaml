@@ -1,0 +1,86 @@
+# Provider: LinkedIn Ireland Unlimited Company (Microsoft), Ireland (Dublin). Checked 2026-12-01 against the restricted-country list.
+connector: linkedin_ads
+version: 1
+title: LinkedIn Ads
+description: 'LinkedIn Campaign Manager: list ad accounts, campaigns and campaign groups.'
+base_url: https://api.linkedin.com/rest
+auth:
+  type: oauth2
+  authorize_url: https://www.linkedin.com/oauth/v2/authorization
+  token_url: https://www.linkedin.com/oauth/v2/accessToken
+  scopes:
+  - r_ads
+  - r_ads_reporting
+  - rw_ads
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_ad_accounts:
+    title: List my ad accounts
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: ACTIVE...
+      currency: currency
+    url: /adAccounts
+    headers: &id001
+      LinkedIn-Version: '202611'
+      X-Restli-Protocol-Version: 2.0.0
+    query:
+      q: search
+    output: '{{ response.body.elements }}'
+  list_campaigns:
+    title: List an ad account's campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: ACTIVE, PAUSED...
+      type: its kind
+      dailyBudget: 'object: amount, currencyCode'
+    url: /adAccounts/{{ params.account_id }}/adCampaigns
+    headers: *id001
+    query:
+      q: search
+    params:
+      account_id:
+        pick: ad_accounts
+        type: string
+        required: true
+        pattern: '[0-9]+'
+    output: '{{ response.body.elements }}'
+  list_campaign_groups:
+    title: List an ad account's campaign groups
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: its state
+    url: /adAccounts/{{ params.account_id }}/adCampaignGroups
+    headers: *id001
+    query:
+      q: search
+    params:
+      account_id:
+        pick: ad_accounts
+        type: string
+        required: true
+        pattern: '[0-9]+'
+    output: '{{ response.body.elements }}'
+help:
+- 'At linkedin.com/developers: create an app and ask for the Advertising API product (LinkedIn must approve it). Add Soul''s redirect address,
+  then give the Client ID and Secret here.'
+- LinkedIn-Version in the actions is a month (like 202611); LinkedIn retires old ones after about a year.
+help_url: https://learn.microsoft.com/en-us/linkedin/marketing/
+picks:
+  ad_accounts: {action: list_ad_accounts, value: id, label: name}
+test:
+  title: Check the connection
+  url: /adAccounts
+  headers:
+    LinkedIn-Version: '202611'
+    X-Restli-Protocol-Version: 2.0.0
+  query:
+    q: search

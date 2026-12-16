@@ -1,0 +1,57 @@
+# Provider: shopware AG, Germany (Schoeppingen). Checked 2026-12-05 against the restricted-country list.
+# Shopware 6 Admin API with an integration's access key id and secret (Settings > System > Integrations), for a token.
+connector: shopware
+version: 1
+title: Shopware
+description: "Products and orders in a Shopware 6 online store."
+base_url: "https://{{ secret.host }}/api"
+auth:
+  type: session
+  extra_fields: [host]
+  labels: {client_id: Access key ID, client_secret: Secret access key, host: "Your shop (like shop.acme.com)"}
+  session:
+    url: "https://{{ secret.host }}/api/oauth/token"
+    method: POST
+    body: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 540
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_products:
+    title: Search products
+    returns: list
+    item_fields: {id: "the product's id", productNumber: "its number", name: "its name", stock: "in stock", active: "true when for sale"}
+    method: POST
+    url: /search/product
+    body: {limit: "{{ params.limit }}", term: "{{ params.term }}"}
+    params:
+      term: {type: string, default: ""}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  list_orders:
+    title: List recent orders
+    returns: list
+    item_fields: {id: "the order's id", orderNumber: "its number", orderDateTime: "when", amountTotal: "total", orderCustomer: "the buyer"}
+    method: POST
+    url: /search/order
+    body: {limit: "{{ params.limit }}", sort: [{field: orderDateTime, order: DESC}], associations: {orderCustomer: {}}}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  get_product:
+    title: Read a product
+    url: "/product/{{ params.product_id }}"
+    params:
+      product_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /search/product
+  body: {limit: 1}
+  output: "Shopware answered"
+help:
+  - "In Shopware Admin: Settings > System > Integrations > Add integration. Copy the access key ID and the secret access key."
+  - "Your shop: its address without https://."
+help_url: https://developer.shopware.com/docs/guides/integrations-api/

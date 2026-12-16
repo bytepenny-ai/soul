@@ -1,0 +1,52 @@
+# Provider: Doist Inc., USA (remote-first company; makers of Todoist and Twist). Checked 2026-12-05 against the restricted-country list.
+# Twist's API v3 with an OAuth access token from a Twist integration (twist.com/integrations > Build > General integration).
+connector: twist
+version: 1
+title: Twist
+description: "Start threads and add comments in Twist, the calm team chat."
+base_url: https://api.twist.com/api/v3
+auth: {type: bearer, labels: {token: OAuth 2 test token}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_workspaces:
+    title: List the workspaces
+    returns: list
+    item_fields: {id: "the workspace's id", name: "its name"}
+    url: /workspaces/get
+    output: "{{ response.body }}"
+  list_channels:
+    title: List a workspace's channels
+    returns: list
+    item_fields: {id: "the channel's id", name: "its name", description: "what it is for"}
+    url: /channels/get
+    query: {workspace_id: "{{ params.workspace_id }}"}
+    params:
+      workspace_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  add_thread:
+    title: Start a thread in a channel
+    method: POST
+    url: /threads/add
+    body: {channel_id: "{{ params.channel_id }}", title: "{{ params.title }}", content: "{{ params.text }}"}
+    params:
+      channel_id: {type: integer, required: true}
+      title: {type: string, required: true}
+      text: {type: string, required: true, description: "Markdown is allowed"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}"}
+  add_comment:
+    title: Comment on a thread
+    method: POST
+    url: /comments/add
+    body: {thread_id: "{{ params.thread_id }}", content: "{{ params.text }}"}
+    params:
+      thread_id: {type: integer, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /users/get_session_user
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Twist: Settings > Integrations > Build > Add a new integration (General). Under OAuth 2, copy the test token."
+help_url: https://twist.com/integrations

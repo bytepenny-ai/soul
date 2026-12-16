@@ -1,0 +1,68 @@
+# Provider: Alpha Vantage Inc., USA (Boston, Massachusetts). Checked 2026-12-01 against the restricted-country list.
+connector: alphavantage
+version: 1
+title: Alpha Vantage
+description: Stock prices and currency rates from Alpha Vantage.
+base_url: https://www.alphavantage.co
+auth:
+  type: api_key
+  query_param: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  quote:
+    title: A stock's latest price
+    url: /query
+    query:
+      function: GLOBAL_QUOTE
+      symbol: '{{ params.symbol }}'
+    params:
+      symbol:
+        type: string
+        required: true
+        description: Like IBM
+    output: '{{ response.body }}'
+  daily:
+    title: A stock's daily prices
+    url: /query
+    query:
+      function: TIME_SERIES_DAILY
+      symbol: '{{ params.symbol }}'
+      outputsize: '{{ params.outputsize }}'
+    params:
+      symbol:
+        type: string
+        required: true
+      outputsize:
+        type: string
+        default: compact
+        pattern: compact|full
+        description: "compact: the last 100 days (free plan); full: 20 years (paid plans)"
+    output: '{{ response.body }}'
+  exchange_rate:
+    title: Exchange rate of two currencies
+    url: /query
+    query:
+      function: CURRENCY_EXCHANGE_RATE
+      from_currency: '{{ params.from }}'
+      to_currency: '{{ params.to }}'
+    params:
+      from:
+        type: string
+        required: true
+        description: Like EUR
+      to:
+        type: string
+        required: true
+        description: Like ILS
+    output: '{{ response.body }}'
+help:
+- 'At alphavantage.co/support/#api-key: claim a free key.'
+help_url: https://www.alphavantage.co/documentation/
+test:
+  title: Check the connection
+  url: /query
+  query:
+    function: GLOBAL_QUOTE
+    symbol: IBM

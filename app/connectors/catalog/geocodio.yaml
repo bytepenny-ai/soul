@@ -1,0 +1,35 @@
+# Provider: Dotsquare LLC (Geocodio), USA (Arlington, Virginia). Checked 2026-12-05 against the restricted-country list.
+# Geocodio API with an API key (dash.geocod.io > API keys). US and Canadian addresses.
+connector: geocodio
+version: 1
+title: Geocodio
+description: "Turn US and Canadian addresses into coordinates and back, with Geocodio."
+base_url: https://api.geocod.io/v1.9
+auth: {type: api_key, query_param: api_key, labels: {token: API key}}
+rate_limit: {requests: 15, per_seconds: 1}
+actions:
+  geocode:
+    title: Find an address's coordinates
+    url: /geocode
+    query: {q: "{{ params.address }}", limit: "{{ params.limit }}"}
+    params:
+      address: {type: string, required: true, description: "Like 1109 N Highland St, Arlington VA"}
+      limit: {type: integer, default: 1}
+    output: "{{ response.body.results }}"
+  reverse:
+    title: Find the address at coordinates
+    url: /reverse
+    query: {q: "{{ params.lat }},{{ params.lon }}", limit: "{{ params.limit }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+      limit: {type: integer, default: 1}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /geocode
+  query: {q: "1109 N Highland St, Arlington VA", limit: 1}
+  output: "Geocodio answered"
+help:
+  - "At dash.geocod.io: API Keys > Create an API key. Copy it."
+help_url: https://dash.geocod.io/apikey

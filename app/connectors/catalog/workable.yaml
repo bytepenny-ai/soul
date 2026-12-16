@@ -1,0 +1,53 @@
+# Provider: Workable Software Limited, United Kingdom (London); large team in Greece (Athens). Checked 2026-12-05 against the restricted-country list.
+# Workable's API (SPI v3) with an access token (Settings > Integrations > Access token).
+connector: workable
+version: 1
+title: Workable
+description: "Jobs and candidates in Workable, the hiring software."
+base_url: "https://{{ secret.subdomain }}.workable.com/spi/v3"
+auth: {type: bearer, extra_fields: [subdomain], labels: {token: Access token, subdomain: Account name}}
+rate_limit: {requests: 10, per_seconds: 10}
+actions:
+  list_jobs:
+    title: List the jobs
+    returns: list
+    item_fields: {shortcode: "the job's code", title: "its title", state: "published, draft, closed...", department: "its department", location: "object: city, country", url: "its page"}
+    url: /jobs
+    query: {state: "{{ params.state }}", limit: "{{ params.limit }}"}
+    params:
+      state: {type: string, default: published}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.jobs }}"
+  list_candidates:
+    title: List candidates
+    returns: list
+    item_fields: {id: "the candidate's id", name: "their name", email: "their email", stage: "where they are", job: "object: title, shortcode", created_at: "when"}
+    url: /candidates
+    query: {shortcode: "{{ params.job }}", stage: "{{ params.stage }}", limit: "{{ params.limit }}", created_after: "{{ params.since }}"}
+    params:
+      job: {type: string, description: "A job's shortcode"}
+      stage: {type: string, description: "Like applied or interview"}
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.candidates }}"
+  add_candidate:
+    title: Add a candidate to a job
+    method: POST
+    url: "/jobs/{{ params.job }}/candidates"
+    body: {sourced: true, candidate: {name: "{{ params.name }}", email: "{{ params.email }}", phone: "{{ params.phone }}", summary: "{{ params.summary }}"}}
+    params:
+      job: {type: string, required: true, pattern: "^[A-Za-z0-9]{2,20}$", description: "The job's shortcode"}
+      name: {type: string, required: true}
+      email: {type: string, required: true}
+      phone: {type: string}
+      summary: {type: string}
+    output: {id: "{{ response.body.candidate.id }}"}
+test:
+  title: Check the connection
+  url: /jobs
+  query: {limit: 1}
+  output: "Workable answered"
+help:
+  - "In Workable: Settings > Integrations > Apps > Generate API token, with the jobs and candidates scopes. Copy it."
+  - "Account name: the part before .workable.com in your address."
+help_url: https://workable.readme.io/reference/generate-an-access-token

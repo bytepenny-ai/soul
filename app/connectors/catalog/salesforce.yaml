@@ -1,0 +1,48 @@
+# Salesforce with a Connected App (Setup > App Manager), callback URL = pAIring's redirect URI, scopes api and
+# refresh_token. instance: your My Domain name (the part before .my.salesforce.com).
+connector: salesforce
+version: 1
+title: Salesforce
+description: Query and change Salesforce records.
+base_url: "https://{{ secret.instance }}.my.salesforce.com/services/data/v61.0"
+auth:
+  type: oauth2
+  authorize_url: https://login.salesforce.com/services/oauth2/authorize
+  token_url: https://login.salesforce.com/services/oauth2/token
+  scopes: [api, refresh_token]
+  extra_fields: [instance]
+rate_limit: {requests: 100, per_seconds: 20}
+actions:
+  query:
+    title: Run a SOQL query
+    url: /query
+    query: {q: "{{ params.soql }}"}
+    params:
+      soql: {type: string, required: true, description: "e.g. SELECT Id, Name FROM Account LIMIT 10"}
+    output: "{{ response.body.records }}"
+  create_record:
+    title: Create a record
+    method: POST
+    url: "/sobjects/{{ params.object }}"
+    body: "{{ params.fields }}"
+    params:
+      object: {type: string, required: true, description: "e.g. Lead, Contact, Case", url_encode: true}
+      fields: {type: object, required: true}
+    output: {id: "{{ response.body.id }}"}
+  update_record:
+    title: Update a record
+    method: PATCH
+    url: "/sobjects/{{ params.object }}/{{ params.id }}"
+    body: "{{ params.fields }}"
+    params:
+      object: {type: string, required: true, url_encode: true}
+      id: {type: string, required: true, url_encode: true}
+      fields: {type: object, required: true}
+test:  # the API's resource list: answers only with a valid token for this instance
+  title: Check the connection
+  url: ""
+help:
+  - "In Salesforce: Setup > App Manager > New Connected App (newer orgs: External Client App Manager)."
+  - "Enable OAuth settings. Callback URL: {redirect_uri}. Scopes: Manage user data via APIs (api) and Perform requests at any time (refresh_token, offline_access)."
+  - "Save, then Manage Consumer Details: client_id is the Consumer Key, client_secret the Consumer Secret."
+  - "instance: the first part of your address (acme for acme.my.salesforce.com). Then Continue to sign in."

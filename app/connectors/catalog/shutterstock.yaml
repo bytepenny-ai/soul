@@ -1,0 +1,49 @@
+# Provider: Shutterstock, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: shutterstock
+version: 1
+title: Shutterstock
+description: Search stock photos, vectors and videos on Shutterstock for ads and pages.
+base_url: https://api.shutterstock.com/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_images:
+    title: Search images
+    returns: list
+    item_fields:
+      id: the id
+      description: what it shows
+      assets: 'object: preview and thumbnail addresses'
+      contributor: 'object: id'
+    url: /images/search
+    query:
+      query: '{{ params.query }}'
+      per_page: '{{ params.limit }}'
+      image_type: '{{ params.image_type }}'
+      orientation: '{{ params.orientation }}'
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+      image_type:
+        type: string
+        description: photo, illustration or vector
+      orientation:
+        type: string
+        description: horizontal or vertical
+    output: '{{ response.body.data }}'
+help:
+- 'At shutterstock.com/developers: create an app and generate a token for it.'
+help_url: https://api-reference.shutterstock.com/
+test:
+  title: Check the connection
+  url: /images/search
+  query:
+    query: test
+    per_page: 1

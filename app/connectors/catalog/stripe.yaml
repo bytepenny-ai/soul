@@ -1,0 +1,57 @@
+# Stripe with a restricted key (Developers > API keys), only the permissions the workflows need.
+connector: stripe
+version: 1
+title: Stripe
+description: Customers and payments in Stripe.
+base_url: https://api.stripe.com/v1
+auth: {type: bearer}
+rate_limit: {requests: 80, per_seconds: 1}
+actions:
+  find_customers:
+    title: Find customers by email
+    returns: list
+    item_fields:
+      "id": "customer id (cus_...)"
+      "email": "email"
+      "name": "name"
+      "created": "when, Unix time"
+    url: /customers
+    query: {email: "{{ params.email }}", limit: "{{ params.limit }}"}
+    params:
+      email: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  create_customer:
+    title: Create a customer
+    method: POST
+    url: /customers
+    body_format: form
+    body: {email: "{{ params.email }}", name: "{{ params.name }}"}
+    params:
+      email: {type: string, required: true}
+      name: {type: string}
+    output: {id: "{{ response.body.id }}"}
+  list_payments:
+    title: List recent payments
+    returns: list
+    item_fields:
+      "id": "payment id (pi_...)"
+      "amount": "in the smallest unit (cents, agorot)"
+      "currency": "currency code"
+      "status": "succeeded, processing, requires_payment_method..."
+      "customer": "customer id"
+      "created": "when, Unix time"
+    url: /payment_intents
+    query: {limit: "{{ params.limit }}", customer: "{{ params.customer }}"}
+    params:
+      limit: {type: integer, default: 20}
+      customer: {type: string}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /balance
+  output: "live mode: {{ response.body.livemode }}"
+help:
+  - "Stripe Dashboard > Developers > API keys. Best: Create restricted key, with only what workflows need (Customers: write, Charges and PaymentIntents: read, Balance: read for Test)."
+  - "Copy the key (rk_live_... or sk_live_...) into token. A test-mode key (..._test_...) works with test data only."
+help_url: https://dashboard.stripe.com/apikeys

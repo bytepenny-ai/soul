@@ -1,0 +1,69 @@
+# Provider: MailerLite (UAB MailerLite), Lithuania (Vilnius). Checked 2026-11-29 against the restricted-country list.
+# MailerLite (the current version) with an API token (Integrations > Developers > Generate new token).
+connector: mailerlite
+version: 1
+title: MailerLite
+description: "Subscribers, groups and campaign results for newsletters and email marketing."
+base_url: https://connect.mailerlite.com/api
+auth: {type: bearer}
+rate_limit: {requests: 120, per_seconds: 60}
+actions:
+  list_subscribers:
+    title: List subscribers
+    returns: list
+    item_fields:
+      id: "the subscriber's id"
+      email: "email"
+      status: "active, unsubscribed, unconfirmed, bounced or junk"
+      fields: "object: name, last_name, company, ..."
+      subscribed_at: "ISO time"
+    url: /subscribers
+    query: {limit: "{{ params.limit }}", "filter[status]": "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string, description: "Only this status, like active"}
+    output: "{{ response.body.data }}"
+  save_subscriber:
+    title: Add or update a subscriber
+    method: POST
+    url: /subscribers
+    body: {email: "{{ params.email }}", fields: "{{ params.fields }}", groups: "{{ params.groups }}"}
+    params:
+      email: {type: string, required: true}
+      fields: {type: object, description: "Like {name: Dana, company: Acme}"}
+      groups: {type: array, description: "Group ids to join, like [\"1234\"]"}
+    output: {id: "{{ response.body.data.id }}"}
+  list_groups:
+    title: List groups
+    returns: list
+    item_fields:
+      id: "the group's id"
+      name: "its name"
+      active_count: "active subscribers"
+    url: /groups
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_campaigns:
+    title: List campaigns and their results
+    returns: list
+    item_fields:
+      id: "the campaign's id"
+      name: "its name"
+      status: "draft, ready, sent ..."
+      stats: "object: sent, opens_count, clicks_count ..."
+    url: /campaigns
+    query: {limit: "{{ params.limit }}", "filter[status]": "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string, default: sent}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /groups
+  query: {limit: 1}
+help:
+  - "In MailerLite: Integrations > Developers > Use > Generate new token."
+  - "Copy the token into token."
+help_url: https://developers.mailerlite.com/docs/

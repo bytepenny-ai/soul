@@ -1,0 +1,43 @@
+# Provider: Vonage Holdings Corp. (an Ericsson company), USA (Holmdel, New Jersey). Checked 2026-12-01 against the restricted-country list.
+connector: vonage
+version: 1
+title: Vonage
+description: Send SMS and other messages with the Vonage Messages API.
+base_url: https://api.nexmo.com/v1
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /messages
+    body:
+      message_type: text
+      channel: sms
+      to: '{{ params.to }}'
+      from: '{{ params.from }}'
+      text: '{{ params.text }}'
+    params:
+      to:
+        type: string
+        required: true
+        description: Like 15550101 (no plus)
+      from:
+        type: string
+        required: true
+        description: Your Vonage number or a name
+      text:
+        type: string
+        required: true
+    output: '{{ response.body }}'
+help:
+- 'At dashboard.nexmo.com: Settings > API key and secret. username: the key; password: the secret.'
+help_url: https://developer.vonage.com/en/api/messages-olympus
+test:
+  title: Check the connection
+  url: /messages
+  accept_status:
+  - 405

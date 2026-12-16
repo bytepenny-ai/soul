@@ -1,0 +1,43 @@
+# Provider: Telnyx LLC, USA (Chicago, Illinois). Checked 2026-12-01 against the restricted-country list.
+connector: telnyx
+version: 1
+title: Telnyx
+description: Send SMS and check the balance of a Telnyx phone account.
+base_url: https://api.telnyx.com/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /messages
+    body:
+      from: '{{ params.from }}'
+      to: '{{ params.to }}'
+      text: '{{ params.text }}'
+    params:
+      from:
+        type: string
+        required: true
+        description: Your Telnyx number, like +15550100
+      to:
+        type: string
+        required: true
+        description: Like +15550101
+      text:
+        type: string
+        required: true
+    output: '{{ response.body.data }}'
+  get_balance:
+    title: Read the balance
+    url: /balance
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /balance
+help:
+- 'At portal.telnyx.com: Auth > API Keys > create a key and copy it into token.'
+help_url: https://developers.telnyx.com/api/overview

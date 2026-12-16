@@ -1,0 +1,44 @@
+# Provider: Pushbullet, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Pushbullet API with an access token (pushbullet.com > Settings > Account > Create access token).
+connector: pushbullet
+version: 1
+title: Pushbullet
+description: "Send notes and links to your phone and computer with Pushbullet."
+base_url: https://api.pushbullet.com/v2
+auth: {type: api_key, header: Access-Token, labels: {token: Access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  push_note:
+    title: Send a note
+    method: POST
+    url: /pushes
+    body: {type: note, title: "{{ params.title }}", body: "{{ params.text }}"}
+    params:
+      title: {type: string, required: true}
+      text: {type: string, default: ""}
+    output: "{{ response.body }}"
+  push_link:
+    title: Send a link
+    method: POST
+    url: /pushes
+    body: {type: link, title: "{{ params.title }}", url: "{{ params.url }}"}
+    params:
+      title: {type: string, required: true}
+      url: {type: string, required: true}
+    output: "{{ response.body }}"
+  list_pushes:
+    title: List recent pushes
+    returns: list
+    item_fields: {iden: "the push's id", type: "note or link", title: "its title", body: "its text", created: "when (Unix time)"}
+    url: /pushes
+    query: {limit: "{{ params.limit }}", active: "true"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.pushes }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "Pushbullet answered for {{ response.body.email }}"
+help:
+  - "On pushbullet.com: Settings > Account > Create Access Token. Copy it."
+help_url: https://www.pushbullet.com/#settings/account

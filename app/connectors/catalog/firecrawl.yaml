@@ -1,0 +1,51 @@
+# Provider: SideGuide Technologies, Inc. (Firecrawl), USA (Delaware; started in Boston). Checked 2026-12-01 against the restricted-country list.
+connector: firecrawl
+version: 1
+title: Firecrawl
+description: Read a web page as clean text, or search the web, with Firecrawl.
+base_url: https://api.firecrawl.dev/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  scrape:
+    title: Read a page
+    method: POST
+    url: /scrape
+    body:
+      url: '{{ params.url }}'
+      formats:
+      - markdown
+    params:
+      url:
+        type: string
+        required: true
+    output: '{{ response.body.data }}'
+  search:
+    title: Search the web
+    returns: list
+    item_fields:
+      title: the page's title
+      url: its address
+      description: a line about it
+    method: POST
+    url: /search
+    body:
+      query: '{{ params.query }}'
+      limit: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.data }}'
+help:
+- 'At firecrawl.dev: API Keys > copy your key.'
+help_url: https://docs.firecrawl.dev/api-reference/introduction
+test:
+  title: Check the connection
+  url: /team/credit-usage

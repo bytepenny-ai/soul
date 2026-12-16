@@ -1,0 +1,41 @@
+# Provider: PlanetScale, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# PlanetScale API with a service token (Organization settings > Service tokens), sent as "id:token".
+connector: planetscale
+version: 1
+title: PlanetScale
+description: "Databases, branches and deploy requests in PlanetScale."
+base_url: https://api.planetscale.com/v1
+auth: {type: api_key, header: Authorization, labels: {token: "Service token ID and token, as id:token"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_organizations:
+    title: List organizations
+    returns: list
+    item_fields: {name: "the organization's name", plan: "its plan"}
+    url: /organizations
+    output: "{{ response.body.data }}"
+  list_databases:
+    title: List an organization's databases
+    returns: list
+    item_fields: {name: "the database's name", region: "its region", state: "its state", kind: "mysql or postgresql"}
+    url: "/organizations/{{ params.organization }}/databases"
+    params:
+      organization: {type: string, required: true, pattern: "^[a-z0-9-]+$"}
+    output: "{{ response.body.data }}"
+  list_branches:
+    title: List a database's branches
+    returns: list
+    item_fields: {name: "the branch's name", production: "true for production", ready: "true when ready", created_at: "when"}
+    url: "/organizations/{{ params.organization }}/databases/{{ params.database }}/branches"
+    params:
+      organization: {type: string, required: true, pattern: "^[a-z0-9-]+$"}
+      database: {type: string, required: true, pattern: "^[a-z0-9-]+$"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /organizations
+  output: "PlanetScale answered"
+help:
+  - "In PlanetScale: Organization settings > Service tokens > New service token, and give it read access."
+  - "Paste the token's ID and the token together as id:token."
+help_url: https://planetscale.com/docs/concepts/service-tokens

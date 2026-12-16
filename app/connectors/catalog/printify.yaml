@@ -1,0 +1,44 @@
+# Provider: Printify, Inc., USA (San Francisco, California; team in Riga, Latvia). Checked 2026-12-05 against the restricted-country list.
+# Printify API with a personal access token (My account > Connections > Personal access tokens).
+connector: printify
+version: 1
+title: Printify
+description: "Shops, products and orders in Printify, the print-on-demand service."
+base_url: https://api.printify.com/v1
+auth: {type: bearer, labels: {token: Personal access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_shops:
+    title: List your shops
+    returns: list
+    item_fields: {id: "the shop's id", title: "its name", sales_channel: "Etsy, Shopify..."}
+    url: /shops.json
+    output: "{{ response.body }}"
+  list_products:
+    title: List a shop's products
+    returns: list
+    item_fields: {id: "the product's id", title: "its title", visible: "true when listed", created_at: "when"}
+    url: "/shops/{{ params.shop_id }}/products.json"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      shop_id: {type: integer, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  list_orders:
+    title: List a shop's orders
+    returns: list
+    item_fields: {id: "the order's id", status: "its status", created_at: "when", total_price: "total in cents", address_to: "ship to"}
+    url: "/shops/{{ params.shop_id }}/orders.json"
+    query: {limit: "{{ params.limit }}", status: "{{ params.status }}"}
+    params:
+      shop_id: {type: integer, required: true}
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "pending, in-production, fulfilled... (empty: all)"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /shops.json
+  output: "Printify answered"
+help:
+  - "In Printify: My account > Connections > Personal access tokens > Generate. Copy it."
+help_url: https://printify.com/app/account/api

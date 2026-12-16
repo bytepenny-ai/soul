@@ -1,0 +1,74 @@
+# Provider: Invoice Ninja, LLC, USA (sources also list Israel and Australia). Checked 2026-12-01 against the restricted-country list.
+# Invoice Ninja (invoicing) with an API token (Settings > Account Management > API Tokens), on invoicing.co or on your
+# own server. host: the address without https://, like invoicing.co or billing.acme.com.
+connector: invoiceninja
+version: 1
+title: Invoice Ninja
+description: "Clients and invoices in Invoice Ninja: list, add and bill."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: api_key, header: X-API-TOKEN, extra_fields: [host]}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_clients:
+    title: List the clients
+    returns: list
+    item_fields:
+      id: "the client's id"
+      name: "their name"
+      balance: "what they owe"
+      contacts: "list: email and name"
+    url: /clients
+    headers: {X-Requested-With: XMLHttpRequest}
+    query: {filter: "{{ params.filter }}", per_page: "{{ params.limit }}"}
+    params:
+      filter: {type: string, description: "A word in the name or email"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  list_invoices:
+    title: List the invoices
+    returns: list
+    item_fields:
+      id: "the invoice's id"
+      number: "its number"
+      client_id: "the client"
+      amount: "the total"
+      balance: "what is still owed"
+      status_id: "1 draft, 2 sent, 3 partial, 4 paid"
+      due_date: "date"
+    url: /invoices
+    headers: {X-Requested-With: XMLHttpRequest}
+    query: {client_status: "{{ params.status }}", per_page: "{{ params.limit }}"}
+    params:
+      status: {type: string, description: "draft, sent, unpaid, paid or overdue"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  create_client:
+    title: Add a client
+    method: POST
+    url: /clients
+    headers: {X-Requested-With: XMLHttpRequest}
+    body: {name: "{{ params.name }}", contacts: [{first_name: "{{ params.contact_name }}", email: "{{ params.email }}"}]}
+    params:
+      name: {type: string, required: true}
+      contact_name: {type: string}
+      email: {type: string}
+    output: {id: "{{ response.body.data.id }}"}
+  create_invoice:
+    title: Make an invoice
+    method: POST
+    url: /invoices
+    headers: {X-Requested-With: XMLHttpRequest}
+    body: {client_id: "{{ params.client_id }}", due_date: "{{ params.due_date }}", line_items: "{{ params.items }}"}
+    params:
+      client_id: {type: string, required: true}
+      due_date: {type: string, description: "Like 2026-12-31"}
+      items: {type: array, required: true, description: "Lines, like [{\"notes\": \"Consulting\", \"cost\": 500, \"quantity\": 2}]"}
+    output: {id: "{{ response.body.data.id }}", number: "{{ response.body.data.number }}"}
+test:
+  title: Check the connection
+  url: /ping
+  headers: {X-Requested-With: XMLHttpRequest}
+help:
+  - "In Invoice Ninja: Settings > Account Management > API Tokens > New token, and copy it into token."
+  - "host: your address without https:// (invoicing.co for the hosted one)."
+help_url: https://api-docs.invoicing.co/

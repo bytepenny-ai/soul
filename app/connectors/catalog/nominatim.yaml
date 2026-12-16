@@ -1,0 +1,35 @@
+# Provider: OpenStreetMap Foundation, United Kingdom (Sutton Coldfield). Checked 2026-12-05 against the restricted-country list.
+# OpenStreetMap's Nominatim service: no account; at most one call a second, for light use only (its usage policy).
+connector: nominatim
+version: 1
+title: OpenStreetMap Nominatim
+description: "Addresses to coordinates and back, from OpenStreetMap data."
+base_url: https://nominatim.openstreetmap.org
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search:
+    title: Find an address's location
+    returns: list
+    item_fields: {display_name: "the full address", lat: "latitude", lon: "longitude", type: "what it is", importance: "how well it matches"}
+    url: /search
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {q: "{{ params.address }}", format: jsonv2, limit: "{{ params.limit }}", accept-language: "{{ params.language }}"}
+    params:
+      address: {type: string, required: true}
+      limit: {type: integer, default: 3}
+      language: {type: string, description: "Like en or he"}
+    output: "{{ response.body }}"
+  reverse:
+    title: Find the address at a point
+    url: /reverse
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {lat: "{{ params.lat }}", lon: "{{ params.lon }}", format: jsonv2, accept-language: "{{ params.language }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+      language: {type: string}
+    output: {display_name: "{{ response.body.display_name }}", address: "{{ response.body.address }}"}
+help:
+  - "Nothing to connect. Data by OpenStreetMap contributors (ODbL). For many lookups, use a paid geocoder (HERE, TomTom, OpenCage)."
+help_url: https://operations.osmfoundation.org/policies/nominatim/

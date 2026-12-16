@@ -1,0 +1,44 @@
+# Provider: Mattermost, Inc., USA (Palo Alto, remote-first). Checked 2026-11-29 against the restricted-country list.
+# Mattermost (cloud or self-hosted) with a personal access token or a bot token (Profile > Security > Personal Access
+# Tokens, or Integrations > Bot Accounts). host: your Mattermost address without https://.
+connector: mattermost
+version: 1
+title: Mattermost
+description: "Post to a channel and read recent messages in Mattermost."
+base_url: "https://{{ secret.host }}/api/v4"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  find_channel:
+    title: Find a channel's id
+    url: "/teams/name/{{ params.team }}/channels/name/{{ params.channel }}"
+    params:
+      team: {type: string, required: true, pattern: "[a-z0-9\\-_]+", description: "The team's name in its address"}
+      channel: {type: string, required: true, pattern: "[a-z0-9\\-_]+", description: "The channel's name in its address"}
+    output: {id: "{{ response.body.id }}", display_name: "{{ response.body.display_name }}"}
+  post_message:
+    title: Post to a channel
+    method: POST
+    url: /posts
+    body: {channel_id: "{{ params.channel_id }}", message: "{{ params.text }}", root_id: "{{ params.reply_to }}"}
+    params:
+      channel_id: {type: string, required: true, pattern: "[a-z0-9]{26}", description: "From Find a channel's id"}
+      text: {type: string, required: true, description: "Markdown"}
+      reply_to: {type: string, description: "A post's id, to answer in its thread"}
+    output: {id: "{{ response.body.id }}"}
+  read_posts:
+    title: Read recent posts of a channel
+    url: "/channels/{{ params.channel_id }}/posts"
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      channel_id: {type: string, required: true, pattern: "[a-z0-9]{26}"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.username }}"
+help:
+  - "In Mattermost: Profile > Security > Personal Access Tokens > Create (or a bot account's token)."
+  - "Copy the token into token, and your Mattermost address into host."
+help_url: https://developers.mattermost.com/api-documentation/

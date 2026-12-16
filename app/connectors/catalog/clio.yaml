@@ -1,0 +1,52 @@
+# Provider: Themis Solutions Inc. (Clio), Canada (Burnaby, British Columbia). Checked 2026-12-05 against the restricted-country list.
+# Clio Manage API v4 with OAuth sign-in (your own app in Clio's Developer Portal). US region (app.clio.com).
+connector: clio
+version: 1
+title: Clio
+description: "Matters, contacts and tasks in Clio, the practice management software for law firms."
+base_url: https://app.clio.com/api/v4
+auth:
+  type: oauth2
+  authorize_url: https://app.clio.com/oauth/authorize
+  token_url: https://app.clio.com/oauth/token
+rate_limit: {requests: 50, per_seconds: 60}
+actions:
+  list_matters:
+    title: List matters
+    returns: list
+    item_fields: {id: "the matter's id", display_number: "its number", description: "what it is", status: "Open, Pending or Closed"}
+    url: /matters.json
+    query: {fields: "id,display_number,description,status,client", status: "{{ params.status }}", limit: "{{ params.limit }}"}
+    params:
+      status: {type: string, description: "Open, Pending or Closed (empty: all)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_contacts:
+    title: Find contacts
+    returns: list
+    item_fields: {id: "the contact's id", name: "their name", type: "Person or Company", primary_email_address: "email"}
+    url: /contacts.json
+    query: {fields: "id,name,type,primary_email_address", query: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, default: ""}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  create_task:
+    title: Add a task
+    method: POST
+    url: /tasks.json
+    body: {data: {name: "{{ params.name }}", description: "{{ params.description }}", due_at: "{{ params.due_date }}", assignee: {id: "{{ params.assignee_id }}", type: User}}}
+    params:
+      name: {type: string, required: true}
+      description: {type: string, default: ""}
+      due_date: {type: string, description: "Like 2026-12-20"}
+      assignee_id: {type: integer, required: true}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users/who_am_i.json
+  output: "Clio answered"
+help:
+  - "In Clio's Developer Portal: create an app, add Soul's redirect address and allow Matters, Contacts, Tasks and Users."
+  - "Paste the app's key and secret here and click Sign in."
+help_url: https://developers.clio.com/

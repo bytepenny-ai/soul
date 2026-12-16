@@ -1,0 +1,60 @@
+# Provider: Google LLC (YouTube), USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: youtube
+version: 1
+title: YouTube
+description: Search videos and read a video's numbers with the YouTube Data API.
+base_url: https://www.googleapis.com/youtube/v3
+auth:
+  type: api_key
+  query_param: key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search videos
+    returns: list
+    item_fields:
+      id: 'object: videoId'
+      snippet: 'object: title, channelTitle, publishedAt'
+    url: /search
+    query:
+      part: snippet
+      type: video
+      q: '{{ params.query }}'
+      maxResults: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.items }}'
+  get_video:
+    title: Read a video
+    returns: list
+    item_fields:
+      id: the id
+      snippet: object
+      statistics: 'object: viewCount, likeCount'
+    url: /videos
+    query:
+      part: snippet,statistics
+      id: '{{ params.id }}'
+    params:
+      id:
+        type: string
+        required: true
+    output: '{{ response.body.items }}'
+help:
+- 'In Google Cloud console: enable YouTube Data API v3 and create an API key.'
+help_url: https://developers.google.com/youtube/v3/docs
+test:
+  title: Check the connection
+  url: /search
+  query:
+    part: snippet
+    q: test
+    maxResults: 1
+    type: video

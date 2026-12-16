@@ -1,0 +1,49 @@
+# Provider: Campaign Monitor Pty Ltd (Marigold), Australia (Sydney). Checked 2026-12-05 against the restricted-country list.
+# Campaign Monitor API v3.3 with an API key (Basic: the key as user name; Account settings > API keys).
+connector: campaign_monitor
+version: 1
+title: Campaign Monitor
+description: "Lists, subscribers and sent campaigns in Campaign Monitor email marketing."
+base_url: https://api.createsend.com/api/v3.3
+auth: {type: basic, labels: {username: API key, password: "Any text (not used)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_clients:
+    title: List clients
+    returns: list
+    item_fields: {ClientID: "the client's id", Name: "its name"}
+    url: /clients.json
+    output: "{{ response.body }}"
+  list_lists:
+    title: List a client's subscriber lists
+    returns: list
+    item_fields: {ListID: "the list's id", Name: "its name"}
+    url: "/clients/{{ params.client_id }}/lists.json"
+    params:
+      client_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+    output: "{{ response.body }}"
+  add_subscriber:
+    title: Add a subscriber to a list
+    method: POST
+    url: "/subscribers/{{ params.list_id }}.json"
+    body: {EmailAddress: "{{ params.email }}", Name: "{{ params.name }}", ConsentToTrack: "Yes", Resubscribe: true}
+    params:
+      list_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+      email: {type: string, required: true}
+      name: {type: string, default: ""}
+    output: "{{ response.body }}"
+  sent_campaigns:
+    title: List a client's sent campaigns
+    returns: list
+    item_fields: {CampaignID: "the campaign's id", Name: "its name", Subject: "its subject", SentDate: "when", TotalRecipients: "recipients"}
+    url: "/clients/{{ params.client_id }}/campaigns.json"
+    params:
+      client_id: {type: string, required: true, pattern: "^[0-9a-f]{32}$"}
+    output: "{{ response.body.Results }}"
+test:
+  title: Check the connection
+  url: /clients.json
+  output: "Campaign Monitor answered"
+help:
+  - "In Campaign Monitor: Account Settings > API keys > Generate API key. Copy it and paste it as the API key."
+help_url: https://help.campaignmonitor.com/s/article/api-keys

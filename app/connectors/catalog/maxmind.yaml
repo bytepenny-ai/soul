@@ -1,0 +1,29 @@
+# Provider: MaxMind, Inc., USA (Waltham, Massachusetts). Checked 2026-12-05 against the restricted-country list.
+# MaxMind GeoIP2 web services with an account id and license key (Basic auth).
+connector: maxmind
+version: 1
+title: MaxMind GeoIP
+description: "Find the country, city and network of an IP address with MaxMind GeoIP."
+base_url: https://geoip.maxmind.com/geoip/v2.1
+auth: {type: basic, labels: {username: Account ID, password: License key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  country:
+    title: Find an IP address's country
+    url: "/country/{{ params.ip }}"
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F.:]+$|^me$"}
+    output: "{{ response.body }}"
+  city:
+    title: Find an IP address's city
+    url: "/city/{{ params.ip }}"
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F.:]+$|^me$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /country/me
+  output: "MaxMind answered"
+help:
+  - "In your MaxMind account: Manage License Keys > Generate new license key. Use your account ID and the key."
+help_url: https://www.maxmind.com/en/accounts/current/license-key

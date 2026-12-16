@@ -1,0 +1,64 @@
+# Provider: Grist Labs, USA (New York). Checked 2026-11-29 against the restricted-country list.
+# Grist (a spreadsheet-database) with an API key (Profile settings > API). host: docs.getgrist.com, your team's
+# address (like acme.getgrist.com) or your own server. A document's id is in its Settings > API.
+connector: grist
+version: 1
+title: Grist
+description: "Records in Grist tables: find, add, change, delete. For tickets, contacts or any list."
+base_url: "https://{{ secret.host }}/api"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_records:
+    title: Find records in a table
+    returns: list
+    item_fields:
+      id: "the record's number"
+      fields: "object: the columns and their values"
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/records"
+    query: {filter: "{{ params.filter }}", sort: "{{ params.sort }}", limit: "{{ params.limit }}"}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The document's id"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The table's id, like Tickets"}
+      filter: {type: string, description: "JSON, like {\"Status\": [\"open\"]}"}
+      sort: {type: string, description: "A column; a leading - sorts backwards"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.records }}"
+  add_records:
+    title: Add a record
+    method: POST
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/records"
+    body: {records: [{fields: "{{ params.fields }}"}]}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true, description: "Column ids and values, like {Title: Hello}"}
+    output: "{{ response.body.records }}"
+  update_record:
+    title: Change a record
+    method: PATCH
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/records"
+    body: {records: [{id: "{{ params.id }}", fields: "{{ params.fields }}"}]}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: integer, required: true}
+      fields: {type: object, required: true}
+  delete_records:
+    title: Delete records
+    method: POST
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/data/delete"
+    body: "{{ params.ids }}"
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      ids: {type: array, required: true, description: "The record numbers, like [3, 4]"}
+test:
+  title: Check the connection
+  url: /orgs
+  output: "{{ response.body.0.name }}"
+help:
+  - "In Grist: your picture > Profile settings > API > Create."
+  - "Copy the key into token, and your Grist address (like docs.getgrist.com) into host."
+  - "A document's id is in its Settings > API; a table's id is its name on the page."
+help_url: https://support.getgrist.com/rest-api/

@@ -1,0 +1,24 @@
+# Provider: IPinfo, Inc., USA (Seattle, Washington; remote team). Checked 2026-12-05 against the restricted-country list.
+# IPinfo's API with an access token.
+connector: ipinfo
+version: 1
+title: IPinfo
+description: "Where an IP address is, and which network and company it belongs to."
+base_url: https://ipinfo.io
+auth: {type: bearer, labels: {token: Access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  lookup:
+    title: Look up an IP address
+    url: "/{{ params.ip }}/json"
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F:.]{3,45}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /8.8.8.8/json
+  ok_when: "{{ response.body.ip }}"
+  output: "IPinfo answered"
+help:
+  - "In IPinfo: Dashboard > Token. Copy it."
+help_url: https://ipinfo.io/account/token

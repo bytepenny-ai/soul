@@ -1,0 +1,33 @@
+# Provider: Honeybadger Industries LLC, USA (Seattle, Washington). Checked 2026-12-05 against the restricted-country list.
+# Honeybadger Data API v2 with a personal auth token as username and an empty password.
+connector: honeybadger
+version: 1
+title: Honeybadger
+description: "Errors (faults) and uptime checks from Honeybadger."
+base_url: https://app.honeybadger.io/v2
+auth: {type: basic, labels: {username: Personal auth token, password: "Leave empty"}}
+rate_limit: {requests: 6, per_seconds: 60}
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name", unresolved_fault_count: "open errors"}
+    url: /projects
+    output: "{{ response.body.results }}"
+  list_faults:
+    title: List a project's errors
+    returns: list
+    item_fields: {id: "the fault's id", klass: "the error class", message: "the message", environment: "production...", notices_count: "how many times", last_notice_at: "when", resolved: "true or false", url: "link"}
+    url: "/projects/{{ params.project_id }}/faults"
+    query: {q: "{{ params.query }}", order: recent}
+    params:
+      project_id: {type: integer, required: true}
+      query: {type: string, default: "-is:resolved", description: "Honeybadger's search, like -is:resolved environment:production"}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /projects
+  output: "Honeybadger answered"
+help:
+  - "In Honeybadger: your avatar > User settings > Authentication > Personal Auth Token. Copy it into username; leave the password empty."
+help_url: https://app.honeybadger.io/users/edit#authentication

@@ -1,0 +1,56 @@
+# HubSpot CRM with a private app token (Settings > Integrations > Private apps), scopes crm.objects.contacts and
+# crm.objects.deals (read and write).
+connector: hubspot
+version: 1
+title: HubSpot
+description: Contacts and deals in HubSpot CRM.
+base_url: https://api.hubapi.com
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 10}
+actions:
+  create_contact:
+    title: Create a contact
+    method: POST
+    url: /crm/v3/objects/contacts
+    body: {properties: "{{ params.properties }}"}
+    params:
+      properties: {type: object, required: true, description: "e.g. {email, firstname, lastname, phone, company}"}
+    output: {id: "{{ response.body.id }}"}
+  update_contact:
+    title: Update a contact
+    method: PATCH
+    url: "/crm/v3/objects/contacts/{{ params.id }}"
+    body: {properties: "{{ params.properties }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      properties: {type: object, required: true}
+  search_contacts:
+    title: Find contacts
+    returns: list
+    item_fields:
+      "id": "contact id"
+      "properties": "object: email, firstname, lastname, createdate..."
+      "createdAt": "when, ISO time"
+    method: POST
+    url: /crm/v3/objects/contacts/search
+    body: {query: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+  create_deal:
+    title: Create a deal
+    method: POST
+    url: /crm/v3/objects/deals
+    body: {properties: "{{ params.properties }}"}
+    params:
+      properties: {type: object, required: true, description: "e.g. {dealname, amount, dealstage, pipeline}"}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /crm/v3/objects/contacts  # needs only crm.objects.contacts.read, which the actions need anyway
+  query: {limit: 1}
+help:
+  - "In HubSpot: Settings > Integrations > Private Apps > Create a private app (newer accounts: Development > Legacy apps > Create > Private)."
+  - "Scopes: crm.objects.contacts.read, crm.objects.contacts.write and crm.objects.deals.write."
+  - "Create the app, then copy its access token (pat-...) into token."

@@ -1,0 +1,56 @@
+# Provider: Baserow B.V., Netherlands (Amsterdam). Checked 2026-12-01 against the restricted-country list.
+connector: baserow
+version: 1
+title: Baserow
+description: 'Rows of a Baserow table: list, read and add (cloud or your own server).'
+base_url: https://{{ secret.host }}/api
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'Token '
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_rows:
+    title: List the rows
+    returns: list
+    item_fields:
+      id: the row's id
+    url: /database/rows/table/{{ params.table_id }}/
+    query:
+      user_field_names: 'true'
+      size: '{{ params.limit }}'
+      search: '{{ params.search }}'
+    params:
+      table_id:
+        type: integer
+        required: true
+      limit:
+        type: integer
+        default: 20
+      search:
+        type: string
+    output: '{{ response.body.results }}'
+  create_row:
+    title: Add a row
+    method: POST
+    url: /database/rows/table/{{ params.table_id }}/?user_field_names=true
+    body: '{{ params.fields }}'
+    params:
+      table_id:
+        type: integer
+        required: true
+      fields:
+        type: object
+        required: true
+        description: Field names and values
+    output: '{{ response.body }}'
+help:
+- 'In Baserow: your name > Settings > Database tokens > create a token. host: api.baserow.io, or your server''s address.'
+help_url: https://baserow.io/api-docs
+test:
+  title: Check the connection
+  url: /database/tokens/check/

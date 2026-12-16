@@ -1,0 +1,75 @@
+# Provider: UAB Omnisend, Lithuania (Vilnius). Checked 2026-12-01 against the restricted-country list.
+connector: omnisend
+version: 1
+title: Omnisend
+description: Contacts and campaigns in Omnisend email and SMS marketing.
+base_url: https://api.omnisend.com/v5
+auth:
+  type: api_key
+  header: X-API-KEY
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      contactID: the id
+      identifiers: 'list: email, phone'
+      firstName: name
+      lastName: name
+    url: /contacts
+    query:
+      limit: '{{ params.limit }}'
+      email: '{{ params.email }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+      email:
+        type: string
+    output: '{{ response.body.contacts }}'
+  create_contact:
+    title: Add a contact
+    method: POST
+    url: /contacts
+    body:
+      identifiers:
+      - type: email
+        id: '{{ params.email }}'
+        channels:
+          email:
+            status: subscribed
+      firstName: '{{ params.first_name }}'
+      lastName: '{{ params.last_name }}'
+    params:
+      email:
+        type: string
+        required: true
+      first_name:
+        type: string
+      last_name:
+        type: string
+    output: '{{ response.body }}'
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      campaignID: the id
+      name: its name
+      status: its state
+    url: /campaigns
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.campaigns }}'
+test:
+  title: Check the connection
+  url: /contacts
+  query:
+    limit: 1
+help:
+- 'In Omnisend: Store settings > Integrations > API keys > create a key.'
+help_url: https://api-docs.omnisend.com/

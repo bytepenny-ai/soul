@@ -1,0 +1,64 @@
+# Provider: Holded Technologies S.L., Spain (Barcelona). Checked 2026-11-29 against the restricted-country list.
+# Holded (invoicing and ERP, Spain) with an API key (your picture > Developers > API Key), on the v1 invoicing API.
+connector: holded
+version: 1
+title: Holded
+description: "Invoices and contacts in Holded: find, read, add."
+base_url: https://api.holded.com/api/invoicing/v1
+auth: {type: api_key, header: key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_invoices:
+    title: List invoices
+    returns: list
+    item_fields:
+      id: "the invoice's id"
+      docNumber: "its number"
+      contactName: "the customer"
+      total: "the total"
+      status: "0 draft, 1 issued, 2 partly paid, 3 paid ..."
+      date: "Unix time"
+    url: /documents/invoice
+    query: {page: "{{ params.page }}", starttmp: "{{ params.from }}", endtmp: "{{ params.to }}"}
+    params:
+      page: {type: integer, default: 1}
+      from: {type: integer, description: "Unix time: only invoices from then"}
+      to: {type: integer, description: "Unix time: only invoices up to then"}
+    output: "{{ response.body }}"
+  get_invoice:
+    title: Read an invoice
+    url: "/documents/invoice/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: "{{ response.body }}"
+  list_contacts:
+    title: List contacts
+    returns: list
+    item_fields:
+      id: "the contact's id"
+      name: "name"
+      email: "email"
+      type: "client or supplier"
+    url: /contacts
+    query: {page: "{{ params.page }}"}
+    params:
+      page: {type: integer, default: 1}
+    output: "{{ response.body }}"
+  create_contact:
+    title: Create a contact
+    method: POST
+    url: /contacts
+    body: {name: "{{ params.name }}", email: "{{ params.email }}", type: "{{ params.type }}"}
+    params:
+      name: {type: string, required: true}
+      email: {type: string}
+      type: {type: string, default: client, description: "client or supplier"}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /contacts
+  query: {page: 1}
+help:
+  - "In Holded: your picture > Developers > API Key > Create."
+  - "Copy the key into token."
+help_url: https://developers.holded.com/

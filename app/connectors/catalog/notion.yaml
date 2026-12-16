@@ -1,0 +1,46 @@
+# Notion with an internal integration token (notion.so/my-integrations). Share each page or database with it.
+connector: notion
+version: 1
+title: Notion
+description: Query databases and create pages in Notion.
+base_url: https://api.notion.com/v1
+auth: {type: bearer}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  query_database:
+    title: Query a database
+    returns: list
+    item_fields:
+      "id": "page id"
+      "url": "page address"
+      "properties": "object: the database's columns"
+      "created_time": "when, ISO time"
+    method: POST
+    url: "/databases/{{ params.database_id }}/query"
+    headers: {Notion-Version: "2022-06-28"}
+    body: {filter: "{{ params.filter }}", page_size: "{{ params.limit }}"}
+    params:
+      database_id: {type: string, required: true, url_encode: true}
+      filter: {type: object}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.results }}"
+  create_page:
+    title: Add a page to a database
+    method: POST
+    url: /pages
+    headers: {Notion-Version: "2022-06-28"}
+    body: {parent: {database_id: "{{ params.database_id }}"}, properties: "{{ params.properties }}"}
+    params:
+      database_id: {type: string, required: true, url_encode: true}
+      properties: {type: object, required: true, description: "Notion property values, e.g. {Name: {title: [{text: {content: ...}}]}}"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}"}
+test:
+  title: Check the connection
+  url: /users/me
+  headers: {Notion-Version: "2022-06-28"}
+  output: "{{ response.body.name }}"
+help:
+  - "Open Notion's integrations page (link) > New integration, type Internal, in your workspace."
+  - "Copy the Internal Integration Secret into token."
+  - "In Notion, open each page or database to use: ... menu > Connections > add your integration. It sees nothing else."
+help_url: https://www.notion.so/profile/integrations

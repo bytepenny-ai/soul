@@ -1,0 +1,47 @@
+# Provider: EmailOctopus Ltd, UK (London). Checked 2026-12-05 against the restricted-country list.
+# EmailOctopus API v2 with an API key (Integrations & API > API keys).
+connector: emailoctopus
+version: 1
+title: EmailOctopus
+description: "Lists, contacts and campaigns in EmailOctopus email marketing."
+base_url: https://api.emailoctopus.com
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_lists:
+    title: List the mailing lists
+    returns: list
+    item_fields: {id: "the list's id", name: "its name", counts: "subscribed, unsubscribed, pending"}
+    url: /lists
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  add_contact:
+    title: Add or update a contact
+    method: PUT
+    url: "/lists/{{ params.list_id }}/contacts"
+    body: {email_address: "{{ params.email }}", fields: {FirstName: "{{ params.first_name }}"}, tags: "{{ params.tags }}", status: subscribed}
+    params:
+      list_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      email: {type: string, required: true}
+      first_name: {type: string, default: ""}
+      tags: {type: object, default: {}, description: 'Like {"vip": true}'}
+    output: "{{ response.body }}"
+  list_campaigns:
+    title: List campaigns
+    returns: list
+    item_fields: {id: "the campaign's id", name: "its name", subject: "its subject", status: "its status", sent_at: "when"}
+    url: /campaigns
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /lists
+  query: {limit: 1}
+  output: "EmailOctopus answered"
+help:
+  - "In EmailOctopus: Integrations & API > API keys > Create key. Copy it."
+help_url: https://emailoctopus.com/api-documentation/v2

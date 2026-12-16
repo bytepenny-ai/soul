@@ -1,0 +1,43 @@
+# Provider: Brex Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Brex's API with a user token (Developer > Settings > Create token), with the read scopes you choose.
+connector: brex
+version: 1
+title: Brex
+description: "Card transactions, cash accounts and users in Brex."
+base_url: https://platform.brexapis.com
+auth: {type: bearer, labels: {token: User token}}
+rate_limit: {requests: 1000, per_seconds: 60}
+actions:
+  card_transactions:
+    title: List card transactions
+    returns: list
+    item_fields: {id: "the transaction's id", description: "what it was", amount: "object: amount (cents), currency", posted_at_date: "date", merchant: "object: raw_descriptor, mcc", type: "PURCHASE, REFUND..."}
+    url: /v2/transactions/card/primary
+    query: {limit: "{{ params.limit }}", posted_at_start: "{{ params.since }}"}
+    params:
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.items }}"
+  cash_accounts:
+    title: List cash accounts and balances
+    returns: list
+    item_fields: {id: "the account's id", name: "its name", current_balance: "object: amount (cents), currency", available_balance: "object: amount, currency"}
+    url: /v2/accounts/cash
+    output: "{{ response.body.items }}"
+  list_users:
+    title: List users
+    returns: list
+    item_fields: {id: "the user's id", first_name: "first name", last_name: "last name", email: "email", status: "ACTIVE..."}
+    url: /v2/users
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /v2/users/me
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.first_name }} {{ response.body.last_name }}"
+help:
+  - "In Brex (account admin): Developer > Settings > Create token. Pick the read scopes for transactions, accounts and users. Copy the token."
+help_url: https://developer.brex.com/

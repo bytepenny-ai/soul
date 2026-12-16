@@ -1,0 +1,63 @@
+# Airtable Web API with a personal access token (airtable.com/create/tokens), scoped to the bases it may use.
+connector: airtable
+version: 1
+title: Airtable
+description: Read, add and update records in your Airtable bases.
+base_url: https://api.airtable.com/v0
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_bases:
+    title: List bases
+    returns: list
+    item_fields: {id: "the base's id (app...)", name: "its name", permissionLevel: "read, edit, create..."}
+    url: /meta/bases
+    output: "{{ response.body.bases }}"
+  list_records:
+    title: List records of a table
+    returns: list
+    item_fields: {id: "the record's id (rec...)", fields: "object: the record's values by field name", createdTime: "when it was added"}
+    url: "/{{ params.base_id }}/{{ params.table }}"
+    query: {maxRecords: "{{ params.limit }}", view: "{{ params.view }}", filterByFormula: "{{ params.formula }}"}
+    params:
+      base_id: {type: string, required: true, pattern: "app[A-Za-z0-9]{14}", description: "From List bases, like appXXXXXXXXXXXXXX", pick: bases}
+      table: {type: string, required: true, url_encode: true, description: "The table's name or id (tbl...)"}
+      limit: {type: integer, default: 100}
+      view: {type: string, description: "Only the records of this view"}
+      formula: {type: string, description: "An Airtable formula, like {Status}='Open'"}
+    output: "{{ response.body.records }}"
+  create_record:
+    title: Add a record
+    method: POST
+    url: "/{{ params.base_id }}/{{ params.table }}"
+    body: {fields: "{{ params.fields }}", typecast: true}
+    params:
+      base_id: {type: string, required: true, pattern: "app[A-Za-z0-9]{14}", pick: bases}
+      table: {type: string, required: true, url_encode: true}
+      fields: {type: object, required: true, description: "The values by field name, like {\"Name\": \"Dana\", \"Status\": \"Open\"}"}
+    output: {id: "{{ response.body.id }}", fields: "{{ response.body.fields }}"}
+  update_record:
+    title: Update a record
+    method: PATCH
+    url: "/{{ params.base_id }}/{{ params.table }}/{{ params.record_id }}"
+    body: {fields: "{{ params.fields }}", typecast: true}
+    params:
+      base_id: {type: string, required: true, pattern: "app[A-Za-z0-9]{14}", pick: bases}
+      table: {type: string, required: true, url_encode: true}
+      record_id: {type: string, required: true, pattern: "rec[A-Za-z0-9]{14}"}
+      fields: {type: object, required: true, description: "Only the fields to change"}
+    output: {id: "{{ response.body.id }}", fields: "{{ response.body.fields }}"}
+test:
+  title: Check the connection
+  url: /meta/whoami
+  output: "{{ response.body.email }}"
+access:
+  - name: bases
+    title: Bases
+    actions: [list_bases]
+    call: {title: Bases, url: /meta/bases}
+help:
+  - "airtable.com/create/tokens > Create token. Scopes: data.records:read (and data.records:write to add or update), schema.bases:read to list bases. Under Access, add the bases it may use. Copy the token (pat...) into token."
+help_url: https://airtable.com/create/tokens
+picks:
+  bases: {action: list_bases, value: id, label: name}

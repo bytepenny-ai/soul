@@ -1,0 +1,58 @@
+# Provider: Adyen N.V., Netherlands (Amsterdam). Checked 2026-12-05 against the restricted-country list.
+# Adyen Checkout API v71 with an API key (X-API-Key). Live accounts have their own Checkout address (a prefix).
+connector: adyen
+version: 1
+title: Adyen
+description: "Payment links and payment methods with Adyen."
+base_url: "https://{{ secret.checkout_host }}/v71"
+auth:
+  type: api_key
+  header: X-API-Key
+  extra_fields: [checkout_host]
+  labels: {token: API key, checkout_host: "Checkout address: checkout-test.adyen.com, or for live like 1797a841fbb37ca7-AdyenDemo-checkout-live.adyenpayments.com/checkout"}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  create_payment_link:
+    title: Create a payment link
+    method: POST
+    url: /paymentLinks
+    body:
+      merchantAccount: "{{ params.merchant_account }}"
+      reference: "{{ params.reference }}"
+      amount: {value: "{{ params.amount_minor }}", currency: "{{ params.currency }}"}
+      description: "{{ params.description }}"
+      shopperEmail: "{{ params.email }}"
+    params:
+      merchant_account: {type: string, required: true}
+      reference: {type: string, required: true, description: "Your order number"}
+      amount_minor: {type: integer, required: true, description: "In the smallest unit, like 1050 for 10.50"}
+      currency: {type: string, required: true, description: "Like EUR"}
+      description: {type: string}
+      email: {type: string}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}", expiresAt: "{{ response.body.expiresAt }}"}
+  get_payment_link:
+    title: Read a payment link's status
+    url: "/paymentLinks/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "^[A-Z0-9]{8,40}$"}
+    output: {status: "{{ response.body.status }}", reference: "{{ response.body.reference }}", amount: "{{ response.body.amount }}"}
+  payment_methods:
+    title: List the payment methods for a country and amount
+    method: POST
+    url: /paymentMethods
+    body: {merchantAccount: "{{ params.merchant_account }}", countryCode: "{{ params.country }}", amount: {value: "{{ params.amount_minor }}", currency: "{{ params.currency }}"}}
+    params:
+      merchant_account: {type: string, required: true}
+      country: {type: string, required: true, description: "Like NL"}
+      amount_minor: {type: integer, required: true}
+      currency: {type: string, required: true}
+    output: "{{ response.body.paymentMethods }}"
+test:
+  title: Check the connection
+  url: /paymentLinks/PLSOULTEST00000
+  accept_status: [404, 422]
+  output: "Adyen accepted the key"
+help:
+  - "In the Adyen Customer Area: Developers > API credentials > your credential (ws@Company...). Generate an API key and give it the Checkout webservice role."
+  - "Checkout address: checkout-test.adyen.com for test; for live, Developers > API URLs shows yours (copy it without https:// and without /v71)."
+help_url: https://docs.adyen.com/development-resources/api-credentials/

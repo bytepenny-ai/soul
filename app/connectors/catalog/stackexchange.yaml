@@ -1,0 +1,38 @@
+# Stack Exchange API 2.3 (Stack Overflow and the other sites): reading needs no key (300 requests a day per IP).
+connector: stackexchange
+version: 1
+title: Stack Overflow (Stack Exchange)
+description: The newest questions with a tag on Stack Overflow or any Stack Exchange site.
+base_url: https://api.stackexchange.com/2.3
+rate_limit: {requests: 20, per_seconds: 60}
+actions:
+  questions:
+    title: Newest questions with a tag
+    returns: list
+    item_fields:
+      question_id: "the question's id"
+      title: "title (HTML entities)"
+      link: "its address"
+      body: "the question (HTML)"
+      tags: "list of tags"
+      score: "votes"
+      answer_count: "answers"
+      is_answered: "true when an answer was accepted or upvoted"
+      owner: "object: display_name"
+      creation_date: "when, Unix time"
+    url: /questions
+    query:
+      order: desc
+      sort: creation
+      tagged: "{{ params.tags }}"
+      site: "{{ params.site }}"
+      pagesize: "{{ params.limit }}"
+      filter: withbody
+    params:
+      tags: {type: string, required: true, description: "One or more, separated by ;, like llm;langchain"}
+      site: {type: string, default: stackoverflow, description: "stackoverflow, superuser, datascience..."}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.items }}"
+help:
+  - "Nothing to connect: Stack Exchange's API answers without a key (up to 300 requests a day)."
+help_url: https://api.stackexchange.com/docs

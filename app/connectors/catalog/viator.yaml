@@ -1,0 +1,66 @@
+# Provider: Viator, Inc. (Tripadvisor), USA (Needham, Massachusetts). Checked 2026-12-01 against the restricted-country list.
+connector: viator
+version: 1
+title: Viator
+description: Tours and activities by destination from the Viator partner API.
+base_url: https://api.viator.com/partner
+auth:
+  type: api_key
+  header: exp-api-key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_products:
+    title: Search tours and activities
+    returns: list
+    item_fields:
+      productCode: its code
+      title: its name
+      pricing: 'object: from price'
+      reviews: 'object: rating'
+    method: POST
+    url: /products/search
+    headers:
+      Accept: application/json;version=2.0
+      Accept-Language: en-US
+    body:
+      filtering:
+        destination: '{{ params.destination }}'
+      currency: '{{ params.currency }}'
+      pagination:
+        start: 1
+        count: '{{ params.limit }}'
+    params:
+      destination:
+        type: string
+        required: true
+        description: A destination id, from List destinations
+      currency:
+        type: string
+        default: USD
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.products }}'
+  list_destinations:
+    title: List the destinations
+    returns: list
+    item_fields:
+      destinationId: its id
+      name: its name
+      type: city, country...
+    url: /destinations
+    headers:
+      Accept: application/json;version=2.0
+      Accept-Language: en-US
+    output: '{{ response.body.destinations }}'
+help:
+- 'At partnerresources.viator.com: sign up as a partner and copy the API key into token.'
+help_url: https://docs.viator.com/partner-api/technical/
+test:
+  title: Check the connection
+  url: /destinations
+  headers:
+    Accept: application/json;version=2.0
+    Accept-Language: en-US

@@ -1,0 +1,145 @@
+# Provider: Reddit, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: reddit
+version: 1
+title: Reddit
+description: Submit posts and comments to Reddit and read a community's new posts.
+base_url: https://oauth.reddit.com
+auth:
+  type: oauth2
+  authorize_url: https://www.reddit.com/api/v1/authorize
+  token_url: https://www.reddit.com/api/v1/access_token
+  client_auth: basic
+  scopes:
+  - identity
+  - read
+  - submit
+  - edit
+  - history
+  authorize_params:
+    duration: permanent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  me:
+    title: Read my account
+    url: /api/v1/me
+    headers: &id001
+      User-Agent: web:soul-connector:1.0 (https://bytepenny.com)
+    output: '{{ response.body }}'
+  submit_text:
+    title: Submit a text post
+    method: POST
+    url: /api/submit
+    headers: *id001
+    body:
+      api_type: json
+      kind: self
+      sr: '{{ params.subreddit }}'
+      title: '{{ params.title }}'
+      text: '{{ params.text }}'
+    params:
+      subreddit:
+        type: string
+        required: true
+        description: The community's name without r/
+        pattern: '[A-Za-z0-9_]+'
+      title:
+        type: string
+        required: true
+      text:
+        type: string
+    output: '{{ response.body.json }}'
+    body_format: form
+  submit_link:
+    title: Submit a link post
+    method: POST
+    url: /api/submit
+    headers: *id001
+    body:
+      api_type: json
+      kind: link
+      sr: '{{ params.subreddit }}'
+      title: '{{ params.title }}'
+      url: '{{ params.url }}'
+    params:
+      subreddit:
+        type: string
+        required: true
+        description: The community's name without r/
+        pattern: '[A-Za-z0-9_]+'
+      title:
+        type: string
+        required: true
+      url:
+        type: string
+        required: true
+    output: '{{ response.body.json }}'
+    body_format: form
+  comment:
+    title: Comment on a post or comment
+    method: POST
+    url: /api/comment
+    headers: *id001
+    body:
+      api_type: json
+      thing_id: '{{ params.thing_id }}'
+      text: '{{ params.text }}'
+    params:
+      thing_id:
+        type: string
+        required: true
+        description: Like t3_abc123 (a post) or t1_abc123 (a comment)
+        pattern: t[0-9]_[a-z0-9]+
+      text:
+        type: string
+        required: true
+    output: '{{ response.body.json }}'
+    body_format: form
+  new_posts:
+    title: List a community's new posts
+    returns: list
+    item_fields:
+      data: 'object: name, title, author, score, permalink, created_utc'
+    url: /r/{{ params.subreddit }}/new
+    headers: *id001
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      subreddit:
+        type: string
+        required: true
+        description: The community's name without r/
+        pattern: '[A-Za-z0-9_]+'
+      limit:
+        type: integer
+        default: 25
+    output: '{{ response.body.data.children }}'
+  my_posts:
+    title: List my posts
+    returns: list
+    item_fields:
+      data: 'object: name, title, subreddit, score, permalink'
+    url: /user/{{ params.username }}/submitted
+    headers: *id001
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      username:
+        type: string
+        required: true
+        pattern: '[A-Za-z0-9_-]+'
+      limit:
+        type: integer
+        default: 25
+    output: '{{ response.body.data.children }}'
+test:
+  title: Check the connection
+  url: /api/v1/me
+  headers: *id001
+  output: '{{ response.body.name }}'
+help:
+- 'At reddit.com/prefs/apps: create an app (type web app) with Soul''s redirect address. Give its client id (under the app''s name) and secret
+  here.'
+- Reddit asks new API users to apply first (its Responsible Builder Policy); read it before building anything that posts.
+help_url: https://www.reddit.com/dev/api/

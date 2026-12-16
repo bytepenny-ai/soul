@@ -1,0 +1,29 @@
+# Provider: Plausible Insights OU, Estonia (Tartu). Checked 2026-11-29 against the restricted-country list.
+# Plausible Analytics (cloud or self-hosted) with a Stats API key (Settings > API Keys). host: plausible.io or your
+# own server, without https://. site: the site's domain as Plausible knows it, like acme.com (used by Test).
+connector: plausible
+version: 1
+title: Plausible Analytics
+description: "Website visitors, pages and sources from Plausible: numbers for a marketing dashboard."
+base_url: "https://{{ secret.host }}/api"
+auth: {type: bearer, extra_fields: [host, site]}
+rate_limit: {requests: 600, per_seconds: 3600}
+actions:
+  query:
+    title: Read statistics
+    method: POST
+    url: /v2/query
+    body: {site_id: "{{ params.site }}", metrics: "{{ params.metrics }}", date_range: "{{ params.date_range }}", dimensions: "{{ params.dimensions }}"}
+    params:
+      site: {type: string, required: true, description: "The site's domain, like acme.com"}
+      metrics: {type: array, default: [visitors, pageviews], description: "visitors, visits, pageviews, bounce_rate, visit_duration, events ..."}
+      date_range: {type: string, default: 7d, description: "day, 7d, 30d, month, 6mo, 12mo or all"}
+      dimensions: {type: array, default: [], description: "Break down by, like [event:page] or [visit:source] or [time:day]"}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: "/v1/stats/realtime/visitors?site_id={{ secret.site }}"
+help:
+  - "In Plausible: your name > Settings > API Keys > New API Key (Stats API)."
+  - "Copy the key into token, your Plausible address (like plausible.io) into host, and a site's domain into site."
+help_url: https://plausible.io/docs/stats-api

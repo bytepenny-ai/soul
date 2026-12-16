@@ -1,0 +1,77 @@
+# Provider: Apaleo GmbH, Germany (Munich). Checked 2026-12-01 against the restricted-country list.
+# Apaleo (open hotel software) with an API client made under Account > Integrations > API clients. client_id and
+# client_secret; the token lasts an hour and is kept by Soul meanwhile.
+connector: apaleo
+version: 1
+title: Apaleo
+description: "Properties, reservations and guests of a hotel in Apaleo."
+base_url: https://api.apaleo.com
+auth:
+  type: session
+  session:
+    url: https://identity.apaleo.com/connect/token
+    method: POST
+    form: {grant_type: client_credentials}
+    basic: [client_id, client_secret]
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 3300
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_properties:
+    title: List the properties
+    returns: list
+    item_fields:
+      id: "the property's code, like MUC"
+      code: "the same code"
+      name: "its name"
+      timeZone: "its time zone"
+      currencyCode: "its currency"
+      location: "object: address"
+    url: /inventory/v1/properties
+    query: {pageNumber: "{{ params.page }}", pageSize: "{{ params.limit }}"}
+    params:
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.properties }}"
+  list_reservations:
+    title: Find reservations
+    returns: list
+    item_fields:
+      id: "the reservation's id"
+      bookingId: "the booking it belongs to"
+      status: "Confirmed, InHouse, CheckedOut, Canceled, NoShow"
+      arrival: "date and time"
+      departure: "date and time"
+      adults: "number of adults"
+      primaryGuest: "object: firstName, lastName, email"
+      property: "object: id and name"
+      totalGrossAmount: "object: amount and currency"
+    url: /booking/v1/reservations
+    query: {propertyIds: "{{ params.property }}", status: "{{ params.status }}", dateFilter: "{{ params.date_filter }}", from: "{{ params.from }}", to: "{{ params.to }}", pageNumber: "{{ params.page }}", pageSize: "{{ params.limit }}"}
+    params:
+      property: {type: string, description: "A property code, like MUC (several: comma-separated)", pick: properties}
+      status: {type: string, description: "Confirmed, InHouse, CheckedOut, Canceled or NoShow"}
+      date_filter: {type: string, description: "Which date from and to apply to: Arrival, Departure, Stay, Creation or Modification"}
+      from: {type: string, description: "A date and time, like 2026-12-01T00:00:00Z"}
+      to: {type: string}
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.reservations }}"
+  get_reservation:
+    title: Read a reservation
+    url: "/booking/v1/reservations/{{ params.id }}"
+    params:
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /inventory/v1/properties
+  query: {pageSize: 1}
+  output: "{{ response.body.count }} properties"
+help:
+  - "In Apaleo: Account > Integrations > API clients (or the developer portal) > create a client for your account."
+  - "Copy its client id and client secret into client_id and client_secret, and give the client the scopes you need (reservations.read, properties.read)."
+help_url: https://apaleo.dev/guides/start/authorization-and-authentication
+picks:
+  properties: {action: list_properties, value: id, label: name}

@@ -1,0 +1,47 @@
+# Provider: VirusTotal, S.L. (Google), Spain (Malaga) and USA. Checked 2026-12-01 against the restricted-country list.
+connector: virustotal
+version: 1
+title: VirusTotal
+description: Check whether a domain, address or file hash is flagged as harmful.
+base_url: https://www.virustotal.com/api/v3
+auth:
+  type: api_key
+  header: x-apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  domain:
+    title: Check a domain
+    url: /domains/{{ params.domain }}
+    params:
+      domain:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.data.attributes.last_analysis_stats }}'
+  ip:
+    title: Check an IP address
+    url: /ip_addresses/{{ params.ip }}
+    params:
+      ip:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.data.attributes.last_analysis_stats }}'
+  file_hash:
+    title: Check a file by its hash
+    url: /files/{{ params.hash }}
+    params:
+      hash:
+        type: string
+        required: true
+        description: MD5, SHA-1 or SHA-256
+        url_encode: true
+    output: '{{ response.body.data.attributes.last_analysis_stats }}'
+help:
+- 'At virustotal.com: your profile > API key.'
+help_url: https://docs.virustotal.com/reference/overview
+test:
+  title: Check the connection
+  url: /ip_addresses/8.8.8.8

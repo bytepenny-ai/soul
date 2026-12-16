@@ -1,0 +1,55 @@
+# Provider: Moodle Pty Ltd, Australia (Perth). Checked 2026-12-01 against the restricted-country list.
+connector: moodle
+version: 1
+title: Moodle
+description: Courses and users of a Moodle site through its web service.
+base_url: https://{{ secret.host }}/webservice/rest/server.php
+auth:
+  type: api_key
+  query_param: wstoken
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_courses:
+    title: List the courses
+    returns: list
+    item_fields:
+      id: the id
+      fullname: its name
+      shortname: short name
+      startdate: a Unix time
+    url: ''
+    query:
+      wsfunction: core_course_get_courses
+      moodlewsrestformat: json
+    output: '{{ response.body }}'
+  find_users:
+    title: Find users by email
+    returns: list
+    item_fields:
+      id: the id
+      fullname: their name
+      email: address
+    url: ''
+    query:
+      wsfunction: core_user_get_users_by_field
+      moodlewsrestformat: json
+      field: email
+      values[0]: '{{ params.email }}'
+    params:
+      email:
+        type: string
+        required: true
+    output: '{{ response.body }}'
+help:
+- 'In Moodle: Site administration > Server > Web services > create a token for a user. host: your Moodle address without https://.'
+help_url: https://moodledev.io/docs/apis/subsystems/external
+test:
+  title: Check the connection
+  url: ''
+  query:
+    wsfunction: core_course_get_courses
+    moodlewsrestformat: json

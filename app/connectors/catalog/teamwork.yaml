@@ -1,0 +1,49 @@
+# Provider: Teamwork.com Ltd, Ireland (Cork). Checked 2026-12-05 against the restricted-country list.
+# Teamwork.com's API with an API key as username and any letter as password.
+connector: teamwork
+version: 1
+title: Teamwork.com
+description: "Projects and tasks in Teamwork.com."
+base_url: "https://{{ secret.site }}.teamwork.com"
+auth: {type: basic, extra_fields: [site], labels: {username: API key, password: "X (any letter)", site: Site name}}
+rate_limit: {requests: 150, per_seconds: 60}
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name", status: "active..."}
+    url: /projects/api/v3/projects.json
+    query: {pageSize: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.projects }}"
+  list_tasks:
+    title: List tasks
+    returns: list
+    item_fields: {id: "the task's id", name: "the task", status: "new, completed...", dueDate: "date", priority: "low, medium, high"}
+    url: /projects/api/v3/tasks.json
+    query: {projectIds: "{{ params.project_id }}", pageSize: "{{ params.limit }}", includeCompletedTasks: "false"}
+    params:
+      project_id: {type: integer}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.tasks }}"
+  add_task:
+    title: Add a task to a task list
+    method: POST
+    url: "/projects/api/v3/tasklists/{{ params.tasklist_id }}/tasks.json"
+    body: {task: {name: "{{ params.title }}", description: "{{ params.text }}", dueAt: "{{ params.due }}"}}
+    params:
+      tasklist_id: {type: integer, required: true}
+      title: {type: string, required: true}
+      text: {type: string}
+      due: {type: string, description: "Like 2026-12-31"}
+    output: {id: "{{ response.body.task.id }}"}
+test:
+  title: Check the connection
+  url: /me.json
+  ok_when: "{{ response.body.person }}"
+  output: "Teamwork.com answered"
+help:
+  - "In Teamwork.com: your avatar > Edit my details > API & Mobile. Copy the API key into username and type X as password."
+  - "Site name: the part before .teamwork.com."
+help_url: https://apidocs.teamwork.com/guides/teamwork/authentication

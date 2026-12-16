@@ -1,0 +1,76 @@
+# Provider: Atlassian Pty Ltd (Statuspage), Australia (Sydney) and USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: statuspage
+version: 1
+title: Statuspage
+description: Status pages and incidents in Atlassian Statuspage.
+base_url: https://api.statuspage.io/v1
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'OAuth '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_pages:
+    title: List the status pages
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      subdomain: its address
+    url: /pages
+    output: '{{ response.body }}'
+  list_incidents:
+    title: List a page's incidents
+    returns: list
+    item_fields:
+      id: the id
+      name: its title
+      status: its state
+      impact: none, minor, major, critical
+    url: /pages/{{ params.page_id }}/incidents
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      page_id:
+        pick: pages
+        type: string
+        required: true
+        url_encode: true
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+  create_incident:
+    title: Report an incident
+    method: POST
+    url: /pages/{{ params.page_id }}/incidents
+    body:
+      incident:
+        name: '{{ params.name }}'
+        status: '{{ params.status }}'
+        body: '{{ params.text }}'
+    params:
+      page_id:
+        pick: pages
+        type: string
+        required: true
+        url_encode: true
+      name:
+        type: string
+        required: true
+      status:
+        type: string
+        default: investigating
+      text:
+        type: string
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /pages
+help:
+- 'In Statuspage: your avatar > API info > copy the API key.'
+help_url: https://developer.statuspage.io/
+picks:
+  pages: {action: list_pages, value: id, label: name}

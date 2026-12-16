@@ -1,0 +1,45 @@
+# Provider: DeepL SE, Germany (Cologne). Checked 2026-12-01 against the restricted-country list.
+connector: deepl
+version: 1
+title: DeepL
+description: Translate text between many languages with DeepL.
+base_url: https://api.deepl.com/v2
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'DeepL-Auth-Key '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  translate:
+    title: Translate a text
+    method: POST
+    url: /translate
+    body:
+      text:
+      - '{{ params.text }}'
+      target_lang: '{{ params.target }}'
+      source_lang: '{{ params.source }}'
+    params:
+      text:
+        type: string
+        required: true
+      target:
+        type: string
+        required: true
+        description: A language code, like DE, FR or EN-GB
+      source:
+        type: string
+        description: Leave empty to detect it
+    output: '{{ response.body.translations }}'
+  usage:
+    title: Characters used this period
+    url: /usage
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /usage
+help:
+- 'At deepl.com/your-account/keys: copy your key. Free-plan keys end in :fx and need the api-free.deepl.com address (ask us to change it).'
+help_url: https://developers.deepl.com/docs

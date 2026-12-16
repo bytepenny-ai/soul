@@ -1,0 +1,27 @@
+# Any Discourse forum's public JSON (like discuss.huggingface.co): no account needed to read public topics.
+connector: discourse
+version: 1
+title: Discourse forums
+description: The latest topics of a Discourse forum, like the Hugging Face forum.
+rate_limit: {requests: 30, per_seconds: 60}
+actions:
+  latest_topics:
+    title: Latest topics of a forum
+    returns: list
+    item_fields:
+      id: "the topic's id (its page: <forum>/t/<slug>/<id>)"
+      title: "title"
+      slug: "the topic's name in its address"
+      excerpt: "its start, when the forum shares it"
+      posts_count: "posts"
+      reply_count: "replies"
+      views: "views"
+      created_at: "when, ISO time"
+      last_posted_at: "last post, ISO time"
+    url: "{{ params.forum }}/latest.json"
+    params:
+      forum: {type: string, required: true, pattern: "https://[A-Za-z0-9.\\-]+", description: "The forum's address, like https://discuss.huggingface.co"}
+    output: "{{ response.body.topic_list.topics }}"
+help:
+  - "Nothing to connect: public topics of a Discourse forum can be read by anyone. Give the forum's address in the step."
+help_url: https://docs.discourse.org

@@ -1,0 +1,45 @@
+# Mailgun API v3 with a sending or private API key: Basic auth, username "api", the key as the password.
+# environment: us or eu, where the domain was created.
+connector: mailgun
+version: 1
+title: Mailgun
+description: Send emails from your Mailgun domain, and read its delivery events.
+base_url: "{{ env.api }}"
+environments:
+  us: {api: "https://api.mailgun.net/v3"}
+  eu: {api: "https://api.eu.mailgun.net/v3"}
+auth: {type: basic, extra_fields: [domain]}
+rate_limit: {requests: 300, per_seconds: 60}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: "/{{ secret.domain }}/messages"
+    body_format: form
+    body: {from: "{{ params.from }}", to: "{{ params.to }}", subject: "{{ params.subject }}", text: "{{ params.text }}", html: "{{ params.html }}"}
+    params:
+      from: {type: string, required: true, description: "Like Support <support@mg.example.com>"}
+      to: {type: string, required: true, description: "One address, or several separated by commas"}
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+      html: {type: string, description: "An HTML version (optional)"}
+    output: {id: "{{ response.body.id }}", message: "{{ response.body.message }}"}
+  list_events:
+    title: Delivery events
+    returns: list
+    item_fields: {event: "delivered, failed, opened, clicked...", recipient: "the address", timestamp: "seconds since 1970", message: "object: headers (subject, message-id)"}
+    url: "/{{ secret.domain }}/events"
+    query: {event: "{{ params.event }}", limit: "{{ params.limit }}"}
+    params:
+      event: {type: string, description: "Only this kind, like failed"}
+      limit: {type: integer, default: 50, description: "At most 300"}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: "/{{ secret.domain }}/events"
+  query: {limit: 1}
+  output: "Connected to the domain (HTTP {{ response.status }})"
+help:
+  - "Mailgun > Send > Sending > Domain settings > Sending API keys > Add sending key (or a private API key under the account's API Security). username: api; password: the key."
+  - "domain: your sending domain, like mg.example.com. environment: eu if the domain was created in the EU region, else us."
+help_url: https://app.mailgun.com/

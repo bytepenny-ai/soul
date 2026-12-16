@@ -1,0 +1,45 @@
+# Provider: Umami Software, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Umami Cloud's API with an API key (Settings > API keys). Privacy-friendly web analytics.
+connector: umami
+version: 1
+title: Umami
+description: "Website visitors, page views and top pages from Umami Cloud analytics."
+base_url: https://api.umami.is/v1
+auth: {type: api_key, header: x-umami-api-key}
+rate_limit: {requests: 50, per_seconds: 15}
+actions:
+  list_websites:
+    title: List the websites
+    returns: list
+    item_fields: {id: "the website's id", name: "its name", domain: "its domain"}
+    url: /websites
+    output: "{{ response.body.data }}"
+  stats:
+    title: Read a website's totals
+    url: "/websites/{{ params.website_id }}/stats"
+    query: {startAt: "{{ params.from_ms }}", endAt: "{{ params.to_ms }}"}
+    params:
+      website_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      from_ms: {type: integer, required: true, description: "Start, Unix time in milliseconds"}
+      to_ms: {type: integer, required: true, description: "End, Unix time in milliseconds"}
+    output: "{{ response.body }}"
+  top:
+    title: Read the top pages, referrers or countries
+    returns: list
+    item_fields: {x: "the page, referrer or country", y: "visitors"}
+    url: "/websites/{{ params.website_id }}/metrics"
+    query: {type: "{{ params.type }}", startAt: "{{ params.from_ms }}", endAt: "{{ params.to_ms }}", limit: "{{ params.limit }}"}
+    params:
+      website_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      type: {type: string, default: url, description: "url, referrer, country, browser, device..."}
+      from_ms: {type: integer, required: true}
+      to_ms: {type: integer, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "Umami answered"
+help:
+  - "In Umami Cloud: Settings > API keys > Create key. Copy it."
+help_url: https://cloud.umami.is/settings/api-keys

@@ -1,0 +1,76 @@
+# Provider: Tapfiliate B.V., Netherlands (Amsterdam). Checked 2026-12-01 against the restricted-country list.
+connector: tapfiliate
+version: 1
+title: Tapfiliate
+description: Affiliates, programs and conversions in Tapfiliate.
+base_url: https://api.tapfiliate.com/1.6
+auth:
+  type: api_key
+  header: X-Api-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_affiliates:
+    title: List the affiliates
+    returns: list
+    item_fields:
+      id: the id
+      firstname: name
+      lastname: name
+      email: address
+    url: /affiliates/
+    headers: &id001
+      Accept: application/json
+    query:
+      page: '{{ params.page }}'
+    params:
+      page:
+        type: integer
+        default: 1
+    output: '{{ response.body }}'
+  list_conversions:
+    title: List the conversions
+    returns: list
+    item_fields:
+      id: the id
+      external_id: your id
+      amount: sale amount
+      commissions: list
+      created_at: when
+    url: /conversions/
+    headers: *id001
+    query:
+      page: '{{ params.page }}'
+    params:
+      page:
+        type: integer
+        default: 1
+    output: '{{ response.body }}'
+  create_conversion:
+    title: Record a conversion
+    method: POST
+    url: /conversions/
+    headers: *id001
+    body:
+      referral_code: '{{ params.referral_code }}'
+      external_id: '{{ params.external_id }}'
+      amount: '{{ params.amount }}'
+    params:
+      referral_code:
+        type: string
+        required: true
+      external_id:
+        type: string
+        required: true
+        description: Your own id (a repeat is refused)
+      amount:
+        type: number
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /programs/
+  headers: *id001
+help:
+- 'In Tapfiliate: Profile settings > API key.'
+help_url: https://developers.tapfiliate.com/

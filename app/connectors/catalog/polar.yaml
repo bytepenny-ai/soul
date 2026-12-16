@@ -1,0 +1,47 @@
+# Provider: Polar Software, Inc., USA (Delaware; team in Stockholm, Sweden). Checked 2026-12-05 against the restricted-country list.
+# Polar API with an organization access token (Settings > Developers > New token).
+connector: polar
+version: 1
+title: Polar
+description: "Orders, customers and subscriptions in Polar, the payments platform for software and digital products."
+base_url: https://api.polar.sh/v1
+auth: {type: bearer, labels: {token: Organization access token}}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields: {id: "the order's id", created_at: "when", total_amount: "amount in cents", currency: "currency", customer: "the buyer", product: "what they bought"}
+    url: /orders/
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+  list_subscriptions:
+    title: List subscriptions
+    returns: list
+    item_fields: {id: "the subscription's id", status: "active, canceled...", customer: "the customer", product: "the product", current_period_end: "renews or ends"}
+    url: /subscriptions/
+    query: {active: "{{ params.active_only }}", limit: "{{ params.limit }}"}
+    params:
+      active_only: {type: boolean, default: true}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+  list_customers:
+    title: Find customers
+    returns: list
+    item_fields: {id: "the customer's id", email: "email", name: "name", created_at: "when"}
+    url: /customers/
+    query: {email: "{{ params.email }}", limit: "{{ params.limit }}"}
+    params:
+      email: {type: string, description: "Only this email (empty: all)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /products/
+  query: {limit: 1}
+  output: "Polar answered"
+help:
+  - "In Polar: Settings > Developers > New token, with read access to orders, subscriptions and customers. Copy it."
+help_url: https://docs.polar.sh/api-reference/introduction

@@ -1,0 +1,78 @@
+# Provider: Fly.io, Inc., USA (Chicago, Illinois). Checked 2026-12-01 against the restricted-country list.
+connector: flyio
+version: 1
+title: Fly.io
+description: 'Apps and machines on Fly.io: list and start or stop.'
+base_url: https://api.machines.dev/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_apps:
+    title: List the apps
+    returns: list
+    item_fields:
+      name: its name
+      status: its state
+    url: /apps
+    query:
+      org_slug: '{{ params.org_slug }}'
+    params:
+      org_slug:
+        type: string
+        required: true
+        description: Your organization's slug, like personal
+    output: '{{ response.body.apps }}'
+  list_machines:
+    title: List an app's machines
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      state: started, stopped...
+      region: where
+    url: /apps/{{ params.app }}/machines
+    params:
+      app:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+  start_machine:
+    title: Start a machine
+    method: POST
+    url: /apps/{{ params.app }}/machines/{{ params.id }}/start
+    params:
+      app:
+        type: string
+        required: true
+        url_encode: true
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+  stop_machine:
+    title: Stop a machine
+    method: POST
+    url: /apps/{{ params.app }}/machines/{{ params.id }}/stop
+    params:
+      app:
+        type: string
+        required: true
+        url_encode: true
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+help:
+- Run fly tokens create deploy (or org) in a terminal, or use a token from the dashboard; copy it into token.
+help_url: https://fly.io/docs/machines/api/
+test:
+  title: Check the connection
+  url: /apps
+  query:
+    org_slug: personal

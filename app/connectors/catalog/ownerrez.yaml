@@ -1,0 +1,58 @@
+# Provider: OwnerRez, Inc., USA (its team is spread over several countries; directories list Seattle and Cheyenne). Checked 2026-12-01 against the restricted-country list.
+# OwnerRez (vacation rental software) with a personal access token (Settings > Developer / API settings). username: the
+# email of your OwnerRez account; password: the token.
+connector: ownerrez
+version: 1
+title: OwnerRez
+description: "Bookings, properties and guests of a vacation rental business in OwnerRez."
+base_url: https://api.ownerrez.com/v2
+auth: {type: basic}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_bookings:
+    title: Find bookings
+    returns: list
+    item_fields:
+      id: "the booking's id"
+      property_id: "its property"
+      guest_id: "the guest"
+      arrival: "date"
+      departure: "date"
+      adults: "number of adults"
+      children: "number of children"
+      status: "its status"
+      total_amount: "the total"
+    url: /bookings
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {property_ids: "{{ params.property_ids }}", since_utc: "{{ params.since }}", include_guest: "{{ params.include_guest }}"}
+    params:
+      property_ids: {type: string, description: "Only these properties, comma-separated ids"}
+      since: {type: string, description: "Only bookings changed since this time, like 2026-12-01T00:00:00Z"}
+      include_guest: {type: boolean, default: true, description: "Put the guest's details in each booking"}
+    output: "{{ response.body.items }}"
+  get_booking:
+    title: Read a booking
+    url: "/bookings/{{ params.id }}"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  list_properties:
+    title: List the properties
+    returns: list
+    item_fields:
+      id: "the property's id"
+      name: "its name"
+      key: "its short key"
+      active: "true when it can be booked"
+    url: /properties
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /properties
+  headers: {User-Agent: "Soul (https://bytepenny.com)"}
+help:
+  - "In OwnerRez: Settings > Developer / API settings > Personal access token > create one."
+  - "username: the email you sign in to OwnerRez with. password: the token."
+help_url: https://www.ownerrez.com/support/articles/api-overview

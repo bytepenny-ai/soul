@@ -1,0 +1,35 @@
+# Provider: U.S. Commodity Futures Trading Commission, USA (Washington, D.C.). Checked 2026-12-03 against the restricted-country list.
+# The weekly Commitments of Traders reports are public data of the US government.
+connector: cftc
+version: 1
+title: CFTC Commitments of Traders
+description: How big traders are positioned in futures (oil, gold, currencies, stock indices), every week.
+base_url: https://publicreporting.cftc.gov/resource
+auth: {type: none}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  positions:
+    title: Weekly positions of a market
+    description: The newest weekly reports for markets whose name has the search text (futures only, legacy report).
+    returns: list
+    item_fields:
+      report_date_as_yyyy_mm_dd: "the report's date"
+      market_and_exchange_names: "the market and exchange"
+      open_interest_all: "open contracts"
+      noncomm_positions_long_all: "large speculators long"
+      noncomm_positions_short_all: "large speculators short"
+      comm_positions_long_all: "commercial traders long"
+      comm_positions_short_all: "commercial traders short"
+    url: "/6dca-aqww.json"
+    query: {"$q": "{{ params.search }}", "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": "{{ params.limit }}", "$select": "report_date_as_yyyy_mm_dd,market_and_exchange_names,open_interest_all,noncomm_positions_long_all,noncomm_positions_short_all,comm_positions_long_all,comm_positions_short_all"}
+    params:
+      search: {type: string, required: true, description: "Part of a market's name, like GOLD, CRUDE OIL, S&P 500 or EURO FX"}
+      limit: {type: integer, default: 12, description: "How many weekly reports"}
+    output: "{{ response.body }}"
+test:
+  title: Check the service
+  url: /6dca-aqww.json
+  query: {"$limit": "1"}
+  output: "reachable"
+help:
+  - "No account or key is needed. Reports come out every Friday for the Tuesday before."

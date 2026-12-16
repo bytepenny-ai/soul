@@ -1,0 +1,48 @@
+# Provider: Replicate, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: replicate
+version: 1
+title: Replicate
+description: Run AI models hosted on Replicate and read the results.
+base_url: https://api.replicate.com/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  run_model:
+    title: Start a model run
+    method: POST
+    url: /models/{{ params.owner }}/{{ params.name }}/predictions
+    body:
+      input: '{{ params.input }}'
+    params:
+      owner:
+        type: string
+        required: true
+        url_encode: true
+      name:
+        type: string
+        required: true
+        url_encode: true
+      input:
+        type: object
+        required: true
+        description: The model's inputs
+    output: '{{ response.body }}'
+  get_prediction:
+    title: Read a run
+    url: /predictions/{{ params.id }}
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /account
+  output: '{{ response.body.username }}'
+help:
+- 'At replicate.com/account/api-tokens: create a token.'
+help_url: https://replicate.com/docs/reference/http

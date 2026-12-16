@@ -1,0 +1,30 @@
+# Provider: Global Legal Entity Identifier Foundation (GLEIF), Switzerland (Basel). Checked 2026-12-01 against the restricted-country list.
+# GLEIF, the public register of Legal Entity Identifiers (LEI) of companies, banks and funds. No account or key.
+connector: gleif
+version: 1
+title: GLEIF (company LEI)
+description: "Look up a company in the global LEI register: its legal name, address and registration."
+base_url: https://api.gleif.org/api/v1
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search_by_name:
+    title: Search companies by legal name
+    returns: list
+    item_fields:
+      id: "the company's LEI"
+      attributes: "object: lei, entity (legalName, legalAddress, jurisdiction), registration (status)"
+    url: /lei-records
+    query: {"filter[entity.legalName]": "{{ params.name }}", "page[size]": "{{ params.limit }}"}
+    params:
+      name: {type: string, required: true, description: "The legal name, as exactly as you know it"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  get_lei:
+    title: Read a company by its LEI
+    url: "/lei-records/{{ params.lei }}"
+    params:
+      lei: {type: string, required: true, url_encode: true, description: "The 20-character LEI"}
+    output: "{{ response.body.data }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."

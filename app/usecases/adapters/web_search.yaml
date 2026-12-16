@@ -1,0 +1,24 @@
+# How the "web_search" slot's neutral step (web_search.search: query, limit) becomes each search service's own action.
+# A template's AI step may also list web_search.search as a tool: the model then sees that service's own action.
+slot: web_search
+operations:
+  search:
+    brave_search:
+      use: brave_search.web_search
+      with: {q: "((query))", limit: "((limit))"}
+    exa:
+      use: exa.search
+      with: {query: "((query))", limit: "((limit))"}
+    serpapi:
+      use: serpapi.google_search
+      with: {query: "((query))", limit: "((limit))"}
+  places:
+    brave_search:
+      use: brave_search.web_search
+      with: {q: "((query))", limit: "((limit))"}
+    exa:
+      use: exa.search
+      with: {query: "((query))", limit: "((limit))"}
+    serpapi:
+      use: serpapi.maps_search
+      with: {query: "((query))"}

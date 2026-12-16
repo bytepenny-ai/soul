@@ -1,0 +1,38 @@
+# Provider: Formstack, LLC, USA (Fishers, Indiana). Checked 2026-12-05 against the restricted-country list.
+# Formstack Forms API v2 with a personal access token (an OAuth application's access token).
+connector: formstack
+version: 1
+title: Formstack Forms
+description: "Forms and their submissions in Formstack."
+base_url: https://www.formstack.com/api/v2
+auth: {type: bearer, labels: {token: Access token}}
+rate_limit: {requests: 14000, per_seconds: 86400}
+actions:
+  list_forms:
+    title: List the forms
+    returns: list
+    item_fields: {id: "the form's id", name: "its name", submissions: "how many", url: "its address"}
+    url: /form.json
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.forms }}"
+  list_submissions:
+    title: List a form's submissions
+    returns: list
+    item_fields: {id: "the submission's id", timestamp: "when", data: "the answers, by field id"}
+    url: "/form/{{ params.form_id }}/submission.json"
+    query: {data: "true", expand_data: "true", per_page: "{{ params.limit }}", sort: DESC, min_time: "{{ params.since }}"}
+    params:
+      form_id: {type: integer, required: true}
+      limit: {type: integer, default: 25}
+      since: {type: string, description: "Only after this time, like 2026-12-01 00:00:00 (Eastern time)"}
+    output: "{{ response.body.submissions }}"
+test:
+  title: Check the connection
+  url: /form.json
+  query: {per_page: 1}
+  output: "Formstack answered"
+help:
+  - "In Formstack: your name > API > New Application (any redirect address). Open it and copy the Access Token."
+help_url: https://www.formstack.com/admin/apiKey/main

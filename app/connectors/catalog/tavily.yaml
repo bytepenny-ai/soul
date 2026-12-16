@@ -1,0 +1,38 @@
+# Provider: Tavily, Inc., USA (New York); research team in Israel (Tel Aviv). Checked 2026-12-05 against the restricted-country list.
+# Tavily's search API for AI agents, with an API key.
+connector: tavily
+version: 1
+title: Tavily
+description: "Web search made for AI: answers with sources, and the text of pages."
+base_url: https://api.tavily.com
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Search the web
+    method: POST
+    url: /search
+    body: {query: "{{ params.query }}", max_results: "{{ params.limit }}", search_depth: "{{ params.depth }}", topic: "{{ params.topic }}", include_answer: "{{ params.answer }}", time_range: "{{ params.time_range }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 5}
+      depth: {type: string, default: basic, description: "basic or advanced (2 credits)"}
+      topic: {type: string, default: general, description: "general, news or finance"}
+      answer: {type: boolean, default: false, description: "true: also a short answer"}
+      time_range: {type: string, description: "day, week, month or year"}
+    output: {answer: "{{ response.body.answer }}", results: "{{ response.body.results }}"}
+  extract:
+    title: Read pages' text
+    method: POST
+    url: /extract
+    body: {urls: "{{ params.urls }}"}
+    params:
+      urls: {type: array, required: true, description: "Like [\"https://acme.com/about\"]"}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /usage
+  output: "Tavily answered"
+help:
+  - "At app.tavily.com: API Keys. Copy a key (tvly-...)."
+help_url: https://app.tavily.com/home

@@ -1,0 +1,65 @@
+# Provider: Elasticemail Inc. (Elastic Email), USA (Delaware; offices in Europe). Checked 2026-12-01 against the restricted-country list.
+connector: elasticemail
+version: 1
+title: Elastic Email
+description: Send email and manage contacts with Elastic Email.
+base_url: https://api.elasticemail.com/v4
+auth:
+  type: api_key
+  header: X-ElasticEmail-ApiKey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /emails/transactional
+    body:
+      Recipients:
+        To:
+        - '{{ params.to }}'
+      Content:
+        From: '{{ params.from }}'
+        Subject: '{{ params.subject }}'
+        Body:
+        - ContentType: PlainText
+          Content: '{{ params.text }}'
+    params:
+      to:
+        type: string
+        required: true
+      from:
+        type: string
+        required: true
+      subject:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+    output: '{{ response.body }}'
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      Email: address
+      FirstName: first name
+      LastName: last name
+      Status: its status
+    url: /contacts
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /contacts
+  query:
+    limit: 1
+help:
+- 'At elasticemail.com: Settings > Manage API Keys > create a key.'
+help_url: https://elasticemail.com/developers/api-documentation/rest-api

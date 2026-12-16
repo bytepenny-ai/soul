@@ -1,0 +1,43 @@
+# Provider: HashiCorp, Inc. (an IBM company), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# HashiCorp Vault HTTP API on your own Vault (or HCP Vault) with a token. Reads KV version 2 secrets.
+connector: hashicorp_vault
+version: 1
+title: HashiCorp Vault
+description: "Read and write secrets in HashiCorp Vault's key-value store."
+base_url: "https://{{ secret.host }}/v1"
+auth: {type: api_key, header: X-Vault-Token, extra_fields: [host], labels: {token: Vault token, host: "Vault address with port (like vault.acme.com:8200)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  read_secret:
+    title: Read a secret (KV v2)
+    url: "/{{ params.mount }}/data/{{ params.path }}"
+    params:
+      mount: {type: string, default: secret, pattern: "^[A-Za-z0-9_-]+$"}
+      path: {type: string, required: true, pattern: "^[A-Za-z0-9_./-]+$", description: "Like apps/billing"}
+    output: "{{ response.body.data.data }}"
+  write_secret:
+    title: Write a secret (KV v2)
+    method: POST
+    url: "/{{ params.mount }}/data/{{ params.path }}"
+    body: {data: "{{ params.values }}"}
+    params:
+      mount: {type: string, default: secret, pattern: "^[A-Za-z0-9_-]+$"}
+      path: {type: string, required: true, pattern: "^[A-Za-z0-9_./-]+$"}
+      values: {type: object, required: true, description: 'Like {"api_key": "..."}'}
+    output: "{{ response.body.data }}"
+  list_secrets:
+    title: List secrets under a path (KV v2)
+    method: LIST
+    url: "/{{ params.mount }}/metadata/{{ params.path }}"
+    params:
+      mount: {type: string, default: secret, pattern: "^[A-Za-z0-9_-]+$"}
+      path: {type: string, default: "", pattern: "^[A-Za-z0-9_./-]*$"}
+    output: "{{ response.body.data.keys }}"
+test:
+  title: Check the connection
+  url: /auth/token/lookup-self
+  output: "Vault answered"
+help:
+  - "Create a token with a policy that allows the paths Soul needs (like vault token create -policy=soul). Copy it."
+  - "Vault address: without https://, with the port if it isn't 443."
+help_url: https://developer.hashicorp.com/vault/api-docs

@@ -1,0 +1,50 @@
+# Provider: Greenhouse Software, Inc., USA (New York). Checked 2026-12-05 against the restricted-country list.
+# Greenhouse Harvest API with a Harvest API key as username and an empty password. Reads only.
+connector: greenhouse
+version: 1
+title: Greenhouse
+description: "Jobs, candidates and applications in Greenhouse Recruiting."
+base_url: https://harvest.greenhouse.io/v1
+auth: {type: basic, labels: {username: Harvest API key, password: "Leave empty"}}
+rate_limit: {requests: 50, per_seconds: 10}
+actions:
+  list_jobs:
+    title: List the jobs
+    returns: list
+    item_fields: {id: "the job's id", name: "its title", status: "open, closed, draft", departments: "list: name", offices: "list: name"}
+    url: /jobs
+    query: {status: "{{ params.status }}", per_page: "{{ params.limit }}"}
+    params:
+      status: {type: string, default: open}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  list_candidates:
+    title: List candidates
+    returns: list
+    item_fields: {id: "the candidate's id", first_name: "first name", last_name: "last name", email_addresses: "list: value", applications: "list: jobs, status, current_stage", created_at: "when"}
+    url: /candidates
+    query: {per_page: "{{ params.limit }}", created_after: "{{ params.since }}", job_id: "{{ params.job_id }}"}
+    params:
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+      job_id: {type: integer}
+    output: "{{ response.body }}"
+  list_applications:
+    title: List applications
+    returns: list
+    item_fields: {id: "the application's id", candidate_id: "who", status: "active, rejected, hired", current_stage: "object: name", jobs: "list: name", applied_at: "when"}
+    url: /applications
+    query: {per_page: "{{ params.limit }}", job_id: "{{ params.job_id }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 50}
+      job_id: {type: integer}
+      status: {type: string, description: "active, rejected or hired"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {per_page: 1}
+  output: "Greenhouse answered"
+help:
+  - "In Greenhouse: Configure > Dev Center > API Credential Management > Create new API key, type Harvest, with the jobs, candidates, applications and users reads. Copy it into username; leave the password empty."
+help_url: https://developers.greenhouse.io/harvest.html

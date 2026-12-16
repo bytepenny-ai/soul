@@ -1,0 +1,84 @@
+# Provider: Coda Project Inc., USA (part of Grammarly/Superhuman). Checked 2026-11-29 against the restricted-country list.
+# Coda with an API token (Account settings > API settings > Generate API token).
+connector: coda
+version: 1
+title: Coda
+description: "Docs, tables and rows in Coda: find, add, change, delete rows."
+base_url: https://coda.io/apis/v1
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 6}
+actions:
+  list_docs:
+    title: Find docs
+    returns: list
+    item_fields:
+      id: "the doc's id"
+      name: "its name"
+      browserLink: "its page"
+    url: /docs
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, description: "Words in the doc's name"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.items }}"
+  list_tables:
+    title: List a doc's tables
+    returns: list
+    item_fields:
+      id: "the table's id"
+      name: "its name"
+    url: "/docs/{{ params.doc }}/tables"
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: "{{ response.body.items }}"
+  list_rows:
+    title: Find rows in a table
+    returns: list
+    item_fields:
+      id: "the row's id"
+      name: "its display value"
+      values: "object: the columns and their values"
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/rows"
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", useColumnNames: true, valueFormat: simple}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The table's id or name"}
+      query: {type: string, description: "One column and a value, like Status:\"open\""}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.items }}"
+  add_row:
+    title: Add a row
+    method: POST
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/rows"
+    body: {rows: [{cells: "{{ params.cells }}"}]}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      cells: {type: array, required: true, description: "Like [{column: Title, value: Hello}, {column: Status, value: open}]"}
+  update_row:
+    title: Change a row
+    method: PUT
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/rows/{{ params.row }}"
+    body: {row: {cells: "{{ params.cells }}"}}
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      row: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The row's id"}
+      cells: {type: array, required: true, description: "Like [{column: Status, value: done}]"}
+  delete_row:
+    title: Delete a row
+    method: DELETE
+    url: "/docs/{{ params.doc }}/tables/{{ params.table }}/rows/{{ params.row }}"
+    params:
+      doc: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      row: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+test:
+  title: Check the connection
+  url: /whoami
+  output: "{{ response.body.name }}"
+help:
+  - "In Coda: your picture > Account settings > API settings > Generate API token."
+  - "Copy the token into token. It acts as you, in every doc you can open."
+  - "A doc's id is in its address after _d, like https://coda.io/d/Name_dAbCdEf: the id is AbCdEf."
+help_url: https://coda.io/developers/apis/v1

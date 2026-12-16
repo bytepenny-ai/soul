@@ -1,0 +1,65 @@
+# Provider: Exa Labs, Inc., USA. Checked 2026-12-01 against the restricted-country list.
+connector: exa
+version: 1
+title: Exa
+description: Search the web by meaning and read pages with Exa.
+base_url: https://api.exa.ai
+auth:
+  type: api_key
+  header: x-api-key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search the web
+    returns: list
+    item_fields:
+      title: the page's title
+      url: its address
+      publishedDate: date
+      text: its text
+    method: POST
+    url: /search
+    body:
+      query: '{{ params.query }}'
+      numResults: '{{ params.limit }}'
+      contents:
+        text: true
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.results }}'
+  find_similar:
+    title: Find pages like one
+    returns: list
+    item_fields:
+      title: the page's title
+      url: its address
+    method: POST
+    url: /findSimilar
+    body:
+      url: '{{ params.url }}'
+      numResults: '{{ params.limit }}'
+    params:
+      url:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.results }}'
+help:
+- 'At dashboard.exa.ai: API keys > create a key.'
+help_url: https://docs.exa.ai/reference/getting-started
+test:
+  title: Check the connection
+  method: POST
+  url: /search
+  body:
+    query: test
+    numResults: 1

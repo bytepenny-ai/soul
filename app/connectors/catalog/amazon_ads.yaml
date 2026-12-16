@@ -1,0 +1,68 @@
+# Provider: Amazon.com, Inc. (Amazon Ads), USA (Seattle, Washington). Checked 2026-12-01 against the restricted-country list.
+connector: amazon_ads
+version: 1
+title: Amazon Ads
+description: 'Amazon Ads (North America): profiles and Sponsored Products campaigns.'
+base_url: https://advertising-api.amazon.com
+auth:
+  type: oauth2
+  authorize_url: https://www.amazon.com/ap/oa
+  token_url: https://api.amazon.com/auth/o2/token
+  scopes:
+  - advertising::campaign_management
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_profiles:
+    title: List my advertising profiles
+    returns: list
+    item_fields:
+      profileId: the id to use below
+      countryCode: its country
+      currencyCode: currency
+      accountInfo: 'object: name, type'
+    url: /v2/profiles
+    headers:
+      Amazon-Advertising-API-ClientId: '{{ secret.client_id }}'
+    output: '{{ response.body }}'
+  list_sp_campaigns:
+    title: List Sponsored Products campaigns
+    returns: list
+    item_fields:
+      campaignId: the id
+      name: its name
+      state: ENABLED, PAUSED, ARCHIVED
+      budget: 'object: budget'
+    method: POST
+    url: /sp/campaigns/list
+    headers:
+      Amazon-Advertising-API-ClientId: '{{ secret.client_id }}'
+      Amazon-Advertising-API-Scope: '{{ params.profile_id }}'
+      Content-Type: application/vnd.spCampaign.v3+json
+      Accept: application/vnd.spCampaign.v3+json
+    body:
+      maxResults: '{{ params.limit }}'
+    params:
+      profile_id:
+        pick: profiles
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      limit:
+        type: integer
+        default: 100
+    output: '{{ response.body.campaigns }}'
+help:
+- 'At advertising.amazon.com/API: register as an Amazon Ads API developer, create a Login with Amazon security profile and add Soul''s redirect
+  address. Give its Client ID and Secret here.'
+- This connector uses the North America address (advertising-api.amazon.com); Europe and Far East accounts need their own addresses and are not
+  covered.
+help_url: https://advertising.amazon.com/API/docs/en-us/
+picks:
+  profiles: {action: list_profiles, value: profileId, label: accountInfo.name}
+test:
+  title: Check the connection
+  url: /v2/profiles
+  headers:
+    Amazon-Advertising-API-ClientId: '{{ secret.client_id }}'

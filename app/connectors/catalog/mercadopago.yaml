@@ -1,0 +1,55 @@
+# Provider: MercadoLibre, Inc. (Mercado Pago), Argentina (Buenos Aires) and Uruguay. Checked 2026-12-01 against the restricted-country list.
+connector: mercadopago
+version: 1
+title: Mercado Pago
+description: 'Payments in Mercado Pago: search and read.'
+base_url: https://api.mercadopago.com
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_payments:
+    title: Search the payments
+    returns: list
+    item_fields:
+      id: the id
+      status: state
+      transaction_amount: amount
+      currency_id: currency
+      date_created: when
+    url: /v1/payments/search
+    query:
+      status: '{{ params.status }}'
+      limit: '{{ params.limit }}'
+      begin_date: '{{ params.begin_date }}'
+      end_date: '{{ params.end_date }}'
+    params:
+      status:
+        type: string
+        description: approved, pending, rejected...
+      limit:
+        type: integer
+        default: 20
+      begin_date:
+        type: string
+        description: ISO time
+      end_date:
+        type: string
+    output: '{{ response.body.results }}'
+  get_payment:
+    title: Read a payment
+    url: /v1/payments/{{ params.id }}
+    params:
+      id:
+        type: integer
+        required: true
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.email }}'
+help:
+- 'At mercadopago.com: Your integrations > create an application > Production credentials > copy the Access Token.'
+help_url: https://www.mercadopago.com/developers/en/reference

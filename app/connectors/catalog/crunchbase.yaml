@@ -1,0 +1,38 @@
+# Provider: Crunchbase, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Crunchbase with an API key (Crunchbase Pro or the Enterprise API; your account page > Integrations). Its data has
+# usage terms: read them before showing it elsewhere.
+connector: crunchbase
+version: 1
+title: Crunchbase
+description: "Read a company's profile, funding and size from Crunchbase, and find companies by name."
+base_url: https://api.crunchbase.com/api/v4
+auth: {type: api_key, query_param: user_key}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  find_organizations:
+    title: Find companies by name
+    returns: list
+    item_fields:
+      identifier: "object: permalink (to use in Read a company), value (the name)"
+      short_description: "a line about it"
+    url: /autocompletes
+    query: {query: "{{ params.name }}", collection_ids: organizations, limit: "{{ params.limit }}"}
+    params:
+      name: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.entities }}"
+  get_organization:
+    title: Read a company
+    url: "/entities/organizations/{{ params.permalink }}"
+    query: {field_ids: "{{ params.fields }}"}
+    params:
+      permalink: {type: string, required: true, url_encode: true, description: "From Find companies, like acme-inc"}
+      fields: {type: string, default: "name,short_description,website_url,founded_on,num_employees_enum,funding_total,last_funding_type,location_identifiers", description: "Which fields to read, comma-separated"}
+    output: "{{ response.body.properties }}"
+test:
+  title: Check the connection
+  url: /autocompletes
+  query: {query: crunchbase, collection_ids: organizations, limit: 1}
+help:
+  - "In Crunchbase: your account > Integrations / API > copy your API key into token."
+help_url: https://data.crunchbase.com/docs/using-the-api

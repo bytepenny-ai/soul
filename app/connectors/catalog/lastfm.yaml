@@ -1,0 +1,44 @@
+# Provider: Last.fm Ltd (a Paramount company), UK (London). Checked 2026-12-05 against the restricted-country list.
+# Last.fm API with an API key (last.fm/api/account/create). Public music data.
+connector: lastfm
+version: 1
+title: Last.fm
+description: "Music charts, artist info and what a person listens to, from Last.fm."
+base_url: https://ws.audioscrobbler.com/2.0/
+auth: {type: api_key, query_param: api_key, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  artist_info:
+    title: Read an artist's info
+    url: ""
+    query: {method: artist.getinfo, artist: "{{ params.artist }}", format: json}
+    params:
+      artist: {type: string, required: true}
+    output: "{{ response.body.artist }}"
+  top_artists:
+    title: Read the top artists chart
+    returns: list
+    item_fields: {name: "the artist", playcount: "plays", listeners: "listeners", url: "their page"}
+    url: ""
+    query: {method: chart.gettopartists, limit: "{{ params.limit }}", format: json}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.artists.artist }}"
+  recent_tracks:
+    title: Read what a person listened to recently
+    returns: list
+    item_fields: {name: "the track", artist: "by", album: "album", date: "when"}
+    url: ""
+    query: {method: user.getrecenttracks, user: "{{ params.user }}", limit: "{{ params.limit }}", format: json}
+    params:
+      user: {type: string, required: true, description: "Their Last.fm user name"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.recenttracks.track }}"
+test:
+  title: Check the connection
+  url: ""
+  query: {method: chart.gettopartists, limit: 1, format: json}
+  output: "Last.fm answered"
+help:
+  - "At last.fm/api/account/create: create an API account. Copy the API key."
+help_url: https://www.last.fm/api/account/create

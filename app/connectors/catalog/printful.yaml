@@ -1,0 +1,51 @@
+# Provider: Printful, Inc., USA (Charlotte, North Carolina) with a team in Latvia. Checked 2026-12-01 against the restricted-country list.
+connector: printful
+version: 1
+title: Printful
+description: Print-on-demand products and orders in Printful.
+base_url: https://api.printful.com
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_products:
+    title: List my store's products
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      variants: how many variants
+    url: /store/products
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.result }}'
+  list_orders:
+    title: List the orders
+    returns: list
+    item_fields:
+      id: the id
+      status: state
+      created: a Unix time
+      recipient: 'object: name and address'
+    url: /orders
+    query:
+      limit: '{{ params.limit }}'
+      status: '{{ params.status }}'
+    params:
+      limit: *id001
+      status:
+        type: string
+        description: draft, pending, fulfilled...
+    output: '{{ response.body.result }}'
+test:
+  title: Check the connection
+  url: /store
+help:
+- 'At developers.printful.com: create a token for your store.'
+help_url: https://developers.printful.com/docs/

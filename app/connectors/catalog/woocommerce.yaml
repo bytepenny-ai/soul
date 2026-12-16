@@ -1,0 +1,73 @@
+# WooCommerce REST API v3 with a REST API key (WooCommerce > Settings > Advanced > REST API): Basic auth over
+# https, consumer key as the username and consumer secret as the password. site: the shop's host name.
+connector: woocommerce
+version: 1
+title: WooCommerce
+description: Orders (read, update status), products and customers of a WordPress shop.
+base_url: "https://{{ secret.site }}/wp-json/wc/v3"
+auth: {type: basic, extra_fields: [site]}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields: {id: "the order's id", number: "its number", status: "pending, processing, completed...", total: "the total", billing: "object: first_name, last_name, email, phone", line_items: "list: name, quantity, total", date_created: "when"}
+    url: /orders
+    query: {status: "{{ params.status }}", per_page: "{{ params.limit }}", after: "{{ params.after }}"}
+    params:
+      status: {type: string, description: "Only this status, like processing"}
+      limit: {type: integer, default: 20, description: "At most 100"}
+      after: {type: string, description: "Only orders after this time, like 2026-11-01T00:00:00"}
+    output: "{{ response.body }}"
+  get_order:
+    title: Read an order
+    url: "/orders/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+  update_order_status:
+    title: Change an order's status
+    method: PUT
+    url: "/orders/{{ params.id }}"
+    body: {status: "{{ params.status }}"}
+    params:
+      id: {type: integer, required: true}
+      status: {type: string, required: true, pattern: "pending|processing|on-hold|completed|cancelled|refunded|failed", description: "processing, completed, on-hold, cancelled..."}
+    output: {id: "{{ response.body.id }}", status: "{{ response.body.status }}"}
+  list_products:
+    title: List products
+    returns: list
+    item_fields: {id: "the product's id", name: "its name", sku: "its SKU", price: "the price", stock_quantity: "in stock", status: "publish, draft..."}
+    url: /products
+    query: {search: "{{ params.search }}", per_page: "{{ params.limit }}"}
+    params:
+      search: {type: string}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  list_customers:
+    title: List customers
+    returns: list
+    item_fields: {id: "the customer's id", email: "their email", first_name: "", last_name: "", orders_count: "how many orders"}
+    url: /customers
+    query: {search: "{{ params.search }}", per_page: "{{ params.limit }}"}
+    params:
+      search: {type: string, description: "A name or email"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /orders
+  query: {per_page: 1}
+  output: "Connected to the shop (HTTP {{ response.status }})"
+access:
+  - name: orders
+    title: Orders
+    actions: [list_orders, get_order]
+    call: {title: Orders, url: /orders, query: {per_page: 1}}
+  - name: products
+    title: Products
+    actions: [list_products]
+    call: {title: Products, url: /products, query: {per_page: 1}}
+help:
+  - "WordPress admin > WooCommerce > Settings > Advanced > REST API > Add key. Permissions: Read (Read/Write to change orders). Copy the Consumer key into username and the Consumer secret into password."
+  - "site: the shop's host name only, like shop.example.com (it must use https)."
+help_url: https://woocommerce.com/document/woocommerce-rest-api/

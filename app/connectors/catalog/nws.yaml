@@ -1,0 +1,47 @@
+# Provider: National Weather Service (NOAA), USA (Silver Spring, Maryland). Checked 2026-12-01 against the restricted-country list.
+connector: nws
+version: 1
+title: US National Weather Service
+description: US weather alerts and forecasts from the National Weather Service.
+base_url: https://api.weather.gov
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  alerts:
+    title: Active alerts
+    returns: list
+    item_fields:
+      properties: 'object: event, headline, severity, areaDesc'
+    url: /alerts/active
+    headers: &id001
+      User-Agent: Soul (https://bytepenny.com)
+    query:
+      area: '{{ params.area }}'
+      severity: '{{ params.severity }}'
+    params:
+      area:
+        type: string
+        required: true
+        description: A state code, like NY
+      severity:
+        type: string
+        description: Extreme, Severe, Moderate or Minor
+    output: '{{ response.body.features }}'
+  point:
+    title: Forecast addresses for a place
+    url: /points/{{ params.lat }},{{ params.lon }}
+    headers: *id001
+    params:
+      lat:
+        type: number
+        required: true
+      lon:
+        type: number
+        required: true
+    output: '{{ response.body.properties }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://www.weather.gov/documentation/services-web-api

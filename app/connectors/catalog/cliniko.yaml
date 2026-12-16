@@ -1,0 +1,64 @@
+# Provider: Red Guava Pty Ltd (Cliniko), Australia (Melbourne area; the address is from third-party listings). Checked 2026-12-01 against the restricted-country list.
+# Cliniko (practice management for clinics) with an API key (My Info > Manage API keys). The key ends with a dash and the
+# shard, like -au1. username: the API key; password: any word (Cliniko ignores it); shard: like au1 or uk1.
+connector: cliniko
+version: 1
+title: Cliniko
+description: "Patients, appointments and practitioners of a clinic in Cliniko."
+base_url: "https://api.{{ secret.shard }}.cliniko.com/v1"
+auth: {type: basic, extra_fields: [shard]}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  list_patients:
+    title: Find patients
+    returns: list
+    item_fields:
+      id: "the patient's id"
+      first_name: "first name"
+      last_name: "last name"
+      email: "their email"
+      date_of_birth: "date"
+    url: /patients
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {q: "{{ params.filter }}", per_page: "{{ params.limit }}"}
+    params:
+      filter: {type: string, description: "Like last_name:=Cohen"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.patients }}"
+  list_appointments:
+    title: List the appointments
+    returns: list
+    item_fields:
+      id: "the appointment's id"
+      starts_at: "ISO time"
+      ends_at: "ISO time"
+      patient_name: "the patient"
+      appointment_type: "object: what it is"
+      practitioner: "object: who sees them"
+      cancelled_at: "when it was cancelled, if so"
+    url: /individual_appointments
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {q: "{{ params.filter }}", per_page: "{{ params.limit }}"}
+    params:
+      filter: {type: string, description: "Like starts_at:>=2026-12-01T00:00:00Z"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.individual_appointments }}"
+  list_practitioners:
+    title: List the practitioners
+    returns: list
+    item_fields:
+      id: "the practitioner's id"
+      first_name: "first name"
+      last_name: "last name"
+    url: /practitioners
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    output: "{{ response.body.practitioners }}"
+test:
+  title: Check the connection
+  url: /practitioners
+  headers: {User-Agent: "Soul (https://bytepenny.com)"}
+  query: {per_page: 1}
+help:
+  - "In Cliniko: My Info > Manage API keys > Add API key. Copy it into username, type any word in password."
+  - "shard: the end of the key after the dash (au1, uk1, ca1...)."
+help_url: https://docs.api.cliniko.com/

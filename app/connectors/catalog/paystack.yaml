@@ -1,0 +1,62 @@
+# Provider: Paystack Payments Limited (a Stripe company), Nigeria (Lagos). Checked 2026-12-01 against the restricted-country list.
+connector: paystack
+version: 1
+title: Paystack
+description: 'Payments and customers in Paystack: list and check.'
+base_url: https://api.paystack.co
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_transactions:
+    title: List the transactions
+    returns: list
+    item_fields:
+      id: the id
+      reference: its reference
+      amount: in the smallest unit
+      currency: currency
+      status: state
+      paid_at: when
+    url: /transaction
+    query:
+      perPage: '{{ params.limit }}'
+      status: '{{ params.status }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+      status:
+        type: string
+        description: success, failed or abandoned
+    output: '{{ response.body.data }}'
+  verify:
+    title: Check a payment by its reference
+    url: /transaction/verify/{{ params.reference }}
+    params:
+      reference:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.data }}'
+  list_customers:
+    title: List the customers
+    returns: list
+    item_fields:
+      id: the id
+      email: address
+      first_name: name
+    url: /customer
+    query:
+      perPage: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /balance
+help:
+- 'At dashboard.paystack.com: Settings > API Keys & Webhooks > copy the secret key.'
+help_url: https://paystack.com/docs/api/

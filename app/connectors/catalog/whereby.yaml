@@ -1,0 +1,43 @@
+# Provider: Whereby AS, Norway (Maloy; the terms give Gate 1 no. 107, 6700 Maloy). Checked 2026-12-01 against the restricted-country list.
+# Whereby Embedded video rooms with an API key (whereby.com > Embedded > Configure).
+connector: whereby
+version: 1
+title: Whereby
+description: "Create video meeting rooms for appointments and calls, and list or close them."
+base_url: https://api.whereby.dev/v1
+auth: {type: bearer}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  create_meeting:
+    title: Create a meeting room
+    method: POST
+    url: /meetings
+    body: {endDate: "{{ params.ends_at }}", roomNamePrefix: "{{ params.prefix }}", roomMode: "{{ params.mode }}", fields: [hostRoomUrl]}
+    params:
+      ends_at: {type: string, required: true, description: "When the room closes, ISO time like 2026-12-02T10:00:00Z"}
+      prefix: {type: string, description: "Letters to start the room's name with"}
+      mode: {type: string, default: normal, description: "normal (up to 4) or group (up to 200)"}
+    output: {id: "{{ response.body.meetingId }}", room_url: "{{ response.body.roomUrl }}", host_url: "{{ response.body.hostRoomUrl }}"}
+  list_meetings:
+    title: List the meeting rooms
+    returns: list
+    item_fields:
+      meetingId: "the meeting's id"
+      roomUrl: "the link to join"
+      startDate: "ISO time"
+      endDate: "ISO time"
+    url: /meetings
+    output: "{{ response.body.results }}"
+  end_meeting:
+    title: Delete a meeting room
+    method: DELETE
+    url: "/meetings/{{ params.id }}"
+    params:
+      id: {type: string, required: true, url_encode: true}
+    accept_status: [204]
+test:
+  title: Check the connection
+  url: /meetings
+help:
+  - "At whereby.com: Embedded > Configure > create an API key and copy it into token."
+help_url: https://docs.whereby.com/reference/whereby-rest-api-reference

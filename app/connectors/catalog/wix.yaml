@@ -1,0 +1,65 @@
+# Provider: Wix.com Ltd, Israel (Tel Aviv). Checked 2026-11-29 against the restricted-country list.
+# Wix (websites and online shops) with an API key (Account settings > API keys, with the permissions needed). site_id: the
+# site's id (the long id in its dashboard address).
+connector: wix
+version: 1
+title: Wix
+description: "Contacts, products and orders of a Wix site."
+base_url: https://www.wixapis.com
+auth: {type: api_key, header: Authorization, extra_fields: [site_id]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_contacts:
+    title: List contacts
+    returns: list
+    item_fields:
+      id: "the contact's id"
+      info: "object: name, emails, phones"
+      createdDate: "ISO time"
+    url: /contacts/v4/contacts
+    headers: {wix-site-id: "{{ secret.site_id }}"}
+    query: {"paging.limit": "{{ params.limit }}", "paging.offset": "{{ params.offset }}"}
+    params:
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body.contacts }}"
+  query_products:
+    title: List shop products
+    returns: list
+    item_fields:
+      id: "the product's id"
+      name: "its name"
+      price: "object: price and currency"
+      stock: "object: inventory"
+    method: POST
+    url: /stores/v1/products/query
+    headers: {wix-site-id: "{{ secret.site_id }}"}
+    body: {query: {paging: {limit: "{{ params.limit }}"}}}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.products }}"
+  search_orders:
+    title: Find shop orders
+    returns: list
+    item_fields:
+      id: "the order's id"
+      number: "its number"
+      status: "its status"
+      priceSummary: "object: totals"
+      createdDate: "ISO time"
+    method: POST
+    url: /ecom/v1/orders/search
+    headers: {wix-site-id: "{{ secret.site_id }}"}
+    body: {search: {cursorPaging: {limit: "{{ params.limit }}"}}}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.orders }}"
+test:
+  title: Check the connection
+  url: /contacts/v4/contacts
+  headers: {wix-site-id: "{{ secret.site_id }}"}
+  query: {"paging.limit": 1}
+help:
+  - "In Wix: Account settings > API keys > Generate API key. Give it permissions for Contacts, Stores and eCommerce."
+  - "Copy the key into token. site_id is the site's id from its dashboard address."
+help_url: https://dev.wix.com/docs/api-reference/articles/authentication/api-keys/make-api-calls-with-an-api-key

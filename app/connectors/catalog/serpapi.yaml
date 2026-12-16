@@ -1,0 +1,51 @@
+# Provider: SerpApi LLC, USA (Austin, Texas). Checked 2026-12-01 against the restricted-country list.
+# SerpApi (search engine results as data) with an API key (serpapi.com > Manage API key). Each search uses a credit.
+connector: serpapi
+version: 1
+title: SerpApi
+description: "Google search and Google Maps results as data: who ranks for a word, and the businesses in a place."
+base_url: https://serpapi.com
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  google_search:
+    title: Search Google
+    returns: list
+    item_fields:
+      position: "its place in the results"
+      title: "the page's title"
+      link: "its address"
+      snippet: "the text under it"
+    url: /search.json
+    query: {engine: google, q: "{{ params.query }}", location: "{{ params.location }}", hl: "{{ params.language }}", gl: "{{ params.country }}", num: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      location: {type: string, description: "A place to search from, like Tel Aviv, Israel"}
+      language: {type: string, default: en}
+      country: {type: string, description: "A country code, like il or us"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.organic_results }}"
+  maps_search:
+    title: Search Google Maps for businesses
+    returns: list
+    item_fields:
+      title: "the business's name"
+      address: "its address"
+      rating: "stars"
+      reviews: "how many reviews"
+      phone: "its phone number"
+      website: "its website"
+    url: /search.json
+    query: {engine: google_maps, type: search, q: "{{ params.query }}", ll: "{{ params.ll }}", hl: "{{ params.language }}"}
+    params:
+      query: {type: string, required: true, description: "Like boutique hotel Jaffa"}
+      ll: {type: string, description: "Where to look: @latitude,longitude,zoom, like @32.05,34.75,14z"}
+      language: {type: string, default: en}
+    output: "{{ response.body.local_results }}"
+test:
+  title: Check the connection
+  url: /account.json
+  output: "{{ response.body.plan_name }}"
+help:
+  - "At serpapi.com: Manage API key > copy the key into token."
+help_url: https://serpapi.com/search-api

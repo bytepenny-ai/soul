@@ -1,0 +1,83 @@
+# Provider: Instructure, Inc. (Canvas LMS), USA (Salt Lake City, Utah). Checked 2026-12-01 against the restricted-country list.
+connector: canvas
+version: 1
+title: Canvas LMS
+description: Courses, assignments and students in Canvas.
+base_url: https://{{ secret.host }}/api/v1
+auth:
+  type: bearer
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_courses:
+    title: List my courses
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      course_code: its code
+    url: /courses
+    query:
+      per_page: '{{ params.per_page }}'
+      enrollment_state: '{{ params.enrollment_state }}'
+    params:
+      per_page: &id001
+        type: integer
+        default: 20
+      enrollment_state:
+        type: string
+        default: active
+    output: '{{ response.body }}'
+  list_assignments:
+    title: List a course's assignments
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      due_at: when due
+      points_possible: points
+    url: /courses/{{ params.course_id }}/assignments
+    query:
+      per_page: '{{ params.per_page }}'
+    params:
+      course_id:
+        pick: courses
+        type: string
+        required: true
+        url_encode: true
+      per_page: *id001
+    output: '{{ response.body }}'
+  list_students:
+    title: List a course's students
+    returns: list
+    item_fields:
+      id: the id
+      name: their name
+      email: address
+    url: /courses/{{ params.course_id }}/users
+    query:
+      per_page: '{{ params.per_page }}'
+      enrollment_type[]: '{{ params.enrollment_type }}'
+    params:
+      course_id:
+        pick: courses
+        type: string
+        required: true
+        url_encode: true
+      per_page: *id001
+      enrollment_type:
+        type: string
+        default: student
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/self
+  output: '{{ response.body.name }}'
+help:
+- 'In Canvas: Account > Settings > Approved Integrations > New Access Token. host: your Canvas address without https:// (acme.instructure.com).'
+help_url: https://canvas.instructure.com/doc/api/
+picks:
+  courses: {action: list_courses, value: id, label: name}

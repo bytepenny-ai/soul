@@ -1,0 +1,64 @@
+# Provider: Brave Software, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: brave_search
+version: 1
+title: Brave Search
+description: Search the web or news with the Brave Search API.
+base_url: https://api.search.brave.com/res/v1
+auth:
+  type: api_key
+  header: X-Subscription-Token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  web_search:
+    title: Search the web
+    returns: list
+    item_fields:
+      title: the page's title
+      url: its address
+      description: the text under it
+    url: /web/search
+    query:
+      q: '{{ params.q }}'
+      count: '{{ params.limit }}'
+      country: '{{ params.country }}'
+    params:
+      q:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+      country:
+        type: string
+        description: A country code, like us
+    output: '{{ response.body.web.results }}'
+  news_search:
+    title: Search the news
+    returns: list
+    item_fields:
+      title: the headline
+      url: its address
+      age: how old
+    url: /news/search
+    query:
+      q: '{{ params.q }}'
+      count: '{{ params.limit }}'
+    params:
+      q:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.results }}'
+help:
+- 'At api.search.brave.com: Subscriptions > create a key.'
+help_url: https://api-dashboard.search.brave.com/app/documentation
+test:
+  title: Check the connection
+  url: /web/search
+  query:
+    q: test
+    count: 1

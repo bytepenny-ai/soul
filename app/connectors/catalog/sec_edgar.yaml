@@ -1,0 +1,37 @@
+# Provider: U.S. Securities and Exchange Commission (EDGAR), USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+connector: sec_edgar
+version: 1
+title: SEC EDGAR
+description: Filings and facts of US public companies from SEC EDGAR.
+base_url: https://data.sec.gov
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  submissions:
+    title: A company's filings
+    url: /submissions/CIK{{ params.cik }}.json
+    headers: &id001
+      User-Agent: Soul (https://bytepenny.com)
+    params:
+      cik:
+        type: string
+        required: true
+        description: Its 10-digit CIK, with leading zeros
+        pattern: '[0-9]{10}'
+    output: '{{ response.body }}'
+  company_facts:
+    title: A company's reported numbers
+    url: /api/xbrl/companyfacts/CIK{{ params.cik }}.json
+    headers: *id001
+    params:
+      cik:
+        type: string
+        required: true
+        pattern: '[0-9]{10}'
+    output: '{{ response.body }}'
+help:
+- No key. The SEC asks every program to name itself and a contact in the User-Agent.
+help_url: https://www.sec.gov/search-filings/edgar-application-programming-interfaces

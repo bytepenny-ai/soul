@@ -1,0 +1,50 @@
+# Provider: ActiveCampaign (Postmark), USA (Chicago). Checked 2026-11-29 against the restricted-country list.
+# Postmark (email sending) with a server API token (your server > API Tokens). Send from a verified sender or domain.
+connector: postmark
+version: 1
+title: Postmark
+description: "Send email from your own domain: replies, notices, receipts. Read what was sent."
+base_url: https://api.postmarkapp.com
+auth: {type: api_key, header: X-Postmark-Server-Token}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /email
+    headers: {Accept: application/json}
+    body: {From: "{{ params.from }}", To: "{{ params.to }}", Subject: "{{ params.subject }}", TextBody: "{{ params.text }}", HtmlBody: "{{ params.html }}", ReplyTo: "{{ params.reply_to }}", MessageStream: outbound}
+    params:
+      from: {type: string, required: true, description: "Like Support <help@acme.com>, a verified sender"}
+      to: {type: string, required: true, description: "One address, or several separated by commas"}
+      subject: {type: string, required: true}
+      text: {type: string, description: "Plain text body"}
+      html: {type: string, description: "HTML body, instead of or beside the text"}
+      reply_to: {type: string}
+    output: {id: "{{ response.body.MessageID }}", to: "{{ response.body.To }}"}
+  list_sent:
+    title: List sent emails
+    returns: list
+    item_fields:
+      MessageID: "the email's id"
+      To: "list: who got it"
+      Subject: "subject"
+      Status: "Sent, Queued or Processed"
+      ReceivedAt: "when, ISO time"
+    url: /messages/outbound
+    headers: {Accept: application/json}
+    query: {count: "{{ params.limit }}", offset: "{{ params.offset }}", recipient: "{{ params.recipient }}"}
+    params:
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+      recipient: {type: string, description: "Only emails sent to this address"}
+    output: "{{ response.body.Messages }}"
+test:
+  title: Check the connection
+  url: /server
+  headers: {Accept: application/json}
+  output: "{{ response.body.Name }}"
+help:
+  - "In Postmark: open your server > API Tokens, and copy the Server API token into token."
+  - "Add and confirm a sender signature or domain before sending from it."
+help_url: https://postmarkapp.com/developer/api/overview

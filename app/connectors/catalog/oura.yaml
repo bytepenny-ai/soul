@@ -1,0 +1,57 @@
+# Provider: Oura Health Oy, Finland (Oulu). Checked 2026-12-01 against the restricted-country list.
+# Oura ring data with a personal access token (cloud.ouraring.com/personal-access-tokens). Reads one person's own data.
+connector: oura
+version: 1
+title: Oura
+description: "A person's own sleep, readiness and activity scores from their Oura ring."
+base_url: https://api.ouraring.com/v2/usercollection
+auth: {type: bearer}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  daily_sleep:
+    title: Daily sleep scores
+    returns: list
+    item_fields:
+      day: "the date"
+      score: "0 to 100"
+      contributors: "object: what made up the score"
+    url: /daily_sleep
+    query: {start_date: "{{ params.start }}", end_date: "{{ params.end }}"}
+    params:
+      start: {type: string, required: true, description: "Like 2026-11-24"}
+      end: {type: string, required: true, description: "Like 2026-12-01"}
+    output: "{{ response.body.data }}"
+  daily_readiness:
+    title: Daily readiness scores
+    returns: list
+    item_fields:
+      day: "the date"
+      score: "0 to 100"
+      temperature_deviation: "body temperature change"
+    url: /daily_readiness
+    query: {start_date: "{{ params.start }}", end_date: "{{ params.end }}"}
+    params:
+      start: {type: string, required: true}
+      end: {type: string, required: true}
+    output: "{{ response.body.data }}"
+  daily_activity:
+    title: Daily activity
+    returns: list
+    item_fields:
+      day: "the date"
+      score: "0 to 100"
+      steps: "steps taken"
+      active_calories: "calories burned in activity"
+    url: /daily_activity
+    query: {start_date: "{{ params.start }}", end_date: "{{ params.end }}"}
+    params:
+      start: {type: string, required: true}
+      end: {type: string, required: true}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /daily_sleep
+  query: {start_date: 2026-11-30, end_date: 2026-12-01}
+help:
+  - "At cloud.ouraring.com/personal-access-tokens: create a token and copy it into token. It shows only the data of the ring's owner."
+help_url: https://cloud.ouraring.com/v2/docs

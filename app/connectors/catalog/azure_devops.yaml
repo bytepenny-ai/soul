@@ -1,0 +1,73 @@
+# Provider: Microsoft Corporation, USA (Redmond, Washington). Checked 2026-12-05 against the restricted-country list.
+# Azure DevOps REST API 7.1 with a personal access token as password (any username).
+connector: azure_devops
+version: 1
+title: Azure DevOps
+description: "Work items, repositories, pull requests and pipelines in Azure DevOps."
+base_url: "https://dev.azure.com/{{ secret.organization }}"
+auth: {type: basic, extra_fields: [organization], labels: {username: "Any name", password: Personal access token, organization: Organization name}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  query_work_items:
+    title: Find work items (WIQL)
+    method: POST
+    url: "/{{ params.project }}/_apis/wit/wiql"
+    query: {api-version: "7.1", $top: "{{ params.limit }}"}
+    body: {query: "{{ params.wiql }}"}
+    params:
+      project: {type: string, required: true, url_encode: true}
+      wiql: {type: string, default: "SELECT [System.Id] FROM WorkItems WHERE [System.State] <> 'Closed' ORDER BY [System.ChangedDate] DESC"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.workItems }}"
+  get_work_item:
+    title: Read a work item
+    url: "/_apis/wit/workitems/{{ params.id }}"
+    query: {api-version: "7.1"}
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.fields }}"
+  create_work_item:
+    title: Add a work item
+    method: POST
+    url: "/{{ params.project }}/_apis/wit/workitems/${{ params.type }}"
+    query: {api-version: "7.1"}
+    headers: {Content-Type: application/json-patch+json}
+    body:
+      - {op: add, path: /fields/System.Title, value: "{{ params.title }}"}
+      - {op: add, path: /fields/System.Description, value: "{{ params.text }}"}
+    params:
+      project: {type: string, required: true, url_encode: true}
+      type: {type: string, default: Task, pattern: "^[A-Za-z ]{2,40}$", description: "Task, Bug, User Story, Issue..."}
+      title: {type: string, required: true}
+      text: {type: string, description: "HTML is allowed"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body._links.html.href }}"}
+  list_pull_requests:
+    title: List open pull requests
+    returns: list
+    item_fields: {pullRequestId: "its number", title: "its title", createdBy: "object: displayName", repository: "object: name", sourceRefName: "from branch", targetRefName: "into branch", creationDate: "when"}
+    url: "/{{ params.project }}/_apis/git/pullrequests"
+    query: {api-version: "7.1", searchCriteria.status: active, $top: "{{ params.limit }}"}
+    params:
+      project: {type: string, required: true, url_encode: true}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.value }}"
+  list_runs:
+    title: List recent pipeline runs
+    returns: list
+    item_fields: {id: "the build's id", buildNumber: "its number", status: "inProgress, completed...", result: "succeeded, failed...", definition: "object: name", sourceBranch: "branch", finishTime: "when"}
+    url: "/{{ params.project }}/_apis/build/builds"
+    query: {api-version: "7.1", $top: "{{ params.limit }}"}
+    params:
+      project: {type: string, required: true, url_encode: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.value }}"
+test:
+  title: Check the connection
+  url: /_apis/projects
+  query: {api-version: "7.1", $top: 1}
+  ok_when: "{{ response.body.count }}"
+  output: "Azure DevOps answered"
+help:
+  - "In Azure DevOps: User settings > Personal access tokens > New Token, with Work Items, Code and Build (read; write for new work items). Copy it into password; any username works."
+  - "Organization name: the part after dev.azure.com/."
+help_url: https://learn.microsoft.com/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate

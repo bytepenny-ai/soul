@@ -1,0 +1,21 @@
+# A web page read as text (connectors/web_page.py): its title, description and main text, without scripts, styles,
+# menus or footers. For "summarise this page" steps: far shorter and cleaner than the raw HTML of http.request.
+connector: web
+version: 1
+title: Web pages
+description: Read any web page as plain text (title, description and main text), ready for an AI step to summarise.
+rate_limit: {requests: 30, per_seconds: 60}
+actions:
+  read_page:
+    title: Read a web page
+    read_as: page
+    url: "{{ params.url }}"
+    headers: {User-Agent: "Soul/1.0 (reads a page for a workflow)", Accept: "text/html, application/xhtml+xml, text/plain"}
+    output: "{{ response.body }}"
+    params:
+      url: {type: string, required: true, pattern: "https?://\\S+", description: "The page's address, like https://bytepenny.com"}
+      max_chars: {type: integer, default: 20000, description: "Longest text kept; longer pages are cut (truncated is then true)"}
+help:
+  - "Nothing to connect: give the page's address in the step."
+  - "The result is {{ steps.<id>.output.value.text }} (the page's text), plus .title, .description and .truncated."
+  - "For an API that answers JSON, use HTTP instead; for an RSS or Atom feed, use RSS feeds."

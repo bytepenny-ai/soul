@@ -1,0 +1,69 @@
+# Provider: Foo Monk LLC (Instantly.ai), USA (Sheridan, Wyoming). Checked 2026-12-01 against the restricted-country list.
+# Instantly (cold email outreach) with an API v2 key (Settings > Integrations > API keys).
+connector: instantly
+version: 1
+title: Instantly
+description: "Email outreach campaigns: list them, add leads to one, and read its results."
+base_url: https://api.instantly.ai/api/v2
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: "the campaign's id"
+      name: "its name"
+      status: "its status code"
+      timestamp_created: "when it was made"
+    url: /campaigns
+    query: {limit: "{{ params.limit }}", search: "{{ params.search }}"}
+    params:
+      limit: {type: integer, default: 20}
+      search: {type: string, description: "Part of a campaign's name"}
+    output: "{{ response.body.items }}"
+  list_leads:
+    title: List a campaign's leads
+    returns: list
+    item_fields:
+      id: "the lead's id"
+      email: "their email"
+      first_name: "first name"
+      last_name: "last name"
+      company_name: "their company"
+      status: "where they are in the campaign"
+    method: POST
+    url: /leads/list
+    body: {campaign: "{{ params.campaign_id }}", limit: "{{ params.limit }}"}
+    params:
+      campaign_id: {type: string, required: true, pick: campaigns}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+  add_lead:
+    title: Add a lead to a campaign
+    method: POST
+    url: /leads
+    body: {campaign: "{{ params.campaign_id }}", email: "{{ params.email }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}", company_name: "{{ params.company }}"}
+    params:
+      campaign_id: {type: string, required: true, pick: campaigns}
+      email: {type: string, required: true}
+      first_name: {type: string}
+      last_name: {type: string}
+      company: {type: string}
+    output: {id: "{{ response.body.id }}"}
+  campaign_analytics:
+    title: Read a campaign's results
+    url: /campaigns/analytics
+    query: {id: "{{ params.campaign_id }}"}
+    params:
+      campaign_id: {type: string, required: true, pick: campaigns}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /campaigns
+  query: {limit: 1}
+help:
+  - "In Instantly: Settings > Integrations > API keys > create a key (version 2) and copy it into token."
+help_url: https://developer.instantly.ai/
+picks:
+  campaigns: {action: list_campaigns, value: id, label: name}

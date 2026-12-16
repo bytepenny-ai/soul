@@ -1,0 +1,66 @@
+# Provider: Catamorphic Co. (LaunchDarkly), USA (Oakland, California). Checked 2026-12-01 against the restricted-country list.
+connector: launchdarkly
+version: 1
+title: LaunchDarkly
+description: Feature flags and projects in LaunchDarkly.
+base_url: https://app.launchdarkly.com/api/v2
+auth:
+  type: api_key
+  header: Authorization
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields:
+      key: the project key
+      name: its name
+    url: /projects
+    output: '{{ response.body.items }}'
+  list_flags:
+    title: List a project's feature flags
+    returns: list
+    item_fields:
+      key: the flag's key
+      name: its name
+      kind: boolean or multivariate
+      creationDate: a Unix time
+    url: /flags/{{ params.project }}
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      project:
+        pick: projects
+        type: string
+        required: true
+        url_encode: true
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.items }}'
+  get_flag:
+    title: Read a feature flag
+    url: /flags/{{ params.project }}/{{ params.key }}
+    params:
+      project:
+        pick: projects
+        type: string
+        required: true
+        url_encode: true
+      key:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /projects
+  query:
+    limit: 1
+help:
+- 'In LaunchDarkly: Account settings > Authorization > create an access token (reader role is enough).'
+help_url: https://apidocs.launchdarkly.com/
+picks:
+  projects: {action: list_projects, value: key, label: name}

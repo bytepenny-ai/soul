@@ -1,0 +1,55 @@
+# Provider: Deel, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: deel
+version: 1
+title: Deel
+description: Contracts and people in Deel (hiring and paying a global team).
+base_url: https://api.letsdeel.com/rest/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contracts:
+    title: List the contracts
+    returns: list
+    item_fields:
+      id: the id
+      title: its title
+      status: state
+      type: its kind
+      worker: 'object: name'
+    url: /contracts
+    query:
+      limit: '{{ params.limit }}'
+      statuses: '{{ params.statuses }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+      statuses:
+        type: string
+        description: Like in_progress
+    output: '{{ response.body.data }}'
+  list_people:
+    title: List the people
+    returns: list
+    item_fields:
+      id: the id
+      full_name: their name
+      email: address
+      country: where
+    url: /people
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /contracts
+  query:
+    limit: 1
+help:
+- 'In Deel: Developer Center > Tokens > generate a personal token.'
+help_url: https://developer.deel.com/

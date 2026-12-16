@@ -1,0 +1,140 @@
+# GitLab REST API v4 with a personal or project access token (glpat-...), on gitlab.com or a self-managed host.
+connector: gitlab
+version: 1
+title: GitLab
+description: "Issues in GitLab projects (like a support queue): find, read, create, comment, change."
+base_url: "https://{{ secret.host }}/api/v4"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 300, per_seconds: 60}
+actions:
+  list_projects:
+    title: List my projects
+    returns: list
+    item_fields:
+      path_with_namespace: "the project's path, like group/project"
+      name_with_namespace: "its name with its group"
+      id: "its number"
+    url: /projects
+    query: {membership: "true", simple: "true", order_by: last_activity_at, per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 100}
+    output: "{{ response.body }}"
+  list_issues:
+    title: Find issues in a project
+    returns: list
+    item_fields:
+      iid: "the issue's number in its project"
+      title: "title"
+      description: "its text (Markdown)"
+      state: "opened or closed"
+      labels: "list of labels"
+      web_url: "its page"
+      author: "object: username, name"
+      assignees: "list: username"
+      confidential: "true for a confidential issue"
+      created_at: "when, ISO time"
+      updated_at: "last change, ISO time"
+    url: "/projects/{{ params.project }}/issues"
+    query: {state: "{{ params.state }}", labels: "{{ params.labels }}", search: "{{ params.search }}", per_page: "{{ params.limit }}", page: "{{ params.page }}"}
+    params:
+      project: {type: string, required: true, url_encode: true, description: "The project's path, like bytepenny/support, or its number", pick: projects}
+      state: {type: string, default: opened, description: "opened, closed or all"}
+      labels: {type: string, description: "Only with these labels, comma-separated"}
+      search: {type: string, description: "Words in the title or description"}
+      limit: {type: integer, default: 20, description: "How many per page (at most 100)"}
+      page: {type: integer, default: 1, description: "Which page of results, from 1"}
+    output: "{{ response.body }}"
+  get_issue:
+    title: Read an issue
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}"
+    params:
+      project: {type: string, required: true, url_encode: true, description: "Like bytepenny/support", pick: projects}
+      iid: {type: integer, required: true, description: "The issue's number in the project"}
+    output: "{{ response.body }}"
+  create_issue:
+    title: Create an issue
+    method: POST
+    url: "/projects/{{ params.project }}/issues"
+    body: {title: "{{ params.title }}", description: "{{ params.description }}", labels: "{{ params.labels }}", confidential: "{{ params.confidential }}"}
+    params:
+      project: {type: string, required: true, url_encode: true, pick: projects}
+      title: {type: string, required: true}
+      description: {type: string}
+      labels: {type: string, description: "Comma-separated"}
+      confidential: {type: boolean, default: false}
+    output: {iid: "{{ response.body.iid }}", web_url: "{{ response.body.web_url }}"}
+  add_comment:
+    title: Comment on an issue
+    method: POST
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}/notes"
+    body: {body: "{{ params.text }}", internal: "{{ params.internal }}"}
+    params:
+      project: {type: string, required: true, url_encode: true, pick: projects}
+      iid: {type: integer, required: true}
+      text: {type: string, required: true}
+      internal: {type: boolean, default: false, description: "true: an internal note, hidden from the issue's reporter"}
+    output: {id: "{{ response.body.id }}"}
+  update_note:
+    title: Change the text of a comment
+    method: PUT
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}/notes/{{ params.note_id }}"
+    body: {body: "{{ params.text }}"}
+    params:
+      project: {type: string, required: true, url_encode: true, pick: projects}
+      iid: {type: integer, required: true}
+      note_id: {type: integer, required: true}
+      text: {type: string, required: true}
+  delete_note:
+    title: Delete a comment
+    method: DELETE
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}/notes/{{ params.note_id }}"
+    params:
+      project: {type: string, required: true, url_encode: true, pick: projects}
+      iid: {type: integer, required: true}
+      note_id: {type: integer, required: true}
+  list_notes:
+    title: List the comments of an issue (newest first)
+    returns: list
+    item_fields:
+      id: "the comment's id"
+      body: "its text"
+      system: "true for GitLab's own lines (label changes...), not a person's comment"
+      internal: "true for an internal note"
+      author: "object: username, name"
+      created_at: "when it was written"
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}/notes"
+    query: {order_by: created_at, sort: desc, per_page: "{{ params.limit }}"}
+    params:
+      project: {type: string, required: true, url_encode: true, description: "Like bytepenny/support", pick: projects}
+      iid: {type: integer, required: true, description: "The issue's number in the project"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  update_issue:
+    title: Change an issue
+    method: PUT
+    url: "/projects/{{ params.project }}/issues/{{ params.iid }}"
+    body: "{{ params.changes }}"
+    params:
+      project: {type: string, required: true, url_encode: true, pick: projects}
+      iid: {type: integer, required: true}
+      changes: {type: object, required: true, description: 'Like {"state_event": "close", "add_labels": "Status::Done"}'}
+    output: {state: "{{ response.body.state }}", labels: "{{ response.body.labels }}"}
+test:
+  title: Check the connection
+  url: /user
+  output: "{{ response.body.username }}"
+access:  # reads only; writes (create, comment, change) need the token's api scope
+  - name: projects
+    title: Projects
+    actions: []
+    call: {title: Projects, url: /projects, query: {membership: "true", per_page: 1}}
+  - name: issues
+    title: Issues
+    actions: [list_issues, get_issue]
+    call: {title: Issues, url: /issues, query: {per_page: 1}}
+help:
+  - "In GitLab: your avatar > Preferences > Access tokens > Add new token. Give it the api scope (read_api is enough to only read). Copy it (starts with glpat-) into token."
+  - "host: gitlab.com, or your own GitLab's address without https://."
+help_url: https://docs.gitlab.com/user/profile/personal_access_tokens/
+picks:
+  projects: {action: list_projects, value: path_with_namespace, label: name_with_namespace}

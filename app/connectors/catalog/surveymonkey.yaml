@@ -1,0 +1,44 @@
+# Provider: SurveyMonkey Inc., USA (San Mateo, California). Checked 2026-12-05 against the restricted-country list.
+# SurveyMonkey API v3 with a private app's access token (developer.surveymonkey.com > My Apps).
+connector: surveymonkey
+version: 1
+title: SurveyMonkey
+description: "Surveys and their responses in SurveyMonkey."
+base_url: https://api.surveymonkey.com/v3
+auth: {type: bearer, labels: {token: Access token}}
+rate_limit: {requests: 120, per_seconds: 60}
+actions:
+  list_surveys:
+    title: List the surveys
+    returns: list
+    item_fields: {id: "the survey's id", title: "its title", href: "its API address"}
+    url: /surveys
+    query: {per_page: "{{ params.limit }}", sort_by: date_modified, sort_order: DESC}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_responses:
+    title: List a survey's responses with answers
+    returns: list
+    item_fields: {id: "the response's id", date_modified: "when", response_status: "completed or partial", pages: "list: questions with answers"}
+    url: "/surveys/{{ params.survey_id }}/responses/bulk"
+    query: {per_page: "{{ params.limit }}", start_modified_at: "{{ params.since }}", sort_order: DESC}
+    params:
+      survey_id: {type: string, required: true, pattern: "^[0-9]{1,20}$"}
+      limit: {type: integer, default: 25, description: "Up to 100"}
+      since: {type: string, description: "Like 2026-12-01T00:00:00"}
+    output: "{{ response.body.data }}"
+  survey_details:
+    title: Read a survey's questions
+    url: "/surveys/{{ params.survey_id }}/details"
+    params:
+      survey_id: {type: string, required: true, pattern: "^[0-9]{1,20}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /users/me
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.username }}"
+help:
+  - "At developer.surveymonkey.com: My Apps > Add a New App (private). Give it the surveys and responses scopes, deploy it, and copy its Access Token."
+help_url: https://developer.surveymonkey.com/apps/

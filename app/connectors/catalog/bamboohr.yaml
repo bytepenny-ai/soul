@@ -1,0 +1,54 @@
+# Provider: BambooHR LLC, USA (Lindon, Utah). Checked 2026-12-01 against the restricted-country list.
+connector: bamboohr
+version: 1
+title: BambooHR
+description: Employees and time off in BambooHR.
+base_url: https://api.bamboohr.com/api/gateway.php/{{ secret.subdomain }}/v1
+auth:
+  type: basic
+  extra_fields:
+  - subdomain
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  directory:
+    title: The employee directory
+    returns: list
+    item_fields:
+      id: the id
+      displayName: their name
+      jobTitle: their job
+      workEmail: work email
+      department: their department
+    url: /employees/directory
+    headers: &id001
+      Accept: application/json
+    output: '{{ response.body.employees }}'
+  whos_out:
+    title: Who is out
+    returns: list
+    item_fields:
+      employeeId: the id
+      name: their name
+      start: date
+      end: date
+    url: /time_off/whos_out/
+    headers: *id001
+    query:
+      start: '{{ params.start }}'
+      end: '{{ params.end }}'
+    params:
+      start:
+        type: string
+        description: Like 2026-12-01
+      end:
+        type: string
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /employees/directory
+  headers: *id001
+help:
+- 'In BambooHR: your name > API Keys > add a key. username: the key; password: any word. subdomain: the first part of your BambooHR address.'
+help_url: https://documentation.bamboohr.com/

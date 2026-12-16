@@ -1,0 +1,78 @@
+# ClickUp API v2 with a personal API token (Settings > Apps > API Token, starts with pk_), sent as-is in Authorization.
+connector: clickup
+version: 1
+title: ClickUp
+description: Workspaces, spaces, lists and tasks (create, update, read).
+base_url: https://api.clickup.com/api/v2
+auth: {type: api_key, header: Authorization}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_workspaces:
+    title: List workspaces
+    returns: list
+    item_fields: {id: "the workspace's id (team_id)", name: "its name"}
+    url: /team
+    output: "{{ response.body.teams }}"
+  list_spaces:
+    title: List the spaces of a workspace
+    returns: list
+    item_fields: {id: "the space's id", name: "its name"}
+    url: "/team/{{ params.workspace_id }}/space"
+    params:
+      workspace_id: {type: string, required: true, pattern: "\\d+", pick: workspaces}
+    output: "{{ response.body.spaces }}"
+  list_lists:
+    title: List the lists of a space
+    returns: list
+    item_fields: {id: "the list's id", name: "its name", task_count: "how many tasks"}
+    url: "/space/{{ params.space_id }}/list"
+    params:
+      space_id: {type: string, required: true, pattern: "\\d+"}
+    output: "{{ response.body.lists }}"
+  list_tasks:
+    title: List the tasks of a list
+    returns: list
+    item_fields: {id: "the task's id", name: "its title", status: "object: status (like to do)", assignees: "list: username", due_date: "milliseconds since 1970", url: "address to open it"}
+    url: "/list/{{ params.list_id }}/task"
+    query: {include_closed: "{{ params.include_closed }}"}
+    params:
+      list_id: {type: string, required: true, pattern: "\\d+"}
+      include_closed: {type: boolean, default: false}
+    output: "{{ response.body.tasks }}"
+  create_task:
+    title: Create a task
+    method: POST
+    url: "/list/{{ params.list_id }}/task"
+    body: {name: "{{ params.name }}", description: "{{ params.description }}", status: "{{ params.status }}", priority: "{{ params.priority }}"}
+    params:
+      list_id: {type: string, required: true, pattern: "\\d+"}
+      name: {type: string, required: true}
+      description: {type: string}
+      status: {type: string, description: "A status of the list, like to do"}
+      priority: {type: integer, description: "1 urgent, 2 high, 3 normal, 4 low"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}"}
+  update_task:
+    title: Update a task
+    method: PUT
+    url: "/task/{{ params.task_id }}"
+    body: {name: "{{ params.name }}", status: "{{ params.status }}", description: "{{ params.description }}"}
+    params:
+      task_id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+      name: {type: string}
+      status: {type: string}
+      description: {type: string}
+    output: {id: "{{ response.body.id }}", status: "{{ response.body.status.status }}"}
+test:
+  title: Check the connection
+  url: /user
+  output: "{{ response.body.user.username }}"
+access:
+  - name: workspaces
+    title: Workspaces
+    actions: [list_workspaces]
+    call: {title: Workspaces, url: /team}
+help:
+  - "ClickUp > your avatar > Settings > Apps > API Token > Generate. Copy it (pk_...) into token."
+help_url: https://app.clickup.com/settings/apps
+picks:
+  workspaces: {action: list_workspaces, value: id, label: name}

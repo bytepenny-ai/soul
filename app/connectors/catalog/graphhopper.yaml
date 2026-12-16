@@ -1,0 +1,40 @@
+# Provider: GraphHopper GmbH, Germany (Munich). Checked 2026-12-05 against the restricted-country list.
+# GraphHopper Directions API with an API key (graphhopper.com/dashboard > API keys). Routes and place search from OpenStreetMap data.
+connector: graphhopper
+version: 1
+title: GraphHopper
+description: "Routes by car, bike or on foot, and place search, from GraphHopper (OpenStreetMap data)."
+base_url: https://graphhopper.com/api/1
+auth: {type: api_key, query_param: key, labels: {token: API key}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  route:
+    title: Get a route
+    method: POST
+    url: /route
+    body: {points: [["{{ params.from_lon }}", "{{ params.from_lat }}"], ["{{ params.to_lon }}", "{{ params.to_lat }}"]], profile: "{{ params.profile }}", instructions: true, locale: "{{ params.language }}", points_encoded: false}
+    params:
+      from_lon: {type: number, required: true}
+      from_lat: {type: number, required: true}
+      to_lon: {type: number, required: true}
+      to_lat: {type: number, required: true}
+      profile: {type: string, default: car, description: "car, bike or foot"}
+      language: {type: string, default: en}
+    output: "{{ response.body.paths }}"
+  geocode:
+    title: Find a place
+    url: /geocode
+    query: {q: "{{ params.text }}", limit: "{{ params.limit }}", locale: "{{ params.language }}"}
+    params:
+      text: {type: string, required: true}
+      limit: {type: integer, default: 5}
+      language: {type: string, default: en}
+    output: "{{ response.body.hits }}"
+test:
+  title: Check the connection
+  url: /geocode
+  query: {q: Munich, limit: 1}
+  output: "GraphHopper answered"
+help:
+  - "At graphhopper.com/dashboard: sign up, then API Keys > Add API key. Copy it."
+help_url: https://graphhopper.com/dashboard/#/apikeys

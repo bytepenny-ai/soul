@@ -1,0 +1,78 @@
+# Provider: Snap Inc., USA (Santa Monica, California). Checked 2026-12-01 against the restricted-country list.
+connector: snapchat_ads
+version: 1
+title: Snapchat Ads
+description: Snapchat ad accounts, campaigns and results.
+base_url: https://adsapi.snapchat.com/v1
+auth:
+  type: oauth2
+  authorize_url: https://accounts.snapchat.com/login/oauth2/authorize
+  token_url: https://accounts.snapchat.com/login/oauth2/access_token
+  scopes:
+  - snapchat-marketing-api
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_organizations:
+    title: List my organizations and their ad accounts
+    returns: list
+    item_fields:
+      organization: 'object: id, name, ad_accounts'
+    url: /me/organizations
+    query:
+      with_ad_accounts: 'true'
+    output: '{{ response.body.organizations }}'
+  list_campaigns:
+    title: List an ad account's campaigns
+    returns: list
+    item_fields:
+      campaign: 'object: id, name, status, start_time'
+    url: /adaccounts/{{ params.account_id }}/campaigns
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      account_id:
+        type: string
+        required: true
+        url_encode: true
+      limit:
+        type: integer
+        default: 50
+    output: '{{ response.body.campaigns }}'
+  campaign_stats:
+    title: Results of a campaign
+    url: /campaigns/{{ params.campaign_id }}/stats
+    query:
+      granularity: '{{ params.granularity }}'
+      fields: '{{ params.fields }}'
+      start_time: '{{ params.start_time }}'
+      end_time: '{{ params.end_time }}'
+    params:
+      campaign_id:
+        type: string
+        required: true
+        url_encode: true
+      granularity:
+        type: string
+        default: DAY
+        description: TOTAL, DAY or HOUR
+      fields:
+        type: string
+        default: impressions,swipes,spend
+      start_time:
+        type: string
+        required: true
+        description: ISO time, like 2026-11-01T00:00:00.000-00:00
+      end_time:
+        type: string
+        required: true
+    output: '{{ response.body.total_stats }}'
+help:
+- 'At business.snapchat.com: Business Details > OAuth Apps > create an app, with Soul''s redirect address. Give its Client ID and Secret here.'
+help_url: https://developers.snap.com/api/marketing-api/Ads-API/introduction
+test:
+  title: Check the connection
+  url: /me/organizations
+  query:
+    with_ad_accounts: 'true'

@@ -1,0 +1,36 @@
+# DEV Community (dev.to) public API: no account needed to read.
+connector: devto
+version: 1
+title: DEV Community (dev.to)
+description: The latest dev.to articles by tag, and one article in full.
+base_url: https://dev.to/api
+rate_limit: {requests: 30, per_seconds: 30}
+actions:
+  latest_articles:
+    title: Latest articles with a tag
+    returns: list
+    item_fields:
+      id: "the article's id"
+      title: "title"
+      url: "its address"
+      description: "a short summary"
+      user: "object: username, name"
+      tag_list: "list of tags"
+      published_at: "when, ISO time"
+      positive_reactions_count: "reactions"
+      comments_count: "comments"
+    url: /articles/latest
+    query: {tag: {$lower: "{{ params.tag }}"}, per_page: "{{ params.limit }}"}  # dev.to's tags are lower case: "AI" is another, old tag
+    params:
+      tag: {type: string, required: true, description: "Like llm, ai, python"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  get_article:
+    title: Read an article
+    url: "/articles/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+"}
+    output: {title: "{{ response.body.title }}", url: "{{ response.body.url }}", text: "{{ response.body.body_markdown }}", author: "{{ response.body.user.username }}"}
+help:
+  - "Nothing to connect: reading dev.to is public."
+help_url: https://developers.forem.com/api

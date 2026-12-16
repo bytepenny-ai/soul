@@ -1,0 +1,72 @@
+# Linear GraphQL API with a personal API key (Settings > Security & access > Personal API keys), sent as-is.
+connector: linear
+version: 1
+title: Linear
+description: Teams and issues (list, create, change state).
+base_url: https://api.linear.app
+auth: {type: api_key, header: Authorization}
+rate_limit: {requests: 1500, per_seconds: 3600}
+actions:
+  list_teams:
+    title: List teams
+    returns: list
+    item_fields: {id: "the team's id", key: "its short key, like ENG", name: "its name"}
+    method: POST
+    url: /graphql
+    body: {query: "query { teams { nodes { id key name } } }"}
+    output: "{{ response.body.data.teams.nodes }}"
+  list_states:
+    title: List a team's workflow states
+    returns: list
+    item_fields: {id: "the state's id", name: "like Todo, In Progress, Done", type: "backlog, unstarted, started, completed, canceled"}
+    method: POST
+    url: /graphql
+    body: {query: "query($team: String!) { team(id: $team) { states { nodes { id name type } } } }", variables: {team: "{{ params.team_id }}"}}
+    params:
+      team_id: {type: string, required: true, pick: teams}
+    output: "{{ response.body.data.team.states.nodes }}"
+  list_issues:
+    title: List issues
+    returns: list
+    item_fields: {id: "the issue's id", identifier: "like ENG-12", title: "its title", state: "object: name", assignee: "object: name", priority: "0 none to 4 low", url: "address to open it", updatedAt: "when it changed"}
+    method: POST
+    url: /graphql
+    body: {query: "query($n: Int) { issues(first: $n, orderBy: updatedAt) { nodes { id identifier title priority url updatedAt state { name } assignee { name } } } }", variables: {n: "{{ params.limit }}"}}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data.issues.nodes }}"
+  create_issue:
+    title: Create an issue
+    method: POST
+    url: /graphql
+    body:
+      query: "mutation($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url } } }"
+      variables: {input: {teamId: "{{ params.team_id }}", title: "{{ params.title }}", description: "{{ params.description }}", priority: "{{ params.priority }}"}}
+    params:
+      team_id: {type: string, required: true, description: "From List teams", pick: teams}
+      title: {type: string, required: true}
+      description: {type: string, description: "Markdown"}
+      priority: {type: integer, description: "1 urgent, 2 high, 3 medium, 4 low"}
+    output: "{{ response.body.data.issueCreate.issue }}"
+  set_issue_state:
+    title: Change an issue's state
+    method: POST
+    url: /graphql
+    body:
+      query: "mutation($id: String!, $state: String!) { issueUpdate(id: $id, input: {stateId: $state}) { success issue { identifier state { name } } } }"
+      variables: {id: "{{ params.issue_id }}", state: "{{ params.state_id }}"}
+    params:
+      issue_id: {type: string, required: true, description: "The issue's id, or its identifier like ENG-12"}
+      state_id: {type: string, required: true, description: "From List a team's workflow states"}
+    output: "{{ response.body.data.issueUpdate.issue }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /graphql
+  body: {query: "query { viewer { name email } }"}
+  output: "{{ response.body.data.viewer.email }}"
+help:
+  - "Linear > Settings > Security & access > Personal API keys > New key. Copy it (lin_api_...) into token."
+help_url: https://linear.app/settings/account/security
+picks:
+  teams: {action: list_teams, value: id, label: name}

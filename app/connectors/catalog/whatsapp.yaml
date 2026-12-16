@@ -1,0 +1,45 @@
+# WhatsApp Business Cloud API (Meta Graph API) with a system user's access token. Outside the 24-hour window after
+# a customer writes, only approved message templates may be sent.
+connector: whatsapp
+version: 1
+title: WhatsApp Business
+description: Send WhatsApp text and template messages from your business number.
+base_url: "https://graph.facebook.com/v21.0/{{ secret.phone_number_id }}"
+auth: {type: bearer, extra_fields: [phone_number_id]}
+rate_limit: {requests: 50, per_seconds: 1}
+actions:
+  send_text:
+    title: Send a text message
+    description: "Only within 24 hours of the customer's last message to you."
+    method: POST
+    url: /messages
+    body: {messaging_product: whatsapp, to: "{{ params.to }}", type: text, text: {body: "{{ params.text }}"}}
+    params:
+      to: {type: string, required: true, pattern: "\\d{7,15}", description: "Phone number with country code, digits only, like 972501234567"}
+      text: {type: string, required: true}
+    output: "{{ response.body.messages }}"
+  send_template:
+    title: Send a template message
+    description: "An approved template; may start a conversation."
+    method: POST
+    url: /messages
+    body:
+      messaging_product: whatsapp
+      to: "{{ params.to }}"
+      type: template
+      template: {name: "{{ params.template }}", language: {code: "{{ params.language }}"}, components: "{{ params.components }}"}
+    params:
+      to: {type: string, required: true, pattern: "\\d{7,15}"}
+      template: {type: string, required: true, description: "The template's name, like order_update"}
+      language: {type: string, default: en_US, description: "Like en_US or he"}
+      components: {type: array, default: [], description: "The template's values, as WhatsApp's components list"}
+    output: "{{ response.body.messages }}"
+test:
+  title: Check the connection
+  url: ""
+  query: {fields: "display_phone_number,verified_name"}
+  output: "{{ response.body.display_phone_number }} ({{ response.body.verified_name }})"
+help:
+  - "Meta for Developers > your app > WhatsApp > API Setup: copy the Phone number ID into phone_number_id."
+  - "Business Settings > System users > Add (Admin) > Generate token for the app with whatsapp_business_messaging. Copy it into token (it doesn't expire)."
+help_url: https://developers.facebook.com/apps

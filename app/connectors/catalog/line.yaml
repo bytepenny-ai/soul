@@ -1,0 +1,41 @@
+# Provider: LY Corporation, Japan (Tokyo). Checked 2026-12-05 against the restricted-country list.
+# LINE Messaging API with a channel access token (LINE Developers console > your channel > Messaging API).
+connector: line
+version: 1
+title: LINE
+description: "Send LINE messages from your official account and read your followers' profiles."
+base_url: https://api.line.me/v2/bot
+auth: {type: bearer, labels: {token: Channel access token}}
+rate_limit: {requests: 100, per_seconds: 1}
+actions:
+  push_message:
+    title: Send a message to one person
+    method: POST
+    url: /message/push
+    body: {to: "{{ params.to }}", messages: [{type: text, text: "{{ params.text }}"}]}
+    params:
+      to: {type: string, required: true, description: "The user's, group's or room's id (like U4af4980629...)"}
+      text: {type: string, required: true}
+    output: "{{ response.body }}"
+  broadcast:
+    title: Send a message to every follower
+    method: POST
+    url: /message/broadcast
+    body: {messages: [{type: text, text: "{{ params.text }}"}]}
+    params:
+      text: {type: string, required: true}
+    output: "{{ response.body }}"
+  get_profile:
+    title: Read a follower's profile
+    url: "/profile/{{ params.user_id }}"
+    params:
+      user_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /info
+  output: "LINE answered for {{ response.body.displayName }}"
+help:
+  - "In the LINE Developers console: open your Messaging API channel > Messaging API tab."
+  - "Under Channel access token, issue a long-lived token and copy it."
+help_url: https://developers.line.biz/console/

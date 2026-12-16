@@ -1,0 +1,66 @@
+# Cal.com API v2 with an API key (cal_...). Each endpoint asks for its own cal-api-version header.
+connector: calcom
+version: 1
+title: Cal.com
+description: Bookings and event types on Cal.com; cancel a booking.
+base_url: https://api.cal.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 120, per_seconds: 60}
+actions:
+  list_bookings:
+    title: List bookings
+    returns: list
+    item_fields:
+      uid: "the booking's id (to cancel it)"
+      title: "title"
+      start: "start, ISO time"
+      end: "end, ISO time"
+      status: "accepted, cancelled, pending..."
+      attendees: "list: name, email, timeZone"
+      eventTypeId: "its event type"
+      location: "where (a meeting link or a place)"
+    url: /bookings
+    headers: {cal-api-version: "2024-08-13"}
+    query: {status: "{{ params.status }}", take: "{{ params.limit }}"}
+    params:
+      status: {type: string, default: upcoming, description: "upcoming, recurring, past, cancelled, unconfirmed"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_event_types:
+    title: List event types
+    returns: list
+    item_fields:
+      id: "the event type's id"
+      title: "title"
+      slug: "its address part"
+      lengthInMinutes: "length"
+    url: /event-types
+    headers: {cal-api-version: "2024-06-14"}
+    output: "{{ response.body.data }}"
+  cancel_booking:
+    title: Cancel a booking
+    method: POST
+    url: "/bookings/{{ params.uid }}/cancel"
+    headers: {cal-api-version: "2024-08-13"}
+    body: {cancellationReason: "{{ params.reason }}"}
+    params:
+      uid: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The booking's uid"}
+      reason: {type: string, default: "Cancelled"}
+    output: {status: "{{ response.body.status }}"}
+test:
+  title: Check the connection
+  url: /me
+  headers: {cal-api-version: "2024-06-14"}
+  output: "{{ response.body.data.username }}"
+access:
+  - name: bookings
+    title: Bookings
+    actions: [list_bookings, cancel_booking]
+    call: {title: Bookings, url: /bookings, headers: {cal-api-version: "2024-08-13"}, query: {take: 1}}
+  - name: event_types
+    title: Event types
+    actions: [list_event_types]
+    call: {title: Event types, url: /event-types, headers: {cal-api-version: "2024-06-14"}}
+help:
+  - "In Cal.com: Settings > Developer > API keys > Add. Copy the key (starts with cal_) into token."
+help_url: https://app.cal.com/settings/developer/api-keys

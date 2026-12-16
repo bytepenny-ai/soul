@@ -1,0 +1,26 @@
+# Provider: Python Software Foundation, USA (Beaverton, Oregon). Checked 2026-12-05 against the restricted-country list.
+# PyPI's public JSON API: no account needed.
+connector: pypi
+version: 1
+title: PyPI
+description: "Read Python packages' latest versions, releases and links on PyPI."
+base_url: https://pypi.org/pypi
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  package:
+    title: Read a package
+    url: "/{{ params.package }}/json"
+    params:
+      package: {type: string, required: true, pattern: "^[A-Za-z0-9._-]{1,100}$", description: "Like requests"}
+    output: {name: "{{ response.body.info.name }}", version: "{{ response.body.info.version }}", summary: "{{ response.body.info.summary }}", license: "{{ response.body.info.license }}", requires_python: "{{ response.body.info.requires_python }}", project_urls: "{{ response.body.info.project_urls }}"}
+  release:
+    title: Read one release
+    url: "/{{ params.package }}/{{ params.version }}/json"
+    params:
+      package: {type: string, required: true, pattern: "^[A-Za-z0-9._-]{1,100}$"}
+      version: {type: string, required: true, pattern: "^[A-Za-z0-9.+!-]{1,40}$"}
+    output: {version: "{{ response.body.info.version }}", files: "{{ response.body.urls }}", yanked: "{{ response.body.info.yanked }}"}
+help:
+  - "Nothing to connect: PyPI is public."
+help_url: https://docs.pypi.org/api/json/

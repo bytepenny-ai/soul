@@ -1,0 +1,87 @@
+# Provider: Guesty Inc., Israel (Tel Aviv) and USA (New York). Checked 2026-11-29 against the restricted-country list.
+# Guesty (vacation rental and property management) with an Open API application (Integrations > API & Webhooks > Open
+# API > New application). client_id and client_secret; the token lasts 24 hours and is kept by Soul meanwhile.
+connector: guesty
+version: 1
+title: Guesty
+description: "Reservations, listings and guests of a vacation rental business in Guesty."
+base_url: https://open-api.guesty.com/v1
+auth:
+  type: session
+  session:
+    url: https://open-api.guesty.com/oauth2/token
+    method: POST
+    form: {grant_type: client_credentials, scope: open-api, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 82800
+rate_limit: {requests: 15, per_seconds: 1}
+actions:
+  list_reservations:
+    title: List reservations
+    returns: list
+    item_fields:
+      _id: "the reservation's id"
+      confirmationCode: "its confirmation code"
+      status: "inquiry, reserved, confirmed, canceled ..."
+      checkIn: "date and time"
+      checkOut: "date and time"
+      guest: "object: fullName, email, phone"
+      listing: "object: the listing"
+      source: "the channel, like airbnb2 or booking.com"
+      money: "object: totals"
+    url: /reservations
+    query: {limit: "{{ params.limit }}", skip: "{{ params.skip }}", filters: "{{ params.filters }}", sort: "{{ params.sort }}", fields: "{{ params.fields }}"}
+    params:
+      limit: {type: integer, default: 25}
+      skip: {type: integer, default: 0}
+      filters: {type: string, description: "JSON, like [{\"field\": \"checkIn\", \"operator\": \"$gte\", \"value\": \"2026-12-01\"}]"}
+      sort: {type: string, description: "A field; a leading - sorts backwards, like -checkIn"}
+      fields: {type: string, description: "Space-separated fields to return, like status checkIn checkOut guest.fullName"}
+    output: "{{ response.body.results }}"
+  get_reservation:
+    title: Read a reservation
+    url: "/reservations/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+    output: "{{ response.body }}"
+  list_listings:
+    title: List listings (apartments, rooms, houses)
+    returns: list
+    item_fields:
+      _id: "the listing's id"
+      title: "its name"
+      nickname: "your internal name"
+      address: "object: city, country, full"
+      active: "true or false"
+      bedrooms: "number"
+    url: /listings
+    query: {limit: "{{ params.limit }}", skip: "{{ params.skip }}", fields: "{{ params.fields }}"}
+    params:
+      limit: {type: integer, default: 25}
+      skip: {type: integer, default: 0}
+      fields: {type: string, description: "Space-separated fields to return"}
+    output: "{{ response.body.results }}"
+  list_guests:
+    title: List guests
+    returns: list
+    item_fields:
+      _id: "the guest's id"
+      fullName: "name"
+      email: "email"
+      phone: "phone"
+    url: /guests-crm
+    query: {limit: "{{ params.limit }}", skip: "{{ params.skip }}", q: "{{ params.query }}"}
+    params:
+      limit: {type: integer, default: 25}
+      skip: {type: integer, default: 0}
+      query: {type: string, description: "A name, email or phone"}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /listings
+  query: {limit: 1, fields: title}
+help:
+  - "In Guesty: Integrations > API & Webhooks > Open API > New application. Copy the client id and the client secret (shown once)."
+  - "Put them into client_id and client_secret. Soul keeps the 24-hour token, because Guesty limits how often one can be asked for."
+help_url: https://open-api-docs.guesty.com/docs/authentication

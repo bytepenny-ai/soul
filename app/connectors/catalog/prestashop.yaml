@@ -1,0 +1,52 @@
+# Provider: PrestaShop SA, France (Paris). Checked 2026-12-05 against the restricted-country list.
+# A PrestaShop store's webservice with a webservice key as username and an empty password.
+connector: prestashop
+version: 1
+title: PrestaShop
+description: "Orders, customers and products in a PrestaShop store."
+base_url: "https://{{ secret.host }}/api"
+auth: {type: basic, extra_fields: [host], labels: {username: Webservice key, password: "Leave empty", host: "Store address, like shop.acme.com"}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_orders:
+    title: List recent orders
+    returns: list
+    item_fields: {id: "the order's id", reference: "its reference", id_customer: "who", current_state: "its state id", total_paid: "amount", payment: "how it was paid", date_add: "when"}
+    url: /orders
+    query: {output_format: JSON, display: full, sort: "[id_DESC]", limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.orders }}"
+  get_order:
+    title: Read an order
+    url: "/orders/{{ params.id }}"
+    query: {output_format: JSON}
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.order }}"
+  find_customer:
+    title: Find a customer by email
+    returns: list
+    item_fields: {id: "the customer's id", firstname: "first name", lastname: "last name", email: "email", date_add: "when they joined"}
+    url: /customers
+    query: {output_format: JSON, display: full, "filter[email]": "{{ params.email }}"}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body.customers }}"
+  list_products:
+    title: List products
+    returns: list
+    item_fields: {id: "the product's id", name: "its name (per language)", reference: "SKU", price: "price", active: "1 when on sale"}
+    url: /products
+    query: {output_format: JSON, display: "[id,name,reference,price,active]", limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.products }}"
+test:
+  title: Check the connection
+  url: /
+  query: {output_format: JSON}
+  output: "PrestaShop answered"
+help:
+  - "In the PrestaShop back office: Advanced Parameters > Webservice. Turn the webservice on, Add new webservice key, and allow GET on orders, customers and products. Copy the key into username; leave the password empty."
+help_url: https://devdocs.prestashop-project.org/9/webservice/

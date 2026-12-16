@@ -1,0 +1,71 @@
+# Provider: Help Scout PBC, USA (Boston, Massachusetts). Checked 2026-12-05 against the restricted-country list.
+# Help Scout's Mailbox API 2.0 with a private app's id and secret (OAuth client credentials; a token lasts 2 days).
+connector: helpscout
+version: 1
+title: Help Scout
+description: "Conversations, customers and mailboxes in Help Scout's shared inbox."
+base_url: https://api.helpscout.net/v2
+auth:
+  type: session
+  session:
+    url: https://api.helpscout.net/v2/oauth2/token
+    method: POST
+    form: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 160000
+  labels: {client_id: App ID, client_secret: App Secret}
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  list_conversations:
+    title: List conversations
+    returns: list
+    item_fields:
+      id: "the conversation's id"
+      number: "its number"
+      subject: "the subject"
+      status: "active, pending, closed..."
+      preview: "the start of the last message"
+      primaryCustomer: "object: email, first, last"
+      createdAt: "when"
+    url: /conversations
+    query: {status: "{{ params.status }}", mailbox: "{{ params.mailbox_id }}", query: "{{ params.search }}"}
+    params:
+      status: {type: string, default: active, description: "active, pending, closed, spam or all"}
+      mailbox_id: {type: string}
+      search: {type: string, description: "Like (email:\"dana@acme.com\")"}
+    output: "{{ response.body._embedded.conversations }}"
+  reply:
+    title: Reply to a conversation
+    method: POST
+    url: "/conversations/{{ params.id }}/reply"
+    body: {customer: {email: "{{ params.customer_email }}"}, text: "{{ params.text }}", draft: "{{ params.draft }}"}
+    params:
+      id: {type: integer, required: true}
+      customer_email: {type: string, required: true}
+      text: {type: string, required: true}
+      draft: {type: boolean, default: true, description: "true: saved as a draft for a person to send"}
+    output: "Replied"
+  add_note:
+    title: Add a note to a conversation
+    method: POST
+    url: "/conversations/{{ params.id }}/notes"
+    body: {text: "{{ params.text }}"}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+    output: "Noted"
+  list_mailboxes:
+    title: List the mailboxes
+    returns: list
+    item_fields: {id: "the mailbox's id", name: "its name", email: "its address"}
+    url: /mailboxes
+    output: "{{ response.body._embedded.mailboxes }}"
+test:
+  title: Check the connection
+  url: /users/me
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.firstName }} {{ response.body.lastName }}"
+help:
+  - "In Help Scout: your avatar > Your Profile > My Apps > Create My App (any redirect address). Copy the App ID and App Secret."
+help_url: https://secure.helpscout.net/users/apps/

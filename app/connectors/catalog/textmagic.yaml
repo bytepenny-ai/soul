@@ -1,0 +1,48 @@
+# Provider: TextMagic Ltd, United Kingdom (London); team in Estonia. Checked 2026-12-05 against the restricted-country list.
+# TextMagic's REST API v2 with the account's username and an API key (two headers).
+connector: textmagic
+version: 1
+title: TextMagic
+description: "Send SMS messages and read replies with TextMagic."
+base_url: https://rest.textmagic.com/api/v2
+auth:
+  type: api_key
+  header: X-TM-Key
+  extra_fields: [tm_username]
+  labels: {token: API key, tm_username: TextMagic username}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /messages
+    headers: {X-TM-Username: "{{ secret.tm_username }}"}
+    body: {text: "{{ params.text }}", phones: "{{ params.to }}", from: "{{ params.from }}"}
+    params:
+      to: {type: string, required: true, description: "Numbers with their country code, comma separated, like 972501234567"}
+      text: {type: string, required: true}
+      from: {type: string, description: "A sender id your account may use"}
+    output: {id: "{{ response.body.id }}", sessionId: "{{ response.body.sessionId }}"}
+  list_replies:
+    title: List received messages
+    returns: list
+    item_fields:
+      id: "the message's id"
+      sender: "who sent it"
+      text: "the text"
+      messageTime: "when"
+    url: /replies
+    headers: {X-TM-Username: "{{ secret.tm_username }}"}
+    query: {limit: "{{ params.limit }}", orderBy: messageTime, direction: desc}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.resources }}"
+test:
+  title: Check the connection
+  url: /user
+  headers: {X-TM-Username: "{{ secret.tm_username }}"}
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.username }}"
+help:
+  - "In TextMagic: Settings > API settings > Add new API key. Copy it, and your TextMagic username."
+help_url: https://my.textmagic.com/online/api/rest-api/keys

@@ -1,0 +1,66 @@
+# Provider: Mollie B.V., Netherlands (Amsterdam). Checked 2026-11-29 against the restricted-country list.
+# Mollie (payments in Europe) with an API key (Developers > API keys): live_... or test_... for test payments.
+connector: mollie
+version: 1
+title: Mollie
+description: "Payments and payment links in Mollie: create, check and list (cards, iDEAL, SEPA, Bancontact ...)."
+base_url: https://api.mollie.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_payments:
+    title: List payments
+    returns: list
+    item_fields:
+      id: "the payment's id"
+      status: "open, paid, failed, canceled, expired ..."
+      amount: "object: currency and value"
+      description: "what it is for"
+      method: "how it was paid"
+      createdAt: "ISO time"
+    url: /payments
+    query: {limit: "{{ params.limit }}", from: "{{ params.from }}"}
+    params:
+      limit: {type: integer, default: 25}
+      from: {type: string, description: "A payment id: list the ones after it"}
+    output: "{{ response.body._embedded.payments }}"
+  get_payment:
+    title: Check a payment
+    url: "/payments/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: "{{ response.body }}"
+  create_payment_link:
+    title: Create a payment link
+    method: POST
+    url: /payment-links
+    body:
+      amount: {currency: "{{ params.currency }}", value: "{{ params.amount }}"}
+      description: "{{ params.description }}"
+      redirectUrl: "{{ params.redirect_url }}"
+    params:
+      amount: {type: string, required: true, description: "With two decimals, like 10.00"}
+      currency: {type: string, default: EUR, description: "ISO code, like EUR, USD or GBP"}
+      description: {type: string, required: true}
+      redirect_url: {type: string, description: "Where the payer goes after paying"}
+    output: {id: "{{ response.body.id }}", link: "{{ response.body._links.paymentLink.href }}"}
+  list_refunds:
+    title: List refunds
+    returns: list
+    item_fields:
+      id: "the refund's id"
+      paymentId: "the payment"
+      amount: "object: currency and value"
+      status: "queued, pending, processing, refunded, failed"
+    url: /refunds
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body._embedded.refunds }}"
+test:
+  title: Check the connection
+  url: /methods
+  query: {include: ""}
+help:
+  - "In Mollie: Developers > API keys. Copy the Live key (or the Test key to try) into token."
+help_url: https://docs.mollie.com/reference/overview

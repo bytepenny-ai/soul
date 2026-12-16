@@ -1,0 +1,40 @@
+# Provider: Snap Inc., USA (Santa Monica, California). Checked 2026-12-01 against the restricted-country list.
+connector: snap_conversions
+version: 1
+title: Snap Conversions API
+description: Send purchases and sign-ups from your server to Snapchat, to measure ads.
+base_url: https://tr.snapchat.com/v3
+auth:
+  type: api_key
+  query_param: access_token
+  extra_fields:
+  - pixel_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_events:
+    title: Send conversion events
+    method: POST
+    url: /{{ secret.pixel_id }}/events
+    body:
+      data: '{{ params.data }}'
+    params:
+      data:
+        type: array
+        required: true
+        description: 'Events, like [{"event_name": "PURCHASE", "event_time": 1764547200, "action_source": "WEB", "user_data": {"em": ["<sha256
+          of the lowercase email>"]}, "custom_data": {"currency": "USD", "value": 20}}]'
+    output: '{{ response.body }}'
+help:
+- 'In Snap Ads Manager: Events Manager > your pixel > Conversions API > generate a token. token: that token; pixel_id: the pixel''s id.'
+help_url: https://developers.snap.com/api/marketing-api/Conversions-API/UsingTheAPI
+test:
+  title: Check the connection
+  method: POST
+  url: /{{ secret.pixel_id }}/events/validate
+  body:
+    data: []
+  accept_status:
+  - 400
+  - 422

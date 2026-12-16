@@ -1,0 +1,25 @@
+# Provider: CERN (European Organization for Nuclear Research), Switzerland (Geneva). Checked 2026-12-05 against the restricted-country list.
+# Zenodo's public records API: no account needed for searching published records.
+connector: zenodo
+version: 1
+title: Zenodo
+description: "Search research outputs on Zenodo: datasets, papers, software."
+base_url: https://zenodo.org/api
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search:
+    title: Search records
+    returns: list
+    item_fields: {id: "the record's id", doi: "its DOI", metadata: "object: title, publication_date, resource_type, creators", links: "object: self_html (its page)"}
+    url: /records
+    query: {q: "{{ params.query }}", size: "{{ params.limit }}", sort: "{{ params.sort }}", type: "{{ params.type }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 10}
+      sort: {type: string, default: bestmatch, description: "bestmatch or mostrecent"}
+      type: {type: string, description: "dataset, publication, software..."}
+    output: "{{ response.body.hits.hits }}"
+help:
+  - "Nothing to connect: published Zenodo records are public."
+help_url: https://developers.zenodo.org/

@@ -1,0 +1,95 @@
+# Zendesk Support with an API token (Admin Center > Apps and integrations > Zendesk API). username: your email
+# followed by /token (e.g. dana@acme.com/token); password: the token; subdomain: the part before .zendesk.com.
+connector: zendesk
+version: 1
+title: Zendesk
+description: Create, read and update support tickets.
+base_url: "https://{{ secret.subdomain }}.zendesk.com/api/v2"
+auth: {type: basic, extra_fields: [subdomain]}
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  create_ticket:
+    title: Create a ticket
+    method: POST
+    url: /tickets.json
+    body:
+      ticket:
+        subject: "{{ params.subject }}"
+        comment: {body: "{{ params.text }}", public: "{{ params.public }}"}
+        requester: {email: "{{ params.requester_email }}"}
+        priority: "{{ params.priority }}"
+        tags: "{{ params.tags }}"
+    params:
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+      requester_email: {type: string, required: true}
+      priority: {type: string, default: normal, description: "low, normal, high or urgent"}
+      tags: {type: array, default: [], description: "Tags to put on it (no spaces)"}
+      public: {type: boolean, default: true, description: "false: the first comment is an internal note, so Zendesk does not email the requester"}
+    output: {id: "{{ response.body.ticket.id }}", status: "{{ response.body.ticket.status }}"}
+  get_ticket:
+    title: Read a ticket
+    url: "/tickets/{{ params.id }}.json"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.ticket }}"
+  add_comment:
+    title: Reply on a ticket
+    method: PUT
+    url: "/tickets/{{ params.id }}.json"
+    body: {ticket: {comment: {body: "{{ params.text }}", public: "{{ params.public }}"}}}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+      public: {type: boolean, default: true, description: "false: an internal note"}
+  update_ticket:
+    title: Change a ticket
+    method: PUT
+    url: "/tickets/{{ params.id }}.json"
+    body: {ticket: "{{ params.changes }}"}
+    params:
+      id: {type: integer, required: true}
+      changes: {type: object, required: true, description: "e.g. {status: solved, priority: high}"}
+  list_comments:
+    title: List the comments of a ticket (newest first)
+    returns: list
+    item_fields:
+      id: "the comment's id"
+      body: "its text"
+      public: "true for a public reply, false for an internal note"
+      author_id: "who wrote it (a user id)"
+      created_at: "when, ISO time"
+    url: "/tickets/{{ params.id }}/comments.json"
+    query: {sort_order: desc, per_page: "{{ params.limit }}"}
+    params:
+      id: {type: integer, required: true}
+      limit: {type: integer, default: 30}
+    output: "{{ response.body.comments }}"
+  search:
+    title: Find tickets
+    returns: list
+    item_fields:
+      "id": "ticket number"
+      "subject": "subject"
+      "description": "first comment"
+      "status": "new, open, pending, solved..."
+      "priority": "low, normal, high, urgent"
+      "requester_id": "requester's user id"
+      "tags": "list of tags"
+      "created_at": "when, ISO time"
+      "updated_at": "last change, ISO time"
+      "url": "API address of the ticket"
+    url: /search.json
+    query: {query: "type:ticket {{ params.query }}"}
+    params:
+      query: {type: string, required: true, description: "e.g. status:open requester:dana@acme.com"}
+    output: "{{ response.body.results }}"
+test:  # Zendesk answers wrong logins with an anonymous user (no id), not an error
+  title: Check the connection
+  url: /users/me.json
+  ok_when: "{{ response.body.user.id }}"
+  output: "{{ response.body.user.name }}"
+help:
+  - "In Zendesk Admin Center: Apps and integrations > APIs > API tokens (older accounts: Zendesk API, with Token access on) > Add API token."
+  - "username: your agent email followed by /token (dana@acme.com/token). password: the API token."
+  - "subdomain: the first part of your Zendesk address (acme for acme.zendesk.com)."

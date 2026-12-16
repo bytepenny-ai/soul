@@ -1,0 +1,164 @@
+# Provider: Buffer, Inc., USA (San Francisco, California). Checked 2026-12-01 against the restricted-country list.
+connector: buffer
+version: 1
+title: Buffer
+description: Schedule posts to many social networks and list them with Buffer.
+base_url: https://api.buffer.com
+auth:
+  type: oauth2
+  authorize_url: https://auth.buffer.com/auth
+  token_url: https://auth.buffer.com/token
+  scopes:
+  - posts:read
+  - posts:write
+  - account:read
+  - offline_access
+  authorize_params:
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_organizations:
+    title: List my organizations
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    method: POST
+    url: ''
+    body:
+      query: query { account { organizations { id name } } }
+    output: '{{ response.body.data.account.organizations }}'
+  list_channels:
+    title: List an organization's channels
+    returns: list
+    item_fields:
+      id: the channel's id
+      name: its name
+      service: the network, like linkedin or instagram
+      isQueuePaused: true if paused
+    method: POST
+    url: ''
+    body:
+      query: 'query { channels(input: { organizationId: "{{ params.organization_id }}" }) { id name displayName service isQueuePaused } }'
+    params:
+      organization_id:
+        pick: organizations
+        type: string
+        required: true
+        pattern: '[A-Za-z0-9_-]+'
+    output: '{{ response.body.data.channels }}'
+  create_post:
+    title: Add a post to a channel's queue
+    method: POST
+    url: ''
+    body:
+      query: 'mutation CreatePost($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id text dueAt } }
+        ... on MutationError { message } } }'
+      variables:
+        input:
+          channelId: '{{ params.channel_id }}'
+          text: '{{ params.text }}'
+          schedulingType: automatic
+          mode: addToQueue
+    params:
+      channel_id:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+    output: '{{ response.body.data.createPost }}'
+  schedule_post:
+    title: Schedule a post for a time
+    method: POST
+    url: ''
+    body:
+      query: 'mutation CreatePost($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id text dueAt } }
+        ... on MutationError { message } } }'
+      variables:
+        input:
+          channelId: '{{ params.channel_id }}'
+          text: '{{ params.text }}'
+          schedulingType: automatic
+          mode: customScheduled
+          dueAt: '{{ params.due_at }}'
+    params:
+      channel_id:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+      due_at:
+        type: string
+        required: true
+        description: UTC time, like 2026-12-05T09:00:00Z
+    output: '{{ response.body.data.createPost }}'
+  create_image_post:
+    title: Add a post with a picture to a channel's queue
+    method: POST
+    url: ''
+    body:
+      query: 'mutation CreatePost($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id text dueAt } }
+        ... on MutationError { message } } }'
+      variables:
+        input:
+          channelId: '{{ params.channel_id }}'
+          text: '{{ params.text }}'
+          schedulingType: automatic
+          mode: addToQueue
+          assets:
+          - image:
+              url: '{{ params.image_url }}'
+    params:
+      channel_id:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+      image_url:
+        type: string
+        required: true
+        description: A public address of the picture
+    output: '{{ response.body.data.createPost }}'
+  list_posts:
+    title: List posts of an organization
+    returns: list
+    item_fields:
+      node: 'object: id, text, dueAt, channelId'
+    method: POST
+    url: ''
+    body:
+      query: 'query { posts(first: {{ params.limit }}, input: { organizationId: "{{ params.organization_id }}", filter: { status: [{{ params.status
+        }}] } }) { edges { node { id text dueAt channelId } } } }'
+    params:
+      organization_id:
+        pick: organizations
+        type: string
+        required: true
+        pattern: '[A-Za-z0-9_-]+'
+      status:
+        type: string
+        default: sent
+        description: sent, scheduled, draft or error
+        pattern: '[a-z]+'
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.data.posts.edges }}'
+test:
+  title: Check the connection
+  url: ''
+  method: POST
+  body:
+    query: query { account { organizations { id name } } }
+help:
+- 'At publish.buffer.com/settings/api: create an API client (a confidential one has a client id and secret) and add Soul''s redirect address.'
+- Buffer's older REST API is closed to new apps and ends on 1 February 2027; this connector uses the new GraphQL one.
+- 'Buffer answers 200 even for errors: a failed step shows the message inside the result.'
+help_url: https://developers.buffer.com/
+picks:
+  organizations: {action: list_organizations, value: id, label: name}

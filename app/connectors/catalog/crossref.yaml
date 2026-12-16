@@ -1,0 +1,48 @@
+# Provider: Publishers International Linking Association, Inc. (Crossref), USA (Lynnfield, Massachusetts). Checked 2026-12-01 against the restricted-country list.
+connector: crossref
+version: 1
+title: Crossref
+description: Look up scholarly papers and their DOIs in Crossref.
+base_url: https://api.crossref.org
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_works:
+    title: Search papers
+    returns: list
+    item_fields:
+      DOI: its DOI
+      title: 'list: its title'
+      publisher: publisher
+      is-referenced-by-count: citations
+    url: /works
+    headers: &id001
+      User-Agent: Soul (https://bytepenny.com)
+    query:
+      query: '{{ params.query }}'
+      rows: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.message.items }}'
+  get_work:
+    title: Read a paper by its DOI
+    url: /works/{{ params.doi }}
+    headers: *id001
+    params:
+      doi:
+        type: string
+        required: true
+        description: Like 10.1038/nature12373
+        url_encode: true
+    output: '{{ response.body.message }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://www.crossref.org/documentation/retrieve-metadata/rest-api/

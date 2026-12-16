@@ -1,0 +1,77 @@
+# Twilio SendGrid v3 with an API key (Settings > API Keys). The sender address must be verified in SendGrid.
+connector: sendgrid
+version: 1
+title: SendGrid
+description: Send emails (plain or with a dynamic template).
+base_url: https://api.sendgrid.com/v3
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 1}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /mail/send
+    body:
+      personalizations: [{to: [{email: "{{ params.to }}"}]}]
+      from: {email: "{{ params.from }}", name: "{{ params.from_name }}"}
+      subject: "{{ params.subject }}"
+      content: [{type: "{{ params.content_type }}", value: "{{ params.text }}"}]
+    params:
+      to: {type: string, required: true, description: "One address"}
+      from: {type: string, required: true, description: "A verified sender address"}
+      from_name: {type: string, description: "The name shown as the sender"}
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+      content_type: {type: string, default: text/plain, pattern: "text/plain|text/html", description: "text/plain or text/html"}
+    output: {sent: "{{ response.status }}"}
+  send_email_rich:
+    title: Send an email with a plain-text and an HTML part
+    method: POST
+    url: /mail/send
+    body:
+      personalizations: [{to: [{email: "{{ params.to }}"}]}]
+      from: {email: "{{ params.from }}", name: "{{ params.from_name }}"}
+      subject: "{{ params.subject }}"
+      content: [{type: text/plain, value: "{{ params.text }}"}, {type: text/html, value: "{{ params.html }}"}]
+    params:
+      to: {type: string, required: true, description: "One address"}
+      from: {type: string, required: true, description: "A verified sender address"}
+      from_name: {type: string, description: "The name shown as the sender"}
+      subject: {type: string, required: true}
+      text: {type: string, required: true, description: "The plain-text part"}
+      html: {type: string, required: true, description: "The HTML part"}
+    output: {sent: "{{ response.status }}"}
+  send_template:
+    title: Send an email from a dynamic template
+    method: POST
+    url: /mail/send
+    body:
+      personalizations: [{to: [{email: "{{ params.to }}"}], dynamic_template_data: "{{ params.data }}"}]
+      from: {email: "{{ params.from }}"}
+      template_id: "{{ params.template_id }}"
+    params:
+      to: {type: string, required: true}
+      from: {type: string, required: true}
+      template_id: {type: string, required: true, pattern: "d-[0-9a-f]{32}", description: "Like d-0123..., from List templates"}
+      data: {type: object, default: {}, description: "The template's values, like {\"name\": \"Dana\"}"}
+    output: {sent: "{{ response.status }}"}
+  list_templates:
+    title: List dynamic templates
+    returns: list
+    item_fields: {id: "the template's id (d-...)", name: "its name", updated_at: "when it last changed"}
+    url: /templates
+    query: {generations: dynamic, page_size: 50}
+    output: "{{ response.body.result }}"
+test:
+  title: Check the connection
+  url: /scopes
+  output: "{{ response.body.scopes }}"
+access:
+  - name: templates
+    title: Templates
+    actions: [list_templates]
+    call: {title: Templates, url: /templates, query: {generations: dynamic, page_size: 1}}
+help:
+  - "SendGrid > Settings > API Keys > Create API Key. Restricted Access: Mail Send (Full), and Template Engine (Read) to list templates. Copy the key (SG....) into token; it's shown once."
+  - "Settings > Sender Authentication: verify the address (or the domain) you send from."
+help_url: https://app.sendgrid.com/settings/api_keys

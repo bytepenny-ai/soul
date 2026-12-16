@@ -1,0 +1,50 @@
+# Provider: Wikimedia Foundation, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: wikipedia
+version: 1
+title: Wikipedia
+description: Search Wikipedia and read the summary of an article.
+base_url: https://en.wikipedia.org
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search articles
+    returns: list
+    item_fields:
+      title: the article
+      snippet: a piece of text
+      pageid: its id
+    url: /w/api.php
+    headers: &id001
+      User-Agent: Soul (https://bytepenny.com)
+    query:
+      action: query
+      list: search
+      format: json
+      srsearch: '{{ params.query }}'
+      srlimit: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.query.search }}'
+  summary:
+    title: Read an article's summary
+    url: /api/rest_v1/page/summary/{{ params.title }}
+    headers: *id001
+    params:
+      title:
+        type: string
+        required: true
+        description: Like Tel_Aviv
+        url_encode: true
+    output: '{{ response.body }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://www.mediawiki.org/wiki/API:Main_page

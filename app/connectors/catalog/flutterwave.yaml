@@ -1,0 +1,59 @@
+# Provider: Flutterwave Inc., USA (San Francisco), operating mainly in Nigeria. Checked 2026-12-01 against the restricted-country list.
+connector: flutterwave
+version: 1
+title: Flutterwave
+description: 'Payments and balances in Flutterwave: list and verify.'
+base_url: https://api.flutterwave.com/v3
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_transactions:
+    title: List the transactions
+    returns: list
+    item_fields:
+      id: the id
+      tx_ref: your reference
+      amount: amount
+      currency: currency
+      status: state
+    url: /transactions
+    query:
+      from: '{{ params.from }}'
+      to: '{{ params.to }}'
+      status: '{{ params.status }}'
+    params:
+      from:
+        type: string
+        description: Like 2026-12-01
+      to:
+        type: string
+      status:
+        type: string
+    output: '{{ response.body.data }}'
+  verify:
+    title: Check a payment by your reference
+    url: /transactions/verify_by_reference
+    query:
+      tx_ref: '{{ params.tx_ref }}'
+    params:
+      tx_ref:
+        type: string
+        required: true
+    output: '{{ response.body.data }}'
+  balances:
+    title: Read the balances
+    returns: list
+    item_fields:
+      currency: currency
+      available_balance: what can be used
+    url: /balances
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /balances
+help:
+- 'At dashboard.flutterwave.com: Settings > API Keys > copy the secret key.'
+help_url: https://developer.flutterwave.com/docs

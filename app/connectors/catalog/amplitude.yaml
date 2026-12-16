@@ -1,0 +1,42 @@
+# Provider: Amplitude, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Amplitude's Dashboard REST API with a project's API key as username and secret key as password (US data center).
+connector: amplitude
+version: 1
+title: Amplitude
+description: "Event counts and user activity from Amplitude product analytics."
+base_url: https://amplitude.com/api/2
+auth: {type: basic, labels: {username: API key, password: Secret key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  event_counts:
+    title: Count an event by day
+    url: /events/segmentation
+    query: {e: {$json: {event_type: "{{ params.event }}"}}, start: "{{ params.from }}", end: "{{ params.to }}", m: uniques}
+    params:
+      event: {type: string, required: true, description: "The event's name, like Purchase"}
+      from: {type: string, required: true, description: "Like 20261201", pattern: "^[0-9]{8}$"}
+      to: {type: string, required: true, description: "Like 20261207", pattern: "^[0-9]{8}$"}
+    output: "{{ response.body.data }}"
+  find_user:
+    title: Find a user
+    url: /usersearch
+    query: {user: "{{ params.user }}"}
+    params:
+      user: {type: string, required: true, description: "A user id, device id or Amplitude id"}
+    output: "{{ response.body.matches }}"
+  user_activity:
+    title: Read a user's recent events
+    url: /useractivity
+    query: {user: "{{ params.amplitude_id }}", limit: "{{ params.limit }}"}
+    params:
+      amplitude_id: {type: integer, required: true, description: "From Find a user"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.events }}"
+test:
+  title: Check the connection
+  url: /events/list
+  ok_when: "{{ response.body.data }}"
+  output: "Amplitude answered"
+help:
+  - "In Amplitude: Settings > Organization settings > Projects > your project. Copy the API Key and Secret Key."
+help_url: https://amplitude.com/docs/apis/analytics/dashboard-rest

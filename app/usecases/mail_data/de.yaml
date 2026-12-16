@@ -1,0 +1,97 @@
+# Shipped wording of each system's emails, in German. {words} in braces are filled in when the email is sent.
+helpdesk:
+  confirmation:
+    subject: "Wir haben Ihre Anfrage erhalten ({ticket})"
+    text: |
+      Guten Tag {name},
+
+      vielen Dank für Ihre Nachricht. Ihre Anfrage „{subject}“ hat die Nummer {ticket}. Wir antworten Ihnen per E-Mail.
+
+      {from_name}
+  reply:
+    subject: "Re: {subject} ({ticket})"
+    text: |
+      {reply}
+
+      {from_name}
+      Vorgang {ticket}
+  resolved:
+    subject: "Ihre Anfrage ist erledigt ({ticket})"
+    text: |
+      Guten Tag,
+
+      Ihre Anfrage „{subject}“ ({ticket}) wurde als erledigt markiert. Wenn Sie weiterhin Hilfe benötigen, antworten Sie auf diese E-Mail und wir sehen es uns erneut an.
+
+      {from_name}
+crm:
+  lead_received:
+    subject: "Vielen Dank für Ihre Nachricht"
+    text: |
+      Guten Tag {name},
+
+      vielen Dank für Ihre Nachricht. Wir haben sie erhalten und melden uns bald bei Ihnen.
+
+      {from_name}
+  team_alert:
+    subject: "Neue Anfrage: {name}"
+    text: |
+      Es ist eine neue Anfrage eingegangen.
+
+      Name: {name}
+      E-Mail: {email}
+      Telefon: {phone}
+      Firma: {company}
+      Quelle: {source}
+
+      Nachricht:
+      {message}
+
+      Sie steht in Ihrem CRM als neuer Vorgang.
+  follow_up:
+    subject: "{subject}"
+    text: |
+      Guten Tag {name},
+
+      {text}
+
+      {from_name}
+  sequence_1:
+    subject: "Nachgefragt: {subject}"
+    text: |
+      Guten Tag {name},
+
+      ich möchte kurz an meine letzte E-Mail anknüpfen. Wäre das für {company} interessant? Eine kurze Antwort genügt, gern schicke ich weitere Details.
+
+      {from_name}
+
+      Wenn Sie diese E-Mails nicht mehr erhalten möchten, antworten Sie mit STOP, und wir schreiben Ihnen nicht mehr.
+  sequence_2:
+    subject: "Ihre Meinung? {subject}"
+    text: |
+      Guten Tag {name},
+
+      ich weiß, wie voll der Kalender sein kann, daher eine kurze Erinnerung. Wenn es gerade nicht passt, sagen Sie es mir einfach, und ich melde mich später wieder.
+
+      {from_name}
+
+      Wenn Sie diese E-Mails nicht mehr erhalten möchten, antworten Sie mit STOP, und wir schreiben Ihnen nicht mehr.
+  sequence_3:
+    subject: "Letzte Nachricht: {subject}"
+    text: |
+      Guten Tag {name},
+
+      dies ist vorerst meine letzte Nachfrage. Wenn es später nützlich wird, antworten Sie einfach auf diese E-Mail, und ich knüpfe daran an.
+
+      {from_name}
+
+      Wenn Sie diese E-Mails nicht mehr erhalten möchten, antworten Sie mit STOP, und wir schreiben Ihnen nicht mehr.
+  digest:
+    subject: "Fällige Nachfassungen: {count}"
+    text: |
+      Diese Vorgänge brauchen heute eine Nachfassung oder sind überfällig:
+
+      {list}
+
+      Öffnen Sie das CRM-Dashboard, um sie zu bearbeiten.
+
+      {from_name}

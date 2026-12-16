@@ -1,0 +1,51 @@
+# Provider: Bluesky Social, PBC, USA (Seattle, Washington; remote team). Checked 2026-12-05 against the restricted-country list.
+# Bluesky with your handle and an app password (Settings > Privacy and security > App passwords).
+connector: bluesky
+version: 1
+title: Bluesky
+description: "Post to Bluesky and search public posts."
+base_url: https://bsky.social/xrpc
+auth:
+  type: session
+  session:
+    url: https://bsky.social/xrpc/com.atproto.server.createSession
+    method: POST
+    body: {identifier: "{{ secret.username }}", password: "{{ secret.password }}"}
+    fields: [username, password]
+    token: "{{ response.body.accessJwt }}"
+    ttl_seconds: 5400
+  labels: {username: "Handle, like acme.bsky.social", password: App password}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  post:
+    title: Post
+    method: POST
+    url: /com.atproto.repo.createRecord
+    body:
+      repo: "{{ params.handle }}"
+      collection: app.bsky.feed.post
+      record: {$type: app.bsky.feed.post, text: "{{ params.text }}", createdAt: "{{ params.created_at }}", langs: ["{{ params.language }}"]}
+    params:
+      handle: {type: string, required: true, description: "Your handle, like acme.bsky.social"}
+      text: {type: string, required: true, description: "Up to 300 characters"}
+      created_at: {type: string, required: true, description: "Now, ISO time UTC like 2026-12-05T09:00:00Z"}
+      language: {type: string, default: en}
+    output: {uri: "{{ response.body.uri }}"}
+  search_posts:
+    title: Search public posts
+    returns: list
+    item_fields: {uri: "the post's id", record: "object: text, createdAt", author: "object: handle, displayName", likeCount: "likes", repostCount: "reposts"}
+    url: /app.bsky.feed.searchPosts
+    query: {q: "{{ params.query }}", limit: "{{ params.limit }}", sort: latest}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.posts }}"
+test:
+  title: Check the connection
+  url: /com.atproto.server.getSession
+  ok_when: "{{ response.body.did }}"
+  output: "@{{ response.body.handle }}"
+help:
+  - "In Bluesky: Settings > Privacy and security > App passwords > Add App Password. Use it with your handle (never your main password)."
+help_url: https://bsky.app/settings/app-passwords

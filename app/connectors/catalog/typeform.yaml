@@ -1,0 +1,57 @@
+# Provider: Typeform S.L., Spain (Barcelona). Checked 2026-11-29 against the restricted-country list.
+# Typeform with a personal access token (Account > Personal tokens). Accounts on the EU data center use another
+# address (api.eu.typeform.com): use the HTTP connector for those.
+connector: typeform
+version: 1
+title: Typeform
+description: "Forms and what people answered: surveys, feedback (NPS), sign-ups, requests."
+base_url: https://api.typeform.com
+auth: {type: bearer}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  list_forms:
+    title: List forms
+    returns: list
+    item_fields:
+      id: "the form's id"
+      title: "its title"
+      last_updated_at: "ISO time"
+    url: /forms
+    query: {search: "{{ params.search }}", page_size: "{{ params.limit }}"}
+    params:
+      search: {type: string, description: "Words in the title"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.items }}"
+  get_form:
+    title: Read a form's questions
+    url: "/forms/{{ params.form }}"
+    params:
+      form: {type: string, required: true, pattern: "[A-Za-z0-9]+", description: "The form's id"}
+    output: "{{ response.body }}"
+  list_responses:
+    title: Read a form's answers
+    returns: list
+    item_fields:
+      response_id: "the answer's id"
+      submitted_at: "ISO time"
+      answers: "list: each has the field and its value (text, number, choice ...)"
+      hidden: "object: hidden fields sent in the link"
+      calculated: "object: the score, if the form has one"
+    url: "/forms/{{ params.form }}/responses"
+    query: {page_size: "{{ params.limit }}", since: "{{ params.since }}", until: "{{ params.until }}", after: "{{ params.after }}", completed: "{{ params.completed }}"}
+    params:
+      form: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+      limit: {type: integer, default: 25}
+      since: {type: string, description: "Only answers from this time (ISO, like 2026-11-01T00:00:00Z)"}
+      until: {type: string}
+      after: {type: string, description: "Answers after this response_id, to read the next page"}
+      completed: {type: boolean, description: "True: only fully completed answers"}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "{{ response.body.alias }}"
+help:
+  - "In Typeform: your picture > Account > Personal tokens > Generate a new token. Allow forms:read and responses:read."
+  - "Copy the token into token. A form's id is in its address after /to/ or /form/."
+help_url: https://www.typeform.com/developers/get-started/personal-access-token/

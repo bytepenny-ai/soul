@@ -1,0 +1,33 @@
+# Provider: U.S. National Library of Medicine (NIH), USA (Bethesda, Maryland). Checked 2026-12-01 against the restricted-country list.
+# ClinicalTrials.gov, the public register of clinical studies worldwide. No account or key.
+connector: clinicaltrials
+version: 1
+title: ClinicalTrials.gov
+description: "Find clinical studies by condition, medicine or place, and read their status and eligibility."
+base_url: https://clinicaltrials.gov/api/v2
+auth: {type: none}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  search_studies:
+    title: Search studies
+    returns: list
+    item_fields:
+      protocolSection: "object: identification (nctId, briefTitle), status, sponsor, eligibility"
+    url: /studies
+    query: {"query.cond": "{{ params.condition }}", "query.intr": "{{ params.intervention }}", "query.locn": "{{ params.location }}", "filter.overallStatus": "{{ params.status }}", pageSize: "{{ params.limit }}"}
+    params:
+      condition: {type: string, description: "A disease or condition"}
+      intervention: {type: string, description: "A medicine or treatment"}
+      location: {type: string, description: "A city or country"}
+      status: {type: string, description: "Like RECRUITING"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.studies }}"
+  get_study:
+    title: Read a study
+    url: "/studies/{{ params.nct_id }}"
+    params:
+      nct_id: {type: string, required: true, url_encode: true, description: "Like NCT04280705"}
+    output: "{{ response.body }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://clinicaltrials.gov/data-api/api

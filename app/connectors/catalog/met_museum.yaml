@@ -1,0 +1,35 @@
+# Provider: The Metropolitan Museum of Art, USA (New York, New York). Checked 2026-12-05 against the restricted-country list.
+# The Met Collection API (search is v1.1 since v1's was retired on 2026-10-01). Free and open: no sign-in.
+connector: met_museum
+version: 1
+title: The Met Collection
+description: "Search the Metropolitan Museum of Art's collection and read artworks' details and images."
+base_url: https://collectionapi.metmuseum.org/public/collection/v1
+auth: {type: none}
+rate_limit: {requests: 50, per_seconds: 1}
+actions:
+  search:
+    title: Search artworks (gives ids)
+    url: https://collectionapi.metmuseum.org/public/collection/v1.1/search
+    query: {q: "{{ params.query }}", hasImages: "{{ params.with_images }}", limit: "{{ params.limit }}", offset: "{{ params.offset }}"}
+    params:
+      query: {type: string, required: true}
+      with_images: {type: boolean, default: true}
+      limit: {type: integer, default: 20}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body }}"
+  artwork:
+    title: Read an artwork
+    url: "/objects/{{ params.object_id }}"
+    params:
+      object_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  departments:
+    title: List departments
+    returns: list
+    item_fields: {departmentId: "the department's id", displayName: "its name"}
+    url: /departments
+    output: "{{ response.body.departments }}"
+help:
+  - "Nothing to connect: the Met's collection API is open to everyone."
+help_url: https://metmuseum.github.io/

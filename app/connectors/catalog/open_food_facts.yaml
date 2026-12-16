@@ -1,0 +1,37 @@
+# Provider: Open Food Facts (a non-profit association), France (Paris). Checked 2026-12-01 against the restricted-country list.
+# Open Food Facts, the open database of packaged foods by barcode. No key; it asks that every program names itself in
+# the User-Agent (done below).
+connector: open_food_facts
+version: 1
+title: Open Food Facts
+description: "Look up a packaged food by its barcode: ingredients, allergens, nutrition and score."
+base_url: https://world.openfoodfacts.org
+auth: {type: none}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  get_product:
+    title: Read a product by its barcode
+    url: "/api/v2/product/{{ params.barcode }}.json"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    params:
+      barcode: {type: string, required: true, pattern: "[0-9]+"}
+    output: "{{ response.body.product }}"
+  search_products:
+    title: Search products by words
+    returns: list
+    item_fields:
+      code: "the barcode"
+      product_name: "its name"
+      brands: "the brand"
+      nutriscore_grade: "a to e"
+      allergens: "its allergens"
+    url: /cgi/search.pl
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {search_terms: "{{ params.words }}", search_simple: "1", action: process, json: "1", page_size: "{{ params.limit }}"}
+    params:
+      words: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.products }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://openfoodfacts.github.io/openfoodfacts-server/api/

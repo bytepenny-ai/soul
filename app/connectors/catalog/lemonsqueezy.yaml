@@ -1,0 +1,58 @@
+# Provider: Lemon Squeezy, LLC (part of Stripe), USA. Checked 2026-11-29 against the restricted-country list.
+# Lemon Squeezy (selling software and digital products, a merchant of record) with an API key (Settings > API).
+connector: lemonsqueezy
+version: 1
+title: Lemon Squeezy
+description: "Orders, customers and subscriptions of digital products sold through Lemon Squeezy."
+base_url: https://api.lemonsqueezy.com/v1
+auth: {type: bearer}
+rate_limit: {requests: 300, per_seconds: 60}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields:
+      id: "the order's id"
+      attributes: "object: status, total, currency, user_email, created_at"
+    url: /orders
+    headers: {Accept: "application/vnd.api+json"}
+    query: {"page[size]": "{{ params.limit }}", "filter[user_email]": "{{ params.email }}"}
+    params:
+      limit: {type: integer, default: 25}
+      email: {type: string, description: "Only this customer's orders"}
+    output: "{{ response.body.data }}"
+  list_customers:
+    title: List customers
+    returns: list
+    item_fields:
+      id: "the customer's id"
+      attributes: "object: name, email, status, total_revenue_currency"
+    url: /customers
+    headers: {Accept: "application/vnd.api+json"}
+    query: {"page[size]": "{{ params.limit }}", "filter[email]": "{{ params.email }}"}
+    params:
+      limit: {type: integer, default: 25}
+      email: {type: string}
+    output: "{{ response.body.data }}"
+  list_subscriptions:
+    title: List subscriptions
+    returns: list
+    item_fields:
+      id: "the subscription's id"
+      attributes: "object: status, product_name, user_email, renews_at, ends_at"
+    url: /subscriptions
+    headers: {Accept: "application/vnd.api+json"}
+    query: {"page[size]": "{{ params.limit }}", "filter[status]": "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string, description: "active, cancelled, expired, past_due, paused, on_trial ..."}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users/me
+  headers: {Accept: "application/vnd.api+json"}
+  output: "{{ response.body.data.attributes.email }}"
+help:
+  - "In Lemon Squeezy: Settings > API > Create API key."
+  - "Copy the key into token."
+help_url: https://docs.lemonsqueezy.com/api

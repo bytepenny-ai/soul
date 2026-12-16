@@ -1,0 +1,41 @@
+# Provider: SumUp Limited, United Kingdom (London). Checked 2026-12-05 against the restricted-country list.
+# SumUp's API with a secret API key (sup_sk_...), from the Developer settings.
+connector: sumup
+version: 1
+title: SumUp
+description: "Card payments taken with SumUp, and online checkouts."
+base_url: https://api.sumup.com
+auth: {type: bearer, extra_fields: [merchant_code], labels: {token: Secret API key, merchant_code: Merchant code}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_transactions:
+    title: List recent transactions
+    returns: list
+    item_fields: {id: "the transaction's id", transaction_code: "its code", amount: "amount", currency: "currency", status: "SUCCESSFUL, FAILED, REFUNDED...", payment_type: "POS, ECOM...", timestamp: "when"}
+    url: "/v2.1/merchants/{{ secret.merchant_code }}/transactions/history"
+    query: {limit: "{{ params.limit }}", order: descending, oldest_time: "{{ params.since }}"}
+    params:
+      limit: {type: integer, default: 20}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.items }}"
+  create_checkout:
+    title: Create an online checkout
+    method: POST
+    url: /v0.1/checkouts
+    body: {checkout_reference: "{{ params.reference }}", amount: "{{ params.amount }}", currency: "{{ params.currency }}", merchant_code: "{{ params.merchant_code }}", description: "{{ params.description }}"}
+    params:
+      reference: {type: string, required: true, description: "Your unique order number"}
+      amount: {type: number, required: true, description: "Like 10.50"}
+      currency: {type: string, required: true, description: "Like EUR"}
+      merchant_code: {type: string, required: true}
+      description: {type: string}
+    output: {id: "{{ response.body.id }}", status: "{{ response.body.status }}"}
+test:
+  title: Check the connection
+  url: /v0.1/me
+  ok_when: "{{ response.body.merchant_profile }}"
+  output: "{{ response.body.merchant_profile.merchant_code }}"
+help:
+  - "In SumUp: Settings > For developers > API keys > Create. Copy the secret key (sup_sk_...)."
+  - "Merchant code: in your profile, or in Test's answer."
+help_url: https://me.sumup.com/settings/developer

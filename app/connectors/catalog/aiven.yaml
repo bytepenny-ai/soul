@@ -1,0 +1,38 @@
+# Provider: Aiven Oy, Finland (Helsinki). Checked 2026-12-05 against the restricted-country list.
+# Aiven API with a personal token (User information > Tokens).
+connector: aiven
+version: 1
+title: Aiven
+description: "Projects and managed database services (PostgreSQL, Kafka, MySQL...) in Aiven."
+base_url: https://api.aiven.io/v1
+auth: {type: api_key, header: Authorization, prefix: "aivenv1 ", labels: {token: Personal token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_projects:
+    title: List projects
+    returns: list
+    item_fields: {project_name: "the project's name", default_cloud: "its cloud", estimated_balance: "its balance"}
+    url: /project
+    output: "{{ response.body.projects }}"
+  list_services:
+    title: List a project's services
+    returns: list
+    item_fields: {service_name: "the service's name", service_type: "pg, kafka, mysql...", state: "RUNNING, POWEROFF...", plan: "its plan", cloud_name: "its cloud"}
+    url: "/project/{{ params.project }}/service"
+    params:
+      project: {type: string, required: true, pattern: "^[A-Za-z0-9_-]+$"}
+    output: "{{ response.body.services }}"
+  get_service:
+    title: Read a service
+    url: "/project/{{ params.project }}/service/{{ params.service }}"
+    params:
+      project: {type: string, required: true, pattern: "^[A-Za-z0-9_-]+$"}
+      service: {type: string, required: true, pattern: "^[A-Za-z0-9_-]+$"}
+    output: "{{ response.body.service }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "Aiven answered for {{ response.body.user.user }}"
+help:
+  - "In the Aiven Console: User information (top right) > Tokens > Generate token. Copy it."
+help_url: https://aiven.io/docs/platform/howto/create_authentication_token

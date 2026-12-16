@@ -1,0 +1,41 @@
+# Provider: Deutsche Post AG (DHL Group), Germany (Bonn). Checked 2026-12-05 against the restricted-country list.
+# DHL Shipment Tracking - Unified API with an API key (developer.dhl.com > My apps).
+connector: dhl
+version: 1
+title: DHL
+description: "Track DHL parcels and express shipments, and find DHL service points."
+base_url: https://api-eu.dhl.com
+auth: {type: api_key, header: DHL-API-Key, labels: {token: API key}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  track:
+    title: Track a shipment
+    returns: list
+    item_fields: {id: "the tracking number", service: "the DHL service", status: "its latest status", estimatedTimeOfDelivery: "expected", events: "its history"}
+    url: /track/shipments
+    query: {trackingNumber: "{{ params.tracking_number }}", language: "{{ params.language }}"}
+    params:
+      tracking_number: {type: string, required: true}
+      language: {type: string, default: en}
+    output: "{{ response.body.shipments }}"
+  find_locations:
+    title: Find service points near an address
+    returns: list
+    item_fields: {name: "the place", place: "its address", openingHours: "open hours", distance: "meters away"}
+    url: /location-finder/v1/find-by-address
+    query: {countryCode: "{{ params.country }}", postalCode: "{{ params.postal_code }}", addressLocality: "{{ params.city }}", limit: "{{ params.limit }}"}
+    params:
+      country: {type: string, required: true, description: "Like DE"}
+      postal_code: {type: string, required: true}
+      city: {type: string, default: ""}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.locations }}"
+test:
+  title: Check the connection
+  url: /track/shipments
+  query: {trackingNumber: "00340434292135100186"}
+  accept_status: [404]
+  output: "DHL answered"
+help:
+  - "At developer.dhl.com: My Apps > Create app, add Shipment Tracking - Unified (and Location Finder). Copy the API key."
+help_url: https://developer.dhl.com/user/apps

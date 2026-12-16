@@ -1,0 +1,72 @@
+# Provider: Frappe Technologies Pvt. Ltd., India (Mumbai). Checked 2026-11-29 against the restricted-country list.
+# Open source, so a customer's own server is common.
+# Frappe, ERPNext, Frappe Helpdesk and Frappe CRM (cloud or self-hosted) with an API key and secret (User > API
+# Access > Generate Keys). token: the key and the secret joined by a colon, like abc123:def456.
+# host: your site's address without https://. doctype: the kind of record, like Lead, Item, Customer, "HD Ticket".
+connector: frappe
+version: 1
+title: Frappe / ERPNext
+description: "Records in Frappe apps (ERPNext, Helpdesk, CRM): find, read, add, change, delete any kind of record."
+base_url: "https://{{ secret.host }}/api"
+auth: {type: api_key, header: Authorization, prefix: "token ", extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_docs:
+    title: Find records
+    returns: list
+    item_fields:
+      name: "the record's id"
+      creation: "when it was made"
+      modified: "last change"
+    url: "/resource/{{ params.doctype }}"
+    query: {fields: "{{ params.fields }}", filters: "{{ params.filters }}", order_by: "{{ params.order_by }}", limit_page_length: "{{ params.limit }}", limit_start: "{{ params.start }}"}
+    params:
+      doctype: {type: string, required: true, url_encode: true, description: "The kind of record, like Lead or \"HD Ticket\""}
+      fields: {type: string, default: "[\"*\"]", description: "JSON list of the fields to return"}
+      filters: {type: string, description: "JSON list, like [[\"status\", \"=\", \"Open\"]]"}
+      order_by: {type: string, default: "modified desc"}
+      limit: {type: integer, default: 20}
+      start: {type: integer, default: 0}
+    output: "{{ response.body.data }}"
+  get_doc:
+    title: Read a record
+    url: "/resource/{{ params.doctype }}/{{ params.name }}"
+    params:
+      doctype: {type: string, required: true, url_encode: true}
+      name: {type: string, required: true, url_encode: true, description: "The record's id"}
+    output: "{{ response.body.data }}"
+  create_doc:
+    title: Add a record
+    method: POST
+    url: "/resource/{{ params.doctype }}"
+    body: "{{ params.fields }}"
+    params:
+      doctype: {type: string, required: true, url_encode: true}
+      fields: {type: object, required: true, description: "The record's fields, like {lead_name: Dana, email_id: dana@acme.com}"}
+    output: "{{ response.body.data }}"
+  update_doc:
+    title: Change a record
+    method: PUT
+    url: "/resource/{{ params.doctype }}/{{ params.name }}"
+    body: "{{ params.fields }}"
+    params:
+      doctype: {type: string, required: true, url_encode: true}
+      name: {type: string, required: true, url_encode: true}
+      fields: {type: object, required: true, description: "Only the fields to change"}
+    output: "{{ response.body.data }}"
+  delete_doc:
+    title: Delete a record
+    method: DELETE
+    url: "/resource/{{ params.doctype }}/{{ params.name }}"
+    params:
+      doctype: {type: string, required: true, url_encode: true}
+      name: {type: string, required: true, url_encode: true}
+test:
+  title: Check the connection
+  url: /method/frappe.auth.get_logged_user
+  output: "{{ response.body.message }}"
+help:
+  - "In Frappe: open your user > API Access > Generate Keys. The secret is shown only once."
+  - "Copy the key and the secret into token, joined by a colon (key:secret), and your site's address into host."
+  - "Requests run with that user's permissions, so make a user for Soul with only the roles it needs."
+help_url: https://docs.frappe.io/framework/user/en/api/rest

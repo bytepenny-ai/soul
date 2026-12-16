@@ -1,0 +1,53 @@
+# Provider: Salesforce, Inc. (Heroku), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Heroku Platform API v3 with an API key or an authorization token (heroku authorizations:create).
+connector: heroku
+version: 1
+title: Heroku
+description: "Apps, dynos and releases on Heroku; restart an app."
+base_url: https://api.heroku.com
+auth: {type: bearer, labels: {token: API key or authorization token}}
+rate_limit: {requests: 4500, per_seconds: 3600}
+actions:
+  list_apps:
+    title: List the apps
+    returns: list
+    item_fields: {id: "the app's id", name: "its name", web_url: "its address", region: "object: name", updated_at: "when"}
+    url: /apps
+    headers: {Accept: application/vnd.heroku+json; version=3}
+    output: "{{ response.body }}"
+  list_dynos:
+    title: List an app's dynos
+    returns: list
+    item_fields: {name: "like web.1", type: "web, worker...", state: "up, crashed, idle...", size: "its size", updated_at: "when"}
+    url: "/apps/{{ params.app }}/dynos"
+    headers: {Accept: application/vnd.heroku+json; version=3}
+    params:
+      app: {type: string, required: true, pattern: "^[a-z0-9-]{3,40}$"}
+    output: "{{ response.body }}"
+  list_releases:
+    title: List an app's recent releases
+    returns: list
+    item_fields: {version: "release number", description: "what changed", status: "succeeded, failed", user: "object: email", created_at: "when"}
+    url: "/apps/{{ params.app }}/releases"
+    headers: {Accept: application/vnd.heroku+json; version=3, Range: "version ..; order=desc, max={{ params.limit }}"}
+    params:
+      app: {type: string, required: true, pattern: "^[a-z0-9-]{3,40}$"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body }}"
+  restart:
+    title: Restart an app's dynos
+    method: DELETE
+    url: "/apps/{{ params.app }}/dynos"
+    headers: {Accept: application/vnd.heroku+json; version=3}
+    params:
+      app: {type: string, required: true, pattern: "^[a-z0-9-]{3,40}$"}
+    output: "Restarted"
+test:
+  title: Check the connection
+  url: /account
+  headers: {Accept: application/vnd.heroku+json; version=3}
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.email }}"
+help:
+  - "In Heroku: Account settings > API Key > Reveal, or run heroku authorizations:create for a separate token. Copy it."
+help_url: https://dashboard.heroku.com/account

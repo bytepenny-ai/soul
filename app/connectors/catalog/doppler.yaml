@@ -1,0 +1,41 @@
+# Provider: Doppler, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Doppler's API with a service or personal token. Steps read secret NAMES only, never values.
+connector: doppler
+version: 1
+title: Doppler
+description: "Projects, configs and the names of secrets in Doppler (values are never read)."
+base_url: https://api.doppler.com/v3
+auth: {type: bearer, labels: {token: Doppler token}}
+rate_limit: {requests: 4, per_seconds: 1}
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields: {slug: "the project's slug", name: "its name", description: "what it is", created_at: "when"}
+    url: /projects
+    output: "{{ response.body.projects }}"
+  list_configs:
+    title: List a project's configs
+    returns: list
+    item_fields: {name: "like dev or prd", environment: "the environment", locked: "true or false", created_at: "when"}
+    url: /configs
+    query: {project: "{{ params.project }}"}
+    params:
+      project: {type: string, required: true}
+    output: "{{ response.body.configs }}"
+  secret_names:
+    title: List the names of a config's secrets
+    url: /configs/config/secrets/names
+    query: {project: "{{ params.project }}", config: "{{ params.config }}"}
+    params:
+      project: {type: string, required: true}
+      config: {type: string, required: true}
+    output: "{{ response.body.names }}"
+test:
+  title: Check the connection
+  url: /me
+  ok_when: "{{ response.body.slug }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Doppler: a project's config > Access > Generate Service Token (read), or a personal token in Account settings. Copy it."
+help_url: https://dashboard.doppler.com/

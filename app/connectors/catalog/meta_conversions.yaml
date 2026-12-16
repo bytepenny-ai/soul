@@ -1,0 +1,41 @@
+# Provider: Meta Platforms Ireland Limited (Dublin, Ireland) and Meta Platforms, Inc. (Menlo Park, USA). Checked 2026-12-01 against the restricted-country list.
+connector: meta_conversions
+version: 1
+title: Meta Conversions API
+description: Send purchases and sign-ups from your server to Meta, to measure and improve Facebook and Instagram ads.
+base_url: https://graph.facebook.com/v27.0
+auth:
+  type: api_key
+  query_param: access_token
+  extra_fields:
+  - pixel_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_events:
+    title: Send conversion events
+    method: POST
+    url: /{{ secret.pixel_id }}/events
+    body:
+      data: '{{ params.data }}'
+      test_event_code: '{{ params.test_event_code }}'
+    params:
+      data:
+        type: array
+        required: true
+        description: 'Events, like [{"event_name": "Purchase", "event_time": 1764547200, "action_source": "website", "user_data": {"em": ["<sha256
+          of the lowercase email>"]}, "custom_data": {"currency": "USD", "value": 20}}]'
+      test_event_code:
+        type: string
+        description: From Events Manager > Test events
+    output: '{{ response.body }}'
+help:
+- 'In Meta Events Manager: your pixel > Settings > Conversions API > Generate access token. token: that token; pixel_id: the pixel''s id.'
+- Meta wants emails and phone numbers hashed with SHA-256 (lowercase, trimmed) before they are sent.
+help_url: https://developers.facebook.com/docs/marketing-api/conversions-api
+test:
+  title: Check the connection
+  url: /{{ secret.pixel_id }}
+  query:
+    fields: id,name

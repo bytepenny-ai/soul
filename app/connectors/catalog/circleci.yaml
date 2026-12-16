@@ -1,0 +1,58 @@
+# Provider: Circle Internet Services, Inc. (CircleCI), USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# CircleCI (build and test pipelines) with a personal API token (User settings > Personal API Tokens).
+connector: circleci
+version: 1
+title: CircleCI
+description: "Pipelines and workflows of a project: see what passed or failed, and start one."
+base_url: https://circleci.com/api/v2
+auth: {type: api_key, header: Circle-Token}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_pipelines:
+    title: List a project's pipelines
+    returns: list
+    item_fields:
+      id: "the pipeline's id"
+      number: "its number"
+      state: "created, errored, setup-pending, setup, pending"
+      created_at: "ISO time"
+      vcs: "object: branch and the commit"
+    url: "/project/{{ params.vcs }}/{{ params.org }}/{{ params.repo }}/pipeline"
+    query: {branch: "{{ params.branch }}"}
+    params:
+      vcs: {type: string, default: gh, pattern: "[a-z]+", description: "gh for GitHub, bb for Bitbucket"}
+      org: {type: string, required: true, pattern: "[A-Za-z0-9_.\\-]+", description: "The organization or user"}
+      repo: {type: string, required: true, pattern: "[A-Za-z0-9_.\\-]+"}
+      branch: {type: string}
+    output: "{{ response.body.items }}"
+  list_workflows:
+    title: List a pipeline's workflows
+    returns: list
+    item_fields:
+      id: "the workflow's id"
+      name: "its name"
+      status: "success, running, failed, error, failing, on_hold, canceled ..."
+      created_at: "ISO time"
+    url: "/pipeline/{{ params.pipeline_id }}/workflow"
+    params:
+      pipeline_id: {type: string, required: true, pattern: "[0-9a-f\\-]+"}
+    output: "{{ response.body.items }}"
+  trigger_pipeline:
+    title: Start a pipeline
+    method: POST
+    url: "/project/{{ params.vcs }}/{{ params.org }}/{{ params.repo }}/pipeline"
+    body: {branch: "{{ params.branch }}"}
+    params:
+      vcs: {type: string, default: gh, pattern: "[a-z]+"}
+      org: {type: string, required: true, pattern: "[A-Za-z0-9_.\\-]+"}
+      repo: {type: string, required: true, pattern: "[A-Za-z0-9_.\\-]+"}
+      branch: {type: string, default: main}
+    output: {id: "{{ response.body.id }}", number: "{{ response.body.number }}"}
+test:
+  title: Check the connection
+  url: /me
+  output: "{{ response.body.login }}"
+help:
+  - "In CircleCI: your picture > User Settings > Personal API Tokens > Create New Token."
+  - "Copy the token into token."
+help_url: https://circleci.com/docs/api/v2/

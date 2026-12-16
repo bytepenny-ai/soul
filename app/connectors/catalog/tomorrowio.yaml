@@ -1,0 +1,36 @@
+# Provider: The Tomorrow Companies Inc. (Tomorrow.io), USA (Boston, Massachusetts). Checked 2026-12-05 against the restricted-country list.
+# Tomorrow.io's Weather API v4 with an API key (apikey in the address).
+connector: tomorrowio
+version: 1
+title: Tomorrow.io
+description: "Current weather and hourly or daily forecasts for any place, from Tomorrow.io."
+base_url: https://api.tomorrow.io/v4
+auth: {type: api_key, query_param: apikey}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  realtime:
+    title: Read the weather now
+    url: /weather/realtime
+    query: {location: "{{ params.location }}", units: "{{ params.units }}"}
+    params:
+      location: {type: string, required: true, description: "A city name, or lat,lng like 32.08,34.78"}
+      units: {type: string, default: metric, description: "metric or imperial"}
+    output: {time: "{{ response.body.data.time }}", values: "{{ response.body.data.values }}", location: "{{ response.body.location.name }}"}
+  forecast:
+    title: Read the forecast
+    url: /weather/forecast
+    query: {location: "{{ params.location }}", timesteps: "{{ params.step }}", units: "{{ params.units }}"}
+    params:
+      location: {type: string, required: true}
+      step: {type: string, default: 1d, description: "1h (hourly) or 1d (daily)"}
+      units: {type: string, default: metric}
+    output: "{{ response.body.timelines }}"
+test:
+  title: Check the connection
+  url: /weather/realtime
+  query: {location: "London"}
+  ok_when: "{{ response.body.data }}"
+  output: "Tomorrow.io answered"
+help:
+  - "At app.tomorrow.io: Development > API Management. Copy the API key."
+help_url: https://app.tomorrow.io/development/keys

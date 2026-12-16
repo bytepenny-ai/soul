@@ -1,0 +1,97 @@
+# Provider: Taboola.com Ltd., Israel (Tel Aviv) and USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: taboola
+version: 1
+title: Taboola Backstage
+description: Accounts, campaigns and daily reports in Taboola (native ads).
+base_url: https://backstage.taboola.com/backstage/api/1.0
+auth:
+  type: session
+  session:
+    url: https://backstage.taboola.com/backstage/oauth/token
+    method: POST
+    form:
+      client_id: '{{ secret.client_id }}'
+      client_secret: '{{ secret.client_secret }}'
+      grant_type: client_credentials
+    fields:
+    - client_id
+    - client_secret
+    token: '{{ response.body.access_token }}'
+    ttl_seconds: 40000
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List the accounts I can use
+    returns: list
+    item_fields:
+      account_id: the id to use below
+      name: its name
+      currency: currency
+      type: its kind
+    url: /users/current/allowed-accounts
+    output: '{{ response.body.results }}'
+  list_campaigns:
+    title: List an account's campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      cpc: cost per click
+      daily_cap: daily limit
+      is_active: true if on
+    url: /{{ params.account_id }}/campaigns/
+    query:
+      fetch_level: '{{ params.fetch_level }}'
+    params:
+      account_id:
+        pick: accounts
+        type: string
+        required: true
+        url_encode: true
+      fetch_level:
+        type: string
+        default: R
+        description: 'R: recent, RAP: recent and paused'
+    output: '{{ response.body.results }}'
+  daily_report:
+    title: Campaign summary by day
+    returns: list
+    item_fields:
+      date: the day
+      clicks: clicks
+      impressions: impressions
+      spent: cost
+      ctr: click rate
+      cpc: cost per click
+      conversions_value: conversion value
+    url: /{{ params.account_id }}/reports/campaign-summary/dimensions/day
+    query:
+      start_date: '{{ params.start_date }}'
+      end_date: '{{ params.end_date }}'
+      campaign: '{{ params.campaign_id }}'
+    params:
+      account_id:
+        pick: accounts
+        type: string
+        required: true
+        url_encode: true
+      start_date:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end_date:
+        type: string
+        required: true
+      campaign_id:
+        type: integer
+    output: '{{ response.body.results }}'
+help:
+- Ask your Taboola account manager for a client id and client secret for the Backstage API.
+help_url: https://developers.taboola.com/backstage-api/reference/
+picks:
+  accounts: {action: list_accounts, value: account_id, label: name}
+test:
+  title: Check the connection
+  url: /users/current/allowed-accounts

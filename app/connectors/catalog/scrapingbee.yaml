@@ -1,0 +1,29 @@
+# Provider: ScrapingBee SAS, France (Paris). Checked 2026-12-05 against the restricted-country list.
+# ScrapingBee with an API key (api_key in the address): reads a web page through its browsers and proxies.
+connector: scrapingbee
+version: 1
+title: ScrapingBee
+description: "Read a web page's text through ScrapingBee, also pages that need a browser."
+base_url: https://app.scrapingbee.com/api/v1
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  read_page:
+    title: Read a web page as text
+    url: /
+    read_as: page
+    query: {url: "{{ params.url }}", render_js: "{{ params.render_js }}", country_code: "{{ params.country }}"}
+    params:
+      url: {type: string, required: true, description: "The page's full address"}
+      render_js: {type: boolean, default: false, description: "true: open it in a browser first (costs more credits)"}
+      country: {type: string, description: "Read it as from this country, like us (premium proxies)"}
+    timeout_seconds: 120
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /usage
+  ok_when: "{{ response.body.max_api_credit }}"
+  output: "{{ response.body.used_api_credit }} of {{ response.body.max_api_credit }} credits used"
+help:
+  - "In ScrapingBee: Dashboard > API key. Copy it. Only read pages you are allowed to (check the site's terms)."
+help_url: https://app.scrapingbee.com/account/manage/api_key

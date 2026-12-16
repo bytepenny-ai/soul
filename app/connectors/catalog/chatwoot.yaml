@@ -1,0 +1,89 @@
+# Provider: Chatwoot Inc., USA (Delaware), team in India. Checked 2026-11-29 against the restricted-country list.
+# Chatwoot (cloud or self-hosted) with an agent's access token (Profile settings > Access Token). host: like
+# app.chatwoot.com or chat.acme.com. account_id: the number in the address after /accounts/.
+connector: chatwoot
+version: 1
+title: Chatwoot
+description: "Customer conversations in Chatwoot (chat, email, WhatsApp ...): find, read, reply, close, contacts."
+base_url: "https://{{ secret.host }}/api/v1/accounts/{{ secret.account_id }}"
+auth: {type: api_key, header: api_access_token, extra_fields: [host, account_id]}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  list_conversations:
+    title: Find conversations
+    returns: list
+    item_fields:
+      id: "the conversation's number"
+      status: "open, resolved, pending or snoozed"
+      inbox_id: "its inbox"
+      unread_count: "messages not yet read"
+      meta: "object: sender (name, email), assignee"
+      created_at: "when, Unix time"
+    url: /conversations
+    query: {status: "{{ params.status }}", page: "{{ params.page }}"}
+    params:
+      status: {type: string, default: open, description: "open, resolved, pending, snoozed or all"}
+      page: {type: integer, default: 1}
+    output: "{{ response.body.data.payload }}"
+  list_messages:
+    title: Read a conversation's messages
+    returns: list
+    item_fields:
+      id: "the message's id"
+      content: "text"
+      message_type: "0 from the customer, 1 from an agent, 2 activity"
+      private: "true for a note only agents see"
+      created_at: "when, Unix time"
+    url: "/conversations/{{ params.id }}/messages"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.payload }}"
+  send_message:
+    title: Reply in a conversation, or add a note
+    method: POST
+    url: "/conversations/{{ params.id }}/messages"
+    body: {content: "{{ params.text }}", message_type: outgoing, private: "{{ params.private }}"}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+      private: {type: boolean, default: false, description: "True: a note only agents see"}
+    output: {id: "{{ response.body.id }}"}
+  set_status:
+    title: Open, resolve or snooze a conversation
+    method: POST
+    url: "/conversations/{{ params.id }}/toggle_status"
+    body: {status: "{{ params.status }}"}
+    params:
+      id: {type: integer, required: true}
+      status: {type: string, required: true, description: "open, resolved, pending or snoozed"}
+  search_contacts:
+    title: Find contacts
+    returns: list
+    item_fields:
+      id: "the contact's id"
+      name: "name"
+      email: "email"
+      phone_number: "phone"
+    url: /contacts/search
+    query: {q: "{{ params.query }}"}
+    params:
+      query: {type: string, required: true, description: "A name, email or phone"}
+    output: "{{ response.body.payload }}"
+  create_contact:
+    title: Create a contact
+    method: POST
+    url: /contacts
+    body: {name: "{{ params.name }}", email: "{{ params.email }}", phone_number: "{{ params.phone }}"}
+    params:
+      name: {type: string, required: true}
+      email: {type: string}
+      phone: {type: string, description: "With the country code, like +972501234567"}
+    output: {id: "{{ response.body.payload.contact.id }}"}
+test:
+  title: Check the connection
+  url: "https://{{ secret.host }}/api/v1/profile"
+  output: "{{ response.body.name }}"
+help:
+  - "In Chatwoot: your picture > Profile settings > Access Token. Copy it into token."
+  - "host is your Chatwoot address (like app.chatwoot.com). account_id is the number in the address after /accounts/."
+help_url: https://developers.chatwoot.com/api-reference/introduction

@@ -1,0 +1,54 @@
+# Provider: FreshBooks (2ndSite Inc.), Canada (Toronto). Checked 2026-12-05 against the restricted-country list.
+# FreshBooks' API with OAuth from an app made at my.freshbooks.com/#/developer; the account id is in Test's answer.
+connector: freshbooks
+version: 1
+title: FreshBooks
+description: "Invoices, clients and payments in FreshBooks accounting."
+base_url: "https://api.freshbooks.com/accounting/account/{{ secret.account_id }}"
+auth:
+  type: oauth2
+  extra_fields: [account_id]
+  labels: {account_id: "Account id (from Test, like AbC12)"}
+  authorize_url: https://auth.freshbooks.com/oauth/authorize
+  token_url: https://api.freshbooks.com/auth/oauth/token
+  scopes: ["user:profile:read", "user:invoices:read", "user:clients:read", "user:payments:read"]
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_invoices:
+    title: List invoices
+    returns: list
+    item_fields: {invoiceid: "the invoice's id", invoice_number: "its number", fname: "the client's first name", organization: "the client's company", amount: "object: amount, code", outstanding: "object: amount (still owed)", v3_status: "draft, sent, viewed, paid, overdue...", due_date: "date"}
+    url: /invoices/invoices
+    query: {per_page: "{{ params.limit }}", "search[v3_status]": "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 25}
+      status: {type: string, description: "Like overdue or paid"}
+    output: "{{ response.body.response.result.invoices }}"
+  list_clients:
+    title: List clients
+    returns: list
+    item_fields: {id: "the client's id", fname: "first name", lname: "last name", organization: "company", email: "email"}
+    url: /users/clients
+    query: {per_page: "{{ params.limit }}", "search[email]": "{{ params.email }}"}
+    params:
+      limit: {type: integer, default: 25}
+      email: {type: string}
+    output: "{{ response.body.response.result.clients }}"
+  list_payments:
+    title: List payments
+    returns: list
+    item_fields: {id: "the payment's id", invoiceid: "its invoice", amount: "object: amount, code", date: "date", type: "how it was paid"}
+    url: /payments/payments
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.response.result.payments }}"
+test:
+  title: Check the connection
+  url: https://api.freshbooks.com/auth/api/v1/users/me
+  ok_when: "{{ response.body.response.id }}"
+  output: "{{ response.body.response.first_name }} {{ response.body.response.last_name }}"
+help:
+  - "At my.freshbooks.com/#/developer: Create an App, with Soul's sign-in address as the redirect URI. Copy its Client ID and Client Secret."
+  - "After signing in, press Test: the answer's business_memberships list your account id."
+help_url: https://my.freshbooks.com/#/developer

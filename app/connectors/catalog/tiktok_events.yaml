@@ -1,0 +1,38 @@
+# Provider: TikTok Pte. Ltd. (TikTok for Business, ByteDance group), Singapore. Checked 2026-12-01 against the restricted-country list.
+connector: tiktok_events
+version: 1
+title: TikTok Events API
+description: Send purchases and sign-ups from your server to TikTok, to measure ads.
+base_url: https://business-api.tiktok.com/open_api/v1.3
+auth:
+  type: api_key
+  header: Access-Token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  track:
+    title: Send a conversion event
+    method: POST
+    url: /event/track/
+    body:
+      event_source: web
+      event_source_id: '{{ params.pixel_code }}'
+      data: '{{ params.data }}'
+    params:
+      pixel_code:
+        type: string
+        required: true
+        description: The pixel's code
+      data:
+        type: array
+        required: true
+        description: 'Events, like [{"event": "CompletePayment", "event_time": 1764547200, "user": {"email": "<sha256>"}, "properties": {"currency":
+          "USD", "value": 20}}]'
+    output: '{{ response.body }}'
+help:
+- 'In TikTok Events Manager: your web events > Settings > Events API > generate an access token. Copy it into token.'
+help_url: https://business-api.tiktok.com/portal/docs
+test:
+  title: Check the connection
+  url: /user/info/

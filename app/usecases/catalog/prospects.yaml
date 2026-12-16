@@ -1,0 +1,419 @@
+template: prospects
+title: Prospect Finder
+description: Describe your ideal customer in plain words. Each week an AI searches the web with your search service, reads company websites, and lists companies that fit, with a score and the reason. You approve each one before it goes to your Sales Pipeline.
+audience: Small sales teams and freelancers who look for new customers.
+slots:
+  crm_store:
+    title: Where prospects are kept
+    builtin: kv
+    help: "Soul's own store, the same one the Sales Pipeline (CRM) uses, so a prospect you move becomes a lead there."
+  web_search:
+    title: Web search
+    connectors: [brave_search, exa, serpapi]
+    adapter: web_search
+    help: "The search service the AI uses to look for companies. Each search uses a little of your plan with that service."
+  people:
+    title: Look up people and work emails
+    required: false
+    opt_in: true
+    connectors: [hunter, apollo, peopledatalabs]
+    adapter: people
+    unlocks: [pf-find-contact]
+    none_label: "Don't look up people"
+    help: "Adds a Find contact button: a paid lookup service names the right person at the company and their work email. It runs only when you press it."
+  email_check:
+    title: Check email addresses
+    required: false
+    opt_in: true
+    connectors: [neverbounce, zerobounce, hunter]
+    adapter: email_check
+    unlocks: [pf-check-email]
+    none_label: "Don't check addresses"
+    help: "Adds a Check email button that asks a checking service whether an address can receive mail, before you write to it."
+settings:
+  ideal_customer:
+    title: Your ideal customer
+    multiline: true
+    placeholder: "Small accounting firms (5 to 50 people) that still work on paper and would like to save time."
+    help: "Who you sell to, in your own words: the kind of company, its size, what shows it needs you. The clearer this is, the better the list."
+  region:
+    title: Where
+    default: ""
+    required: false
+    placeholder: Israel
+    help: "A country, region or city to look in. Leave empty to look anywhere."
+  avoid:
+    title: Leave out
+    required: false
+    multiline: true
+    placeholder: "Large chains, government offices, our competitors acme.com and example.com"
+    help: "Companies or kinds of companies the AI should skip."
+  batch_size:
+    title: Prospects each time
+    default: "10"
+    choices: [{value: "5", label: "Up to 5"}, {value: "10", label: "Up to 10"}, {value: "20", label: "Up to 20"}]
+    help: "How many new companies one search looks for. More means more searches and a longer AI run."
+  search_day:
+    title: Weekly search on
+    default: "1"
+    choices: [{value: "1", label: Monday}, {value: "2", label: Tuesday}, {value: "3", label: Wednesday}, {value: "4", label: Thursday}, {value: "5", label: Friday}, {value: "0", label: Sunday}, {value: "6", label: Saturday}]
+    help: "The day of the weekly search, at 07:00 in the time zone below. The dashboard's Find prospects now button runs one at any time."
+  timezone:
+    title: Time zone
+    default: UTC
+    placeholder: Asia/Jerusalem
+    help: "Your city's time zone, like Asia/Jerusalem or Europe/Paris."
+  ai_route:
+    route: true
+    title: AI for the search
+    placeholder: smart
+    help: "The AI route that plans the searches, reads the websites and scores each company. A stronger model gives better reasons."
+  target_roles:
+    title: Who to reach
+    default: "Owner, CEO, Head of Sales"
+    needs_slot: people
+    help: "The roles to look for at a company when you press Find contact, best first."
+deploy_help:
+  - "Prospect Finder works beside the Sales Pipeline (CRM): both use Soul's own store. Approve a company, press Move to pipeline, and it becomes a contact with a deal in New."
+  - "The AI uses only public pages: search results and the company's own website. It never guesses an email address; one it can't find is left empty."
+  - "Nothing is emailed by this system. Writing to a prospect is your choice, from the Sales Pipeline, and every message there offers a way to stop receiving them."
+  - "Paid lookups (people, work emails, email checks) are optional and run only when you press their button on a prospect."
+workflows:
+  pf-find:
+    steps:
+      - id: known
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, sort: -created_at, limit: 500}
+      - id: known_list
+        use: list.format
+        with: {items: "{{ steps.known.output.value }}", line: "{company} {website}", separator: "; "}
+      - id: customers
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: contacts, sort: -updated_at, limit: 500}
+      - id: customer_list
+        use: list.format
+        with: {items: "{{ steps.customers.output.value }}", line: "{company} {email}", separator: "; "}
+      - id: search
+        use: agent.run
+        with:
+          model: "[[ settings.ai_route ]]"
+          tools: [web_search.search, web.read_page]
+          connections: {web_search: "[[ connection.web_search ]]"}
+          approval: none
+          max_turns: 30
+          instructions: "You research possible business customers for a small company. You use only public web pages: search results and the companies' own websites. You never invent facts, people or email addresses."
+          task: |
+            Find up to [[ settings.batch_size ]] companies that match this ideal customer:
+            [[ settings.ideal_customer ]]
+
+            Where: [[ settings.region ]] (empty means anywhere).
+            Leave out: [[ settings.avoid ]]
+            Already known, skip these: {{ steps.known_list.output.text }}
+            Already customers or leads, skip these: {{ steps.customer_list.output.text }}
+
+            Search the web, then read each candidate's own website to check that it fits. For each company that fits, write:
+            company (its name), website (the bare domain, like acme.com), contact and role (only if a person is named on its site as a business contact), email (only a business address published on its site, never guessed), phone (if published), source (the address of the page that shows it fits), fit (a whole number from 0 to 100), why (two or three short sentences: what shows it fits, in the language of the ideal customer text).
+            Answer with a JSON list of objects with exactly those fields and nothing else. An empty list is fine when nothing fits.
+      - id: found
+        use: text.parse
+        with:
+          text: "{{ steps.search.output.answer }}"
+          fields: {company: "", website: "", contact: "", role: "", email: "", phone: "", source: "", fit: 0, why: ""}
+      - id: save
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        for_each: "{{ steps.found.output.value }}"
+        max_items: 20
+        with:
+          table: prospects
+          match: website
+          fields: {company: "{{ item.company }}", website: "{{ item.website }}", contact: "{{ item.contact }}", role: "{{ item.role }}", email: "{{ item.email }}", phone: "{{ item.phone }}", source: "{{ item.source }}", fit: "{{ item.fit }}", why: "{{ item.why }}"}
+    output: {found: "{{ steps.found.output.count }}"}
+  pf-approve:
+    steps:
+      - id: change
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}", fields: {state: Approved}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {deal_id: "{{ input.id }}", kind: prospect, text: "Approved", by: dashboard}}
+  pf-not-a-fit:
+    steps:
+      - id: change
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}", fields: {state: Not a fit}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {deal_id: "{{ input.id }}", kind: prospect, text: "Not a fit. {{ input.reason }}", by: dashboard}}
+  pf-move:
+    steps:
+      - id: prospect
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}"}
+      - id: today
+        use: date.add
+        with: {days: 0}
+      - id: contact
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: contacts
+          match: email
+          fields:
+            name: "{{ steps.prospect.output.value.contact }}"
+            email: "{{ steps.prospect.output.value.email }}"
+            phone: "{{ steps.prospect.output.value.phone }}"
+            company: "{{ steps.prospect.output.value.company }}"
+            source: prospect
+            origin: "{{ steps.prospect.output.value.source }}"
+      - id: deal
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: deals
+          fields:
+            contact_id: "{{ steps.contact.output.value.id }}"
+            contact_name: "{{ steps.contact.output.value.name }}"
+            contact_email: "{{ steps.contact.output.value.email }}"
+            company: "{{ steps.prospect.output.value.company }}"
+            follow_up: "{{ steps.today.output.date }}"
+            source: prospect
+      - id: why
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {contact_id: "{{ steps.contact.output.value.id }}", deal_id: "{{ steps.deal.output.value.id }}", kind: lead, text: "From Prospect Finder (fit {{ steps.prospect.output.value.fit }}): {{ steps.prospect.output.value.why }}\n\nWebsite: {{ steps.prospect.output.value.website }}\nFound on: {{ steps.prospect.output.value.source }}", by: Prospect Finder}}
+      - id: done
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}", fields: {state: In pipeline, deal_id: "{{ steps.deal.output.value.id }}"}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {deal_id: "{{ input.id }}", kind: prospect, text: "Moved to the Sales Pipeline as a new deal, follow-up today.", by: dashboard}}
+    output: {deal: "{{ steps.deal.output.value.id }}"}
+  pf-add:
+    steps:
+      - id: add
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with:
+          table: prospects
+          match: website
+          fields: {company: "{{ input.company }}", website: "{{ input.website }}", contact: "{{ input.contact }}", role: "{{ input.role }}", email: "{{ input.email }}", phone: "{{ input.phone }}", source: added by hand, why: "{{ input.why }}"}
+  pf-import:
+    steps:
+      - id: rows
+        use: text.parse
+        with:
+          text: "{{ input.csv }}"
+          format: csv
+          fields: {company: "", website: "", contact: "", role: "", email: "", phone: "", why: ""}
+      - id: save
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        for_each: "{{ steps.rows.output.value }}"
+        max_items: 500
+        with:
+          table: prospects
+          match: website
+          fields: {company: "{{ item.company }}", website: "{{ item.website }}", contact: "{{ item.contact }}", role: "{{ item.role }}", email: "{{ item.email }}", phone: "{{ item.phone }}", source: "{{ input.source }}", why: "{{ item.why }}"}
+    output: {imported: "{{ steps.rows.output.count }}"}
+  pf-delete:
+    steps:
+      - id: notes
+        use: record.find
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, where: {deal_id: "{{ input.id }}", kind: prospect}, limit: 500}
+      - id: drop_notes
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        for_each: "{{ steps.notes.output.value }}"
+        max_items: 500
+        with: {table: notes, id: "{{ item.id }}"}
+      - id: drop
+        use: record.delete
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}"}
+  pf-find-contact:
+    steps:
+      - id: prospect
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}"}
+      - id: look
+        use: agent.run
+        with:
+          model: "[[ settings.ai_route ]]"
+          tools: [people.lookup, people.email, web.read_page]
+          connections: {people: "[[ connection.people ]]"}
+          approval: none
+          max_turns: 10
+          instructions: "You find the right business contact at a company with a people lookup service. You never invent a person or an email address."
+          task: |
+            Company: {{ steps.prospect.output.value.company }}, website {{ steps.prospect.output.value.website }}.
+            Find the best person to talk to, in this order of roles: [[ settings.target_roles ]].
+            Use as few lookups as you can: each one has a cost.
+            Answer with one JSON object: {"contact": "", "role": "", "email": "", "found_with": "the service or page it came from"}. Leave a field empty when you are not sure.
+      - id: person
+        use: text.parse
+        with:
+          text: "{{ steps.look.output.answer }}"
+          fields: {contact: "", role: "", email: "", found_with: ""}
+      - id: keep
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        when: {value: "{{ steps.person.output.value.0.email }}{{ steps.person.output.value.0.contact }}", op: not_empty}
+        with: {table: prospects, id: "{{ input.id }}", fields: {contact: "{{ steps.person.output.value.0.contact }}", role: "{{ steps.person.output.value.0.role }}", email: "{{ steps.person.output.value.0.email }}"}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {deal_id: "{{ input.id }}", kind: prospect, text: "Contact lookup: {{ steps.person.output.value.0.contact }} {{ steps.person.output.value.0.role }} {{ steps.person.output.value.0.email }} (from {{ steps.person.output.value.0.found_with }})", by: lookup}}
+  pf-check-email:
+    steps:
+      - id: prospect
+        use: record.get
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}"}
+      - id: check
+        use: email_check.check
+        connection: "[[ connection.email_check ]]"
+        with: {email: "{{ steps.prospect.output.value.email }}"}
+      - id: answer
+        use: text.find
+        with:
+          text: "{{ steps.check.output.value }}"
+          pattern: "\"(?:result|status)\"\\s*:\\s*\"(valid|invalid|deliverable|undeliverable|risky|catchall|catch-all|accept_all|disposable|unknown|spamtrap|abuse|do_not_mail|webmail)\""
+          group: 1
+      - id: keep
+        use: record.update
+        connection: "[[ connection.crm_store ]]"
+        with: {table: prospects, id: "{{ input.id }}", fields: {email_check: "{{ steps.answer.output.value }}"}}
+      - id: note
+        use: record.create
+        connection: "[[ connection.crm_store ]]"
+        with: {table: notes, fields: {deal_id: "{{ input.id }}", kind: prospect, text: "Email check for {{ steps.prospect.output.value.email }}: {{ steps.answer.output.value }}", by: email check}}
+workflow_titles:
+  pf-find: Find new prospects with AI and web search
+  pf-approve: Approve a prospect
+  pf-not-a-fit: Mark a prospect as not a fit
+  pf-move: Move a prospect to the Sales Pipeline
+  pf-add: Add a prospect by hand
+  pf-import: Import prospects from a CSV
+  pf-delete: Delete a prospect
+  pf-find-contact: Find the right contact (paid lookup)
+  pf-check-email: Check a prospect's email address
+triggers:
+  - workflow: pf-find
+    kind: schedule
+    config: {cron: "0 7 * * [[ settings.search_day ]]", timezone: "[[ settings.timezone ]]"}
+dashboard:
+  source:
+    use: record.find
+    connection: crm_store
+    with: {table: prospects, sort: -created_at, limit: 300}
+  id_column: id
+  status_column: state
+  statuses: [New, Approved, Not a fit, In pipeline]
+  columns:
+    - {key: id, title: "#", field: id, kind: hidden}
+    - {key: title, title: Company, field: company}
+    - {key: person, title: Person, field: contact}
+    - {key: role, title: Role, field: role}
+    - {key: mail, title: Email, field: email}
+    - {key: fit, title: Fit, field: fit}
+    - {key: website, title: Website, field: website}
+    - {key: source, title: Found on, field: source, kind: link}
+    - {key: checked, title: Email check, field: email_check}
+    - {key: state, title: State, field: state, kind: status}
+    - {key: found, title: Found, field: created_at, kind: date}
+    - {key: description, title: Why, field: why, kind: hidden}
+  tiles:
+    - {title: To review, column: state, values: [New], tone: warn}
+    - {title: Approved, column: state, values: [Approved], tone: good}
+    - {title: In pipeline, column: state, values: [In pipeline]}
+    - {title: Not a fit, column: state, values: [Not a fit], tone: bad}
+  detail:
+    use: record.find
+    connection: crm_store
+    with: {table: notes, where: {deal_id: "{{ row_id }}", kind: prospect}, sort: -created_at, limit: 50}
+    text_field: text
+    who_field: by
+    when_field: created_at
+  actions:
+    - key: approve
+      title: Approve
+      kind: primary
+      workflow: pf-approve
+      on_rows: [New, Not a fit]
+      input: {id: "{{ row_id }}"}
+    - key: move
+      title: Move to pipeline
+      kind: primary
+      workflow: pf-move
+      on_rows: [Approved]
+      input: {id: "{{ row_id }}"}
+    - key: not_a_fit
+      title: Not a fit
+      workflow: pf-not-a-fit
+      on_rows: [New, Approved]
+      fields: [{name: reason, label: Why (optional), required: false}]
+      input: {id: "{{ row_id }}", reason: "{{ form.reason }}"}
+    - key: find_contact
+      title: Find contact
+      workflow: pf-find-contact
+      on_rows: [New, Approved]
+      requires: [website]
+      confirm: "Look up the right person and their work email? This uses your lookup service's paid credits."
+      input: {id: "{{ row_id }}"}
+    - key: check_email
+      title: Check email
+      workflow: pf-check-email
+      requires: [mail]
+      confirm: "Check this address with your email checking service? This uses one credit."
+      input: {id: "{{ row_id }}"}
+    - key: delete
+      title: Delete
+      kind: danger
+      workflow: pf-delete
+      confirm: "Delete this prospect? It is removed for good (a deal it became stays in the pipeline)."
+      input: {id: "{{ row_id }}"}
+    - key: find_now
+      title: Find prospects now
+      kind: primary
+      row_action: false
+      workflow: pf-find
+      confirm: "Start a search now? The AI searches the web and reads company sites; it takes a few minutes and uses your search plan and AI route."
+      input: {}
+    - key: add
+      title: Add a prospect
+      row_action: false
+      workflow: pf-add
+      fields:
+        - {name: company, label: Company}
+        - {name: website, label: Website, required: false}
+        - {name: contact, label: Person, required: false}
+        - {name: role, label: Their role, required: false}
+        - {name: email, label: Email, type: email, required: false}
+        - {name: phone, label: Phone, required: false}
+        - {name: why, label: Why they may fit, type: textarea, required: false}
+      input: {company: "{{ form.company }}", website: "{{ form.website }}", contact: "{{ form.contact }}", role: "{{ form.role }}", email: "{{ form.email }}", phone: "{{ form.phone }}", why: "{{ form.why }}"}
+    - key: import
+      title: Import CSV
+      row_action: false
+      workflow: pf-import
+      fields:
+        - {name: csv, label: "Paste a CSV (first line: company, website, contact, role, email, phone, why; only company is needed)", type: textarea}
+        - {name: source, label: "Where the list came from (like: trade fair visitors 2026)"}
+      input: {csv: "{{ form.csv }}", source: "{{ form.source }}"}
+notes:
+  - "Finding prospects: once a week (or with Find prospects now) the AI searches the web for companies like your ideal customer, reads their websites and lists those that fit, with a score from 0 to 100 and the reason. Companies already listed, and your existing contacts, are skipped."
+  - "Reviewing: open a prospect to read why it fits and the page it was found on. Approve it, or mark it Not a fit. Move to pipeline turns an approved prospect into a contact with a deal in New in your Sales Pipeline, with a follow-up today."
+  - "Your own lists: Add a prospect, or Import CSV with a list you own (a trade fair, a partner's referrals). Write where the list came from, so you know later where each address was found."
+  - "Good to know: only public pages are used, and no email is sent from here. Before you write to someone, check that local rules allow it (in Europe, for example, a business contact needs a real reason to be written to), and keep messages short and easy to stop."

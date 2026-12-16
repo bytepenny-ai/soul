@@ -1,0 +1,46 @@
+# Provider: rami.io GmbH (pretix), Germany (Heidelberg). Checked 2026-12-05 against the restricted-country list.
+# pretix REST API with a team API token (Organizer > Teams > a team > API tokens). pretix.eu, or your own server.
+connector: pretix
+version: 1
+title: pretix
+description: "Events, orders and check-ins in pretix, the ticket shop."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: api_key, header: Authorization, prefix: "Token ", extra_fields: [host], labels: {token: API token, host: "Server (pretix.eu, or your own)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_events:
+    title: List events
+    returns: list
+    item_fields: {slug: "the event's short name", name: "its name", date_from: "when", live: "true when on sale"}
+    url: "/organizers/{{ params.organizer }}/events/"
+    params:
+      organizer: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+    output: "{{ response.body.results }}"
+  list_orders:
+    title: List an event's orders
+    returns: list
+    item_fields: {code: "the order's code", status: "n pending, p paid, e expired, c canceled", email: "the buyer", total: "total", datetime: "when"}
+    url: "/organizers/{{ params.organizer }}/events/{{ params.event }}/orders/"
+    query: {status: "{{ params.status }}"}
+    params:
+      organizer: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      event: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      status: {type: string, description: "n, p, e or c (empty: all)"}
+    output: "{{ response.body.results }}"
+  list_checkin_lists:
+    title: List an event's check-in lists
+    returns: list
+    item_fields: {id: "the list's id", name: "its name", checkin_count: "checked in", position_count: "tickets"}
+    url: "/organizers/{{ params.organizer }}/events/{{ params.event }}/checkinlists/"
+    params:
+      organizer: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      event: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "pretix answered"
+help:
+  - "In pretix: Organizer > Teams > pick a team > API tokens > Add token. Copy it."
+  - "Server: pretix.eu for the hosted service, or your own server's address."
+help_url: https://docs.pretix.eu/dev/api/tokenauth.html

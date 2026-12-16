@@ -1,0 +1,52 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: google_tag_manager
+version: 1
+title: Google Tag Manager
+description: Accounts and containers in Google Tag Manager.
+base_url: https://tagmanager.googleapis.com/tagmanager/v2
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/tagmanager.readonly
+  authorize_params:
+    access_type: offline
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List the accounts
+    returns: list
+    item_fields:
+      accountId: the id
+      name: its name
+      path: its path
+    url: /accounts
+    output: '{{ response.body.account }}'
+  list_containers:
+    title: List an account's containers
+    returns: list
+    item_fields:
+      containerId: the id
+      name: its name
+      publicId: like GTM-ABC123
+    url: /accounts/{{ params.account_id }}/containers
+    params:
+      account_id:
+        pick: accounts
+        type: string
+        required: true
+        pattern: '[0-9]+'
+    output: '{{ response.body.container }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the Tag Manager API.'
+help_url: https://developers.google.com/tag-platform/tag-manager/api/v2
+picks:
+  accounts: {action: list_accounts, value: accountId, label: name}
+test:
+  title: Check the connection
+  url: /accounts

@@ -1,0 +1,59 @@
+# Provider: AbuseIPDB LLC / Marathon Studios, Inc., USA (East Stroudsburg, Pennsylvania). Checked 2026-12-01 against the restricted-country list.
+connector: abuseipdb
+version: 1
+title: AbuseIPDB
+description: Check how often an IP address was reported for abuse.
+base_url: https://api.abuseipdb.com/api/v2
+auth:
+  type: api_key
+  header: Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  check:
+    title: Check an IP address
+    url: /check
+    headers:
+      Accept: application/json
+    query:
+      ipAddress: '{{ params.ipAddress }}'
+      maxAgeInDays: '{{ params.maxAgeInDays }}'
+    params:
+      ipAddress:
+        type: string
+        required: true
+      maxAgeInDays:
+        type: integer
+        default: 90
+    output: '{{ response.body.data }}'
+  blacklist:
+    title: The most reported addresses
+    returns: list
+    item_fields:
+      ipAddress: the address
+      abuseConfidenceScore: 0 to 100
+    url: /blacklist
+    headers:
+      Accept: application/json
+    query:
+      confidenceMinimum: '{{ params.confidenceMinimum }}'
+      limit: '{{ params.limit }}'
+    params:
+      confidenceMinimum:
+        type: integer
+        default: 90
+      limit:
+        type: integer
+        default: 50
+    output: '{{ response.body.data }}'
+help:
+- 'At abuseipdb.com: Account > API > create a key.'
+help_url: https://docs.abuseipdb.com/
+test:
+  title: Check the connection
+  url: /blacklist
+  headers:
+    Accept: application/json
+  query:
+    limit: 1

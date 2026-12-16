@@ -1,0 +1,66 @@
+# Provider: Docusign, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Docusign eSignature REST API v2.1 with OAuth (an app's integration key and secret). The account id and its base
+# address (like na3.docusign.net) are on Settings > Apps and Keys.
+connector: docusign
+version: 1
+title: Docusign
+description: "Send documents for signature from templates and follow their envelopes in Docusign."
+base_url: "https://{{ secret.base_host }}/restapi/v2.1/accounts/{{ secret.account_id }}"
+auth:
+  type: oauth2
+  extra_fields: [account_id, base_host]
+  labels: {client_id: Integration key, client_secret: Secret key, account_id: API Account ID, base_host: "Account base URI host, like na3.docusign.net"}
+  authorize_url: https://account.docusign.com/oauth/auth
+  token_url: https://account.docusign.com/oauth/token
+  scopes: [signature]
+  client_auth: basic
+rate_limit: {requests: 1000, per_seconds: 3600}
+actions:
+  list_envelopes:
+    title: List envelopes
+    returns: list
+    item_fields: {envelopeId: "the envelope's id", emailSubject: "its subject", status: "sent, delivered, completed, declined, voided", sentDateTime: "when it was sent", completedDateTime: "when everyone signed"}
+    url: /envelopes
+    query: {from_date: "{{ params.from }}", status: "{{ params.status }}", count: "{{ params.limit }}"}
+    params:
+      from: {type: string, required: true, description: "Like 2026-12-01"}
+      status: {type: string, description: "Like completed or sent,delivered"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.envelopes }}"
+  get_envelope:
+    title: Read an envelope's status
+    url: "/envelopes/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "^[0-9a-fA-F-]{36}$"}
+    output: "{{ response.body }}"
+  send_from_template:
+    title: Send a template for signature
+    method: POST
+    url: /envelopes
+    body:
+      templateId: "{{ params.template_id }}"
+      emailSubject: "{{ params.subject }}"
+      templateRoles: [{email: "{{ params.email }}", name: "{{ params.name }}", roleName: "{{ params.role }}"}]
+      status: sent
+    params:
+      template_id: {type: string, required: true}
+      subject: {type: string}
+      email: {type: string, required: true, description: "The signer's email"}
+      name: {type: string, required: true, description: "The signer's name"}
+      role: {type: string, required: true, description: "The role's name in the template, like Signer"}
+    output: {envelopeId: "{{ response.body.envelopeId }}", status: "{{ response.body.status }}"}
+  list_templates:
+    title: List templates
+    returns: list
+    item_fields: {templateId: "the template's id", name: "its name", description: "what it is"}
+    url: /templates
+    output: "{{ response.body.envelopeTemplates }}"
+test:
+  title: Check the connection
+  url: https://account.docusign.com/oauth/userinfo
+  ok_when: "{{ response.body.sub }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Docusign: Settings > Apps and Keys > Add App and Integration Key. Add a secret key and Soul's sign-in address as a redirect URI."
+  - "The same page shows your API Account ID and Account Base URI (copy only the host, like na3.docusign.net)."
+help_url: https://admindemo.docusign.com/apps-and-keys

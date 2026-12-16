@@ -1,0 +1,44 @@
+# Provider: National Aeronautics and Space Administration (NASA), USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+connector: nasa
+version: 1
+title: NASA
+description: NASA's picture of the day and near-Earth objects.
+base_url: https://api.nasa.gov
+auth:
+  type: api_key
+  query_param: api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  picture_of_the_day:
+    title: Astronomy picture of the day
+    url: /planetary/apod
+    query:
+      date: '{{ params.date }}'
+    params:
+      date:
+        type: string
+        description: Like 2026-12-01; empty means today
+    output: '{{ response.body }}'
+  near_earth_objects:
+    title: Asteroids passing Earth
+    url: /neo/rest/v1/feed
+    query:
+      start_date: '{{ params.start_date }}'
+      end_date: '{{ params.end_date }}'
+    params:
+      start_date:
+        type: string
+        required: true
+      end_date:
+        type: string
+        required: true
+        description: At most 7 days after the start
+    output: '{{ response.body.near_earth_objects }}'
+help:
+- 'At api.nasa.gov: sign up and copy the key into token (DEMO_KEY works for a few tries).'
+help_url: https://api.nasa.gov/
+test:
+  title: Check the connection
+  url: /planetary/apod

@@ -1,0 +1,53 @@
+# Provider: Trustpilot A/S, Denmark (Copenhagen). Checked 2026-12-01 against the restricted-country list.
+# Trustpilot's public API with an API key (Trustpilot Business > Integrations > API). It reads the public reviews of
+# any business on Trustpilot. Show reviews with Trustpilot's attribution.
+connector: trustpilot
+version: 1
+title: Trustpilot
+description: "Read the public reviews and star rating of a business (a hotel, a company) on Trustpilot."
+base_url: https://api.trustpilot.com/v1
+auth: {type: api_key, query_param: apikey}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  find_business:
+    title: Find a business by its website
+    url: /business-units/find
+    query: {name: "{{ params.domain }}"}
+    params:
+      domain: {type: string, required: true, description: "Its website, like acme-hotel.com"}
+    output: "{{ response.body }}"
+  get_business:
+    title: Read a business and its rating
+    url: "/business-units/{{ params.id }}"
+    params:
+      id: {type: string, required: true, url_encode: true, description: "The id from Find a business"}
+    output: "{{ response.body }}"
+  list_reviews:
+    title: List a business's reviews
+    returns: list
+    item_fields:
+      id: "the review's id"
+      title: "its title"
+      text: "what the person wrote"
+      stars: "1 to 5"
+      createdAt: "when, ISO time"
+      language: "its language"
+      consumer: "object: displayName"
+    url: "/business-units/{{ params.id }}/reviews"
+    query: {stars: "{{ params.stars }}", language: "{{ params.language }}", orderBy: "{{ params.order }}", perPage: "{{ params.limit }}", page: "{{ params.page }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      stars: {type: string, description: "Only these ratings, like 1 or 4,5"}
+      language: {type: string, description: "Like en or de"}
+      order: {type: string, default: createdat.desc, description: "createdat.desc, createdat.asc, stars.desc or stars.asc"}
+      limit: {type: integer, default: 20}
+      page: {type: integer, default: 1}
+    output: "{{ response.body.reviews }}"
+test:
+  title: Check the connection
+  url: /business-units/find
+  query: {name: trustpilot.com}
+  output: "{{ response.body.displayName }}"
+help:
+  - "At developers.trustpilot.com: create an app (or use Business > Integrations > API) and copy its API key into token."
+help_url: https://developers.trustpilot.com/authentication

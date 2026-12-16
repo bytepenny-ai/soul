@@ -1,0 +1,52 @@
+# Provider: Ticketmaster LLC (Live Nation Entertainment), USA (Beverly Hills, California). Checked 2026-12-01 against the restricted-country list.
+connector: ticketmaster
+version: 1
+title: Ticketmaster
+description: Find concerts, sports and shows by place and date with Ticketmaster.
+base_url: https://app.ticketmaster.com/discovery/v2
+auth:
+  type: api_key
+  query_param: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_events:
+    title: Search events
+    returns: list
+    item_fields:
+      name: its name
+      id: the id
+      url: its page
+      dates: 'object: start'
+      _embedded: 'object: venues'
+    url: /events.json
+    query:
+      keyword: '{{ params.keyword }}'
+      city: '{{ params.city }}'
+      countryCode: '{{ params.countryCode }}'
+      startDateTime: '{{ params.startDateTime }}'
+      size: '{{ params.size }}'
+    params:
+      keyword:
+        type: string
+      city:
+        type: string
+      countryCode:
+        type: string
+        description: Like US or GB
+      startDateTime:
+        type: string
+        description: Like 2026-12-01T00:00:00Z
+      size:
+        type: integer
+        default: 20
+    output: '{{ response.body._embedded.events }}'
+help:
+- 'At developer.ticketmaster.com: create an app and copy its Consumer Key into token.'
+help_url: https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/
+test:
+  title: Check the connection
+  url: /events.json
+  query:
+    size: 1

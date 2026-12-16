@@ -1,0 +1,49 @@
+# Provider: VapiLabs, Inc. (Vapi), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Vapi API with a private API key (dashboard.vapi.ai > Organization > API keys). AI voice agents on the phone.
+connector: vapi
+version: 1
+title: Vapi
+description: "Start phone calls with your Vapi voice assistants and read their transcripts."
+base_url: https://api.vapi.ai
+auth: {type: bearer, labels: {token: Private API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  start_call:
+    title: Call someone with an assistant
+    method: POST
+    url: /call
+    body: {assistantId: "{{ params.assistant_id }}", phoneNumberId: "{{ params.phone_number_id }}", customer: {number: "{{ params.to }}"}}
+    params:
+      assistant_id: {type: string, required: true}
+      phone_number_id: {type: string, required: true, description: "The Vapi number to call from (Phone Numbers)"}
+      to: {type: string, required: true, description: "Like +15551234567"}
+    output: "{{ response.body }}"
+  get_call:
+    title: Read a call (status, transcript, summary)
+    url: "/call/{{ params.call_id }}"
+    params:
+      call_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  list_calls:
+    title: List recent calls
+    returns: list
+    item_fields: {id: "the call's id", status: "its status", endedReason: "why it ended", startedAt: "when", cost: "its cost"}
+    url: /call
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  list_assistants:
+    title: List the assistants
+    returns: list
+    item_fields: {id: "the assistant's id", name: "its name"}
+    url: /assistant
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /assistant
+  query: {limit: 1}
+  output: "Vapi answered"
+help:
+  - "In the Vapi dashboard: Organization > API Keys. Copy the private key."
+help_url: https://dashboard.vapi.ai/org/api-keys

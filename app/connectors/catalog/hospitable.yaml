@@ -1,0 +1,61 @@
+# Provider: Hospitable, Inc., USA (San Francisco; its own terms also name Hospitable R&D BV in the Netherlands and a company in Estonia). Checked 2026-12-01 against the restricted-country list.
+# Hospitable (vacation rental messaging and automation) with a personal access token (Apps > API access > Access tokens).
+connector: hospitable
+version: 1
+title: Hospitable
+description: "Properties, reservations and guests of a vacation rental business in Hospitable."
+base_url: https://public.api.hospitable.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_properties:
+    title: List the properties
+    returns: list
+    item_fields:
+      id: "the property's id"
+      name: "its name"
+      address: "object: city, country"
+      timezone: "its time zone"
+    url: /properties
+    query: {page: "{{ params.page }}", per_page: "{{ params.limit }}"}
+    params:
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_reservations:
+    title: Find reservations
+    returns: list
+    item_fields:
+      id: "the reservation's id"
+      status: "its status"
+      arrival_date: "check-in"
+      departure_date: "check-out"
+      platform: "airbnb, booking, direct..."
+      guest: "object: name and email, when asked for"
+    url: /reservations
+    query: {"properties[]": "{{ params.property }}", include: "{{ params.include }}", start_date: "{{ params.start_date }}", end_date: "{{ params.end_date }}", page: "{{ params.page }}", per_page: "{{ params.limit }}"}
+    params:
+      property: {type: string, required: true, description: "A property's id (from List the properties)", pick: properties}
+      include: {type: string, default: guest, description: "Extra details to put in: guest, properties, financials"}
+      start_date: {type: string, description: "Like 2026-12-01"}
+      end_date: {type: string}
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  get_reservation:
+    title: Read a reservation
+    url: "/reservations/{{ params.id }}"
+    query: {include: "{{ params.include }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      include: {type: string, default: guest}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /properties
+  query: {per_page: 1}
+help:
+  - "In Hospitable: Apps > API access > Access tokens > create a token (read access is enough to only read)."
+help_url: https://developer.hospitable.com
+picks:
+  properties: {action: list_properties, value: id, label: name}

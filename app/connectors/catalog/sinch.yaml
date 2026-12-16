@@ -1,0 +1,47 @@
+# Provider: Sinch AB, Sweden (Stockholm). Checked 2026-12-05 against the restricted-country list.
+# Sinch SMS REST API with a service plan id and its API token (bearer).
+connector: sinch
+version: 1
+title: Sinch SMS
+description: "Send SMS messages and read the ones sent, with Sinch."
+base_url: "https://{{ secret.region }}.sms.api.sinch.com/xms/v1/{{ secret.service_plan_id }}"
+auth:
+  type: bearer
+  extra_fields: [region, service_plan_id]
+  choices: {region: [us, eu, au, br, ca]}
+  labels: {token: API token, service_plan_id: Service plan id}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /batches
+    body: {from: "{{ params.from }}", to: ["{{ params.to }}"], body: "{{ params.text }}"}
+    params:
+      from: {type: string, required: true, description: "Your Sinch number or sender name"}
+      to: {type: string, required: true, description: "The number with its country code, like +972501234567"}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}", created_at: "{{ response.body.created_at }}"}
+  list_sent:
+    title: List the messages sent
+    returns: list
+    item_fields:
+      id: "the batch's id"
+      to: "list: the numbers"
+      body: "the text"
+      created_at: "when"
+      canceled: "true if it was cancelled"
+    url: /batches
+    query: {page_size: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.batches }}"
+test:
+  title: Check the connection
+  url: /batches
+  query: {page_size: 1}
+  output: "Sinch answered"
+help:
+  - "In the Sinch dashboard: SMS > APIs. Copy the Service plan ID and its API token."
+  - "region: where the service plan lives (us or eu, shown beside the API address)."
+help_url: https://dashboard.sinch.com/sms/api/rest

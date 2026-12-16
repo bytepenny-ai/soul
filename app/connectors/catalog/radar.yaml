@@ -1,0 +1,49 @@
+# Provider: Radar Labs, Inc., USA (New York, New York). Checked 2026-12-05 against the restricted-country list.
+# Radar API with a secret or publishable key (Settings > API keys).
+connector: radar
+version: 1
+title: Radar
+description: "Address search, geocoding and IP location from Radar."
+base_url: https://api.radar.io/v1
+auth: {type: api_key, header: Authorization, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  geocode:
+    title: Find an address's coordinates
+    url: /geocode/forward
+    query: {query: "{{ params.address }}", country: "{{ params.country }}"}
+    params:
+      address: {type: string, required: true}
+      country: {type: string, description: "Two-letter code, like US (empty: anywhere)"}
+    output: "{{ response.body.addresses }}"
+  reverse:
+    title: Find the address at coordinates
+    url: /geocode/reverse
+    query: {coordinates: "{{ params.lat }},{{ params.lon }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+    output: "{{ response.body.addresses }}"
+  autocomplete:
+    title: Suggest addresses as someone types
+    url: /search/autocomplete
+    query: {query: "{{ params.text }}", limit: "{{ params.limit }}"}
+    params:
+      text: {type: string, required: true}
+      limit: {type: integer, default: 5}
+    output: "{{ response.body.addresses }}"
+  ip_location:
+    title: Find where an IP address is
+    url: /geocode/ip
+    query: {ip: "{{ params.ip }}"}
+    params:
+      ip: {type: string, required: true}
+    output: "{{ response.body.address }}"
+test:
+  title: Check the connection
+  url: /geocode/forward
+  query: {query: "20 Jay St, Brooklyn"}
+  output: "Radar answered"
+help:
+  - "In the Radar dashboard: Settings > API Keys. Copy the live or test secret key."
+help_url: https://dashboard.radar.com/settings

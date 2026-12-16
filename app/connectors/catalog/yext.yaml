@@ -1,0 +1,43 @@
+# Provider: Yext, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: yext
+version: 1
+title: Yext
+description: Business listings and locations managed in Yext (local search and ads).
+base_url: https://api.yext.com/v2/accounts/me
+auth:
+  type: api_key
+  query_param: api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_entities:
+    title: List the locations and other entities
+    returns: list
+    item_fields:
+      meta: 'object: id, entityType'
+      name: its name
+      address: 'object: its address'
+      mainPhone: its phone
+    url: /entities
+    query:
+      v: '20250101'
+      limit: '{{ params.limit }}'
+      entityTypes: '{{ params.entity_types }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+      entity_types:
+        type: string
+        default: location
+    output: '{{ response.body.response.entities }}'
+help:
+- 'In Yext: Developer Console > your app > API credentials > copy the API key.'
+help_url: https://hitchhikers.yext.com/docs/knowledgeapis/
+test:
+  title: Check the connection
+  url: /entities
+  query:
+    v: '20250101'
+    limit: 1

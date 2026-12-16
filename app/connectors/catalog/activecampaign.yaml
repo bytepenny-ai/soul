@@ -1,0 +1,88 @@
+# Provider: ActiveCampaign, LLC, USA (Chicago, Illinois). Checked 2026-12-01 against the restricted-country list.
+connector: activecampaign
+version: 1
+title: ActiveCampaign
+description: Contacts, lists and campaigns in ActiveCampaign email marketing.
+base_url: https://{{ secret.host }}/api/3
+auth:
+  type: api_key
+  header: Api-Token
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      id: the id
+      email: address
+      firstName: name
+      lastName: name
+    url: /contacts
+    query:
+      limit: '{{ params.limit }}'
+      search: '{{ params.search }}'
+      email: '{{ params.email }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+      search:
+        type: string
+      email:
+        type: string
+    output: '{{ response.body.contacts }}'
+  create_contact:
+    title: Add a contact
+    method: POST
+    url: /contacts
+    body:
+      contact:
+        email: '{{ params.email }}'
+        firstName: '{{ params.first_name }}'
+        lastName: '{{ params.last_name }}'
+        phone: '{{ params.phone }}'
+    params:
+      email:
+        type: string
+        required: true
+      first_name:
+        type: string
+      last_name:
+        type: string
+      phone:
+        type: string
+    output: '{{ response.body.contact }}'
+  list_lists:
+    title: List the lists
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /lists
+    output: '{{ response.body.lists }}'
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      status: its state
+      send_amt: emails sent
+    url: /campaigns
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.campaigns }}'
+test:
+  title: Check the connection
+  url: /users/me
+help:
+- 'In ActiveCampaign: Settings > Developer. token: the API key; host: the URL shown there without https:// (like acme.api-us1.com).'
+help_url: https://developers.activecampaign.com/reference

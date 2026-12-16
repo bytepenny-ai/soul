@@ -1,0 +1,34 @@
+# Provider: WordPress Foundation (Openverse), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Openverse API v1. Free and open: no sign-in. Openly licensed images and audio from many collections.
+connector: openverse
+version: 1
+title: Openverse
+description: "Search openly licensed images and sounds (Creative Commons and public domain) with Openverse."
+base_url: https://api.openverse.org/v1
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search_images:
+    title: Search images
+    returns: list
+    item_fields: {id: "the image's id", title: "its title", creator: "by", license: "its license", url: "the image", foreign_landing_url: "its page"}
+    url: /images/
+    query: {q: "{{ params.query }}", license_type: "{{ params.license_type }}", page_size: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      license_type: {type: string, description: "commercial, modification or all (empty: all)"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+  search_audio:
+    title: Search sounds and music
+    returns: list
+    item_fields: {id: "the sound's id", title: "its title", creator: "by", license: "its license", url: "the file", duration: "ms"}
+    url: /audio/
+    query: {q: "{{ params.query }}", page_size: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+help:
+  - "Nothing to connect: Openverse is open to everyone."
+help_url: https://api.openverse.org/v1/

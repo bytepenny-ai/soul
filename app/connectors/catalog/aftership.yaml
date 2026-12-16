@@ -1,0 +1,45 @@
+# Provider: AfterShip Limited, Hong Kong. Checked 2026-12-05 against the restricted-country list.
+# AfterShip Tracking API (version 2024-10) with an API key (as-api-key header).
+connector: aftership
+version: 1
+title: AfterShip
+description: "Track parcels across carriers with AfterShip."
+base_url: https://api.aftership.com/tracking/2024-10
+auth: {type: api_key, header: as-api-key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  create_tracking:
+    title: Start tracking a parcel
+    method: POST
+    url: /trackings
+    body: {tracking_number: "{{ params.tracking_number }}", slug: "{{ params.carrier }}", order_number: "{{ params.order_number }}", emails: ["{{ params.email }}"]}
+    params:
+      tracking_number: {type: string, required: true}
+      carrier: {type: string, description: "The carrier's slug, like ups or dhl (empty: guessed)"}
+      order_number: {type: string}
+      email: {type: string, description: "Who gets AfterShip's updates"}
+    output: "{{ response.body.data }}"
+  list_trackings:
+    title: List trackings
+    returns: list
+    item_fields: {id: "the tracking's id", tracking_number: "number", slug: "carrier", tag: "Pending, InTransit, OutForDelivery, Delivered, Exception...", expected_delivery: "date", order_number: "your order"}
+    url: /trackings
+    query: {limit: "{{ params.limit }}", tag: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 50}
+      status: {type: string, description: "Like InTransit or Exception"}
+    output: "{{ response.body.data.trackings }}"
+  list_couriers:
+    title: List the carriers turned on
+    returns: list
+    item_fields: {slug: "its code", name: "its name"}
+    url: /couriers
+    output: "{{ response.body.data.couriers }}"
+test:
+  title: Check the connection
+  url: /couriers
+  ok_when: "{{ response.body.data }}"
+  output: "AfterShip answered"
+help:
+  - "In AfterShip: Settings > API keys > Generate API key. Copy it."
+help_url: https://admin.aftership.com/settings/api-keys

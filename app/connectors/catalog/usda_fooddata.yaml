@@ -1,0 +1,39 @@
+# Provider: U.S. Department of Agriculture (FoodData Central), USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+# FoodData Central with a free API key (fdc.nal.usda.gov/api-key-signup).
+connector: usda_fooddata
+version: 1
+title: USDA FoodData Central
+description: "Calories, nutrients and ingredients of foods, from the US food composition database."
+base_url: https://api.nal.usda.gov/fdc/v1
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  search_foods:
+    title: Search foods
+    returns: list
+    item_fields:
+      fdcId: "the food's id"
+      description: "its name"
+      dataType: "Branded, Foundation, SR Legacy..."
+      brandOwner: "for a branded food"
+      foodNutrients: "list: nutrient and amount"
+    url: /foods/search
+    query: {query: "{{ params.query }}", pageSize: "{{ params.limit }}", dataType: "{{ params.data_type }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 10}
+      data_type: {type: string, description: "Like Foundation or Branded"}
+    output: "{{ response.body.foods }}"
+  get_food:
+    title: Read a food
+    url: "/food/{{ params.fdc_id }}"
+    params:
+      fdc_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /foods/search
+  query: {query: apple, pageSize: 1}
+help:
+  - "At fdc.nal.usda.gov/api-key-signup: sign up with your email and copy the key into token."
+help_url: https://fdc.nal.usda.gov/api-guide

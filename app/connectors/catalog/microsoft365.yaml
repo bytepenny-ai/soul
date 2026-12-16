@@ -1,0 +1,83 @@
+# Microsoft 365: Outlook mail and Teams with one sign-in. Register an app in Entra ID (App registrations), add a
+# client secret, and add pAIring's redirect URI as a Web redirect.
+connector: microsoft365
+version: 1
+title: Microsoft 365
+description: Outlook mail and Microsoft Teams.
+base_url: https://graph.microsoft.com/v1.0
+auth:
+  type: oauth2
+  authorize_url: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+  token_url: https://login.microsoftonline.com/common/oauth2/v2.0/token
+  scopes: [offline_access, User.Read, Mail.Send, Mail.Read, ChannelMessage.Send]
+rate_limit: {requests: 600, per_seconds: 60}
+actions:
+  outlook_send:
+    title: Outlook - send an email
+    method: POST
+    url: /me/sendMail
+    body:
+      message:
+        subject: "{{ params.subject }}"
+        body: {contentType: Text, content: "{{ params.text }}"}
+        toRecipients: [{emailAddress: {address: "{{ params.to }}"}}]
+      saveToSentItems: true
+    params:
+      to: {type: string, required: true}
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+  outlook_search:
+    title: Outlook - find emails
+    returns: list
+    item_fields:
+      "id": "message id"
+      "subject": "subject"
+      "from": "object: emailAddress.address, emailAddress.name"
+      "receivedDateTime": "when, ISO time"
+      "bodyPreview": "start of the text"
+    url: /me/messages
+    query: {$search: "\"{{ params.query }}\"", $top: "{{ params.limit }}", $select: "id,subject,from,receivedDateTime,bodyPreview"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.value }}"
+  outlook_inbox:
+    title: Outlook - newest emails of the inbox
+    returns: list
+    item_fields:
+      "id": "message id"
+      "subject": "subject"
+      "receivedDateTime": "when, ISO time"
+    url: /me/mailFolders/inbox/messages
+    query: {$top: "{{ params.limit }}", $orderby: "receivedDateTime desc", $select: "id,subject,receivedDateTime"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.value }}"
+  outlook_get:
+    title: Outlook - read an email (as plain text)
+    url: "/me/messages/{{ params.id }}"
+    headers: {Prefer: "outlook.body-content-type=\"text\""}
+    query: {$select: "id,subject,from,body,receivedDateTime,internetMessageHeaders"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+  teams_post:
+    title: Teams - post in a channel
+    method: POST
+    url: "/teams/{{ params.team_id }}/channels/{{ params.channel_id }}/messages"
+    body: {body: {content: "{{ params.text }}"}}
+    params:
+      team_id: {type: string, required: true, url_encode: true}
+      channel_id: {type: string, required: true, url_encode: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /me
+  output: "{{ response.body.displayName }}"
+help:
+  - "Microsoft Entra admin center > App registrations > New registration. Redirect URI: Web, {redirect_uri}"
+  - "API permissions > Add > Microsoft Graph > Delegated: User.Read, Mail.Send, Mail.Read, ChannelMessage.Send, offline_access. Grant admin consent if your company requires it."
+  - "Certificates & secrets > New client secret: copy its Value (shown once)."
+  - "client_id: the Application (client) ID from Overview. client_secret: that Value. Then Continue to sign in."
+help_url: https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade

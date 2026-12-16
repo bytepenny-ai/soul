@@ -1,0 +1,44 @@
+# How the "mail_out" slot's neutral step (mail_out.send: from_email, from_name, reply_to, to, subject, text) becomes each
+# mail service's own action. ((name)) is filled with that field of the template's step. A service that has no
+# reply-to field simply leaves it out (answers go to the sender address). send_rich also has `html` (the email's HTML
+# part beside its text).
+slot: mail_out
+operations:
+  send:
+    brevo:
+      use: brevo.send_email
+      with: {from_email: "((from_email))", from_name: "((from_name))", reply_to: {email: "((reply_to))"}, to: "((to))", subject: "((subject))", text: "((text))"}
+    sendgrid:
+      use: sendgrid.send_email
+      with: {from: "((from_email))", from_name: "((from_name))", to: "((to))", subject: "((subject))", text: "((text))"}
+    mailgun:
+      use: mailgun.send_email
+      with: {from: "((from_name)) <((from_email))>", to: "((to))", subject: "((subject))", text: "((text))"}
+    resend:
+      use: resend.send_email
+      with: {from: "((from_name)) <((from_email))>", reply_to: "((reply_to))", to: "((to))", subject: "((subject))", text: "((text))"}
+    postmark:
+      use: postmark.send_email
+      with: {from: "((from_name)) <((from_email))>", reply_to: "((reply_to))", to: "((to))", subject: "((subject))", text: "((text))"}
+    mailjet:
+      use: mailjet.send_email
+      with: {from_email: "((from_email))", from_name: "((from_name))", to: "((to))", subject: "((subject))", text: "((text))"}
+  send_rich:
+    brevo:
+      use: brevo.send_email
+      with: {from_email: "((from_email))", from_name: "((from_name))", reply_to: {email: "((reply_to))"}, to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}
+    sendgrid:
+      use: sendgrid.send_email_rich
+      with: {from: "((from_email))", from_name: "((from_name))", to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}
+    mailgun:
+      use: mailgun.send_email
+      with: {from: "((from_name)) <((from_email))>", to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}
+    resend:
+      use: resend.send_email
+      with: {from: "((from_name)) <((from_email))>", reply_to: "((reply_to))", to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}
+    postmark:
+      use: postmark.send_email
+      with: {from: "((from_name)) <((from_email))>", reply_to: "((reply_to))", to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}
+    mailjet:
+      use: mailjet.send_email
+      with: {from_email: "((from_email))", from_name: "((from_name))", to: "((to))", subject: "((subject))", text: "((text))", html: "((html))"}

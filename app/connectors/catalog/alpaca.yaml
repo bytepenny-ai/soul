@@ -1,0 +1,65 @@
+# Provider: AlpacaDB, Inc. (Alpaca), USA (San Mateo, California). Checked 2026-12-05 against the restricted-country list.
+# Alpaca Trading API v2 with an API key id and secret (dashboard > API keys); paper trading or live.
+connector: alpaca
+version: 1
+title: Alpaca
+description: "Account, positions, orders and stock quotes at Alpaca, the trading API (paper or live)."
+base_url: "https://{{ secret.environment }}.alpaca.markets/v2"
+auth:
+  type: api_key
+  header: APCA-API-SECRET-KEY
+  labels: {token: Secret key, key: API key ID, environment: Account}
+  extra_fields: [key, environment]
+  choices: {environment: [paper-api, api]}
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  account:
+    title: Read the account (cash, buying power)
+    url: /account
+    headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+    output: "{{ response.body }}"
+  positions:
+    title: List open positions
+    returns: list
+    item_fields: {symbol: "the stock", qty: "how many", avg_entry_price: "bought at", market_value: "worth now", unrealized_pl: "gain or loss"}
+    url: /positions
+    headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+    output: "{{ response.body }}"
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields: {id: "the order's id", symbol: "the stock", side: "buy or sell", qty: "how many", status: "its status", submitted_at: "when"}
+    url: /orders
+    headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+    query: {status: "{{ params.status }}", limit: "{{ params.limit }}"}
+    params:
+      status: {type: string, default: open, description: "open, closed or all"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  place_order:
+    title: Place an order
+    method: POST
+    url: /orders
+    headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+    body: {symbol: "{{ params.symbol }}", qty: "{{ params.qty }}", side: "{{ params.side }}", type: market, time_in_force: day}
+    params:
+      symbol: {type: string, required: true}
+      qty: {type: string, required: true, description: "How many shares (fractions allowed, like 0.5)"}
+      side: {type: string, required: true, description: "buy or sell"}
+    output: "{{ response.body }}"
+  latest_quote:
+    title: Read a stock's latest quote
+    url: "https://data.alpaca.markets/v2/stocks/{{ params.symbol }}/quotes/latest"
+    headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+    params:
+      symbol: {type: string, required: true, pattern: "^[A-Z0-9.]{1,10}$"}
+    output: "{{ response.body.quote }}"
+test:
+  title: Check the connection
+  url: /account
+  headers: {APCA-API-KEY-ID: "{{ secret.key }}"}
+  output: "Alpaca answered"
+help:
+  - "In the Alpaca dashboard (paper or live): API Keys > Generate. Copy the key ID and the secret key."
+  - "Account: paper-api for paper trading, api for live trading."
+help_url: https://app.alpaca.markets/

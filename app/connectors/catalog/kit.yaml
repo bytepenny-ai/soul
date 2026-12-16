@@ -1,0 +1,62 @@
+# Provider: Kit (ConvertKit, LLC), USA (Boise, Idaho). Checked 2026-12-01 against the restricted-country list.
+connector: kit
+version: 1
+title: Kit
+description: 'Subscribers and tags of a Kit (ConvertKit) email list: find, add and tag.'
+base_url: https://api.kit.com/v4
+auth:
+  type: api_key
+  header: X-Kit-Api-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_subscribers:
+    title: List the subscribers
+    returns: list
+    item_fields:
+      id: the id
+      email_address: address
+      first_name: name
+      state: active, cancelled...
+    url: /subscribers
+    query:
+      email_address: '{{ params.email }}'
+      per_page: '{{ params.limit }}'
+    params:
+      email:
+        type: string
+        description: Only this address
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.subscribers }}'
+  create_subscriber:
+    title: Add a subscriber
+    method: POST
+    url: /subscribers
+    body:
+      email_address: '{{ params.email }}'
+      first_name: '{{ params.first_name }}'
+    params:
+      email:
+        type: string
+        required: true
+      first_name:
+        type: string
+    output: '{{ response.body.subscriber }}'
+  list_tags:
+    title: List the tags
+    returns: list
+    item_fields:
+      id: the tag's id
+      name: its name
+    url: /tags
+    output: '{{ response.body.tags }}'
+test:
+  title: Check the connection
+  url: /account
+  output: '{{ response.body.account.name }}'
+help:
+- 'In Kit: Settings > Developer > API keys > create a v4 key.'
+help_url: https://developers.kit.com/

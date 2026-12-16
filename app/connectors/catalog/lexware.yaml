@@ -1,0 +1,62 @@
+# Provider: Haufe-Lexware GmbH & Co. KG (Lexware Office, formerly lexoffice), Germany (Freiburg). Checked 2026-12-01 against the restricted-country list.
+connector: lexware
+version: 1
+title: Lexware Office
+description: Contacts and a voucher list in Lexware Office (lexoffice).
+base_url: https://api.lexoffice.io/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      id: the id
+      company: 'object: name'
+      person: 'object: name'
+    url: /contacts
+    query:
+      size: '{{ params.size }}'
+      name: '{{ params.name }}'
+    params:
+      size: &id001
+        type: integer
+        default: 20
+      name:
+        type: string
+    output: '{{ response.body.content }}'
+  list_vouchers:
+    title: List the invoices and other vouchers
+    returns: list
+    item_fields:
+      id: the id
+      voucherNumber: its number
+      contactName: who
+      totalAmount: total
+      voucherDate: date
+    url: /voucherlist
+    query:
+      voucherType: '{{ params.voucherType }}'
+      voucherStatus: '{{ params.voucherStatus }}'
+      size: '{{ params.size }}'
+    params:
+      voucherType:
+        type: string
+        default: invoice
+        description: invoice, creditnote, quotation...
+      voucherStatus:
+        type: string
+        default: open
+        description: open, paid, overdue...
+      size: *id001
+    output: '{{ response.body.content }}'
+test:
+  title: Check the connection
+  url: /profile
+  output: '{{ response.body.companyName }}'
+help:
+- 'At app.lexoffice.de/addons/public-api: create an API key.'
+help_url: https://developers.lexoffice.io/docs/

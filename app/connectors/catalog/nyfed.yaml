@@ -1,0 +1,26 @@
+# Provider: Federal Reserve Bank of New York, USA (New York). Checked 2026-12-03 against the restricted-country list.
+# Markets data is published free for public use; credit the New York Fed.
+connector: nyfed
+version: 1
+title: New York Fed markets data
+description: The overnight money-market rates the market runs on (SOFR, EFFR) from the Federal Reserve Bank of New York.
+base_url: https://markets.newyorkfed.org/api
+auth: {type: none}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  reference_rates:
+    title: Latest reference rates
+    returns: list
+    item_fields: {effectiveDate: "the day", type: "SOFR, EFFR, ...", percentRate: "the rate, in percent", volumeInBillions: "the volume, in billions of dollars"}
+    url: "/rates/{{ params.group }}/{{ params.rate }}/last/{{ params.count }}.json"
+    params:
+      group: {type: string, default: secured, pattern: "secured|unsecured", description: "secured (SOFR, BGCR, TGCR) or unsecured (EFFR, OBFR)"}
+      rate: {type: string, default: sofr, pattern: "[a-z]{3,6}", description: "sofr, bgcr, tgcr, effr or obfr"}
+      count: {type: integer, default: 10}
+    output: "{{ response.body.refRates }}"
+test:
+  title: Check the service
+  url: /rates/secured/sofr/last/1.json
+  output: "reachable"
+help:
+  - "No account or key is needed."

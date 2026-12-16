@@ -1,0 +1,53 @@
+# Provider: Dropbox, Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Dropbox with an access token (Developers > App console > your app > Generated access token).
+connector: dropbox
+version: 1
+title: Dropbox
+description: "Files and folders in Dropbox: list, search, read details and make a share link."
+base_url: https://api.dropboxapi.com/2
+auth: {type: bearer}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_folder:
+    title: List a folder
+    returns: list
+    item_fields:
+      ".tag": "file or folder"
+      name: "its name"
+      path_display: "its path"
+      id: "its id"
+      size: "bytes, for a file"
+      server_modified: "ISO time, for a file"
+    method: POST
+    url: /files/list_folder
+    body: {path: "{{ params.path }}", limit: "{{ params.limit }}"}
+    params:
+      path: {type: string, default: "", description: "Like /Invoices, or empty for the top folder"}
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.entries }}"
+  search_files:
+    title: Search files
+    method: POST
+    url: /files/search_v2
+    body: {query: "{{ params.query }}", options: {max_results: "{{ params.limit }}"}}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.matches }}"
+  create_share_link:
+    title: Make a share link
+    method: POST
+    url: /sharing/create_shared_link_with_settings
+    body: {path: "{{ params.path }}"}
+    params:
+      path: {type: string, required: true, description: "Like /Invoices/2026-11.pdf"}
+    output: {url: "{{ response.body.url }}"}
+test:
+  title: Check the connection
+  method: POST
+  url: /users/get_current_account
+  output: "{{ response.body.name.display_name }}"
+help:
+  - "In Dropbox: open the App console (dropbox.com/developers/apps), create an app, and under Permissions tick files.metadata.read, files.content.read and sharing.write."
+  - "Generate an access token on its Settings page and copy it into token."
+help_url: https://www.dropbox.com/developers/documentation/http/overview

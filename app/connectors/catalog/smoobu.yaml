@@ -1,0 +1,55 @@
+# Provider: Smoobu GmbH, Germany (Berlin). Checked 2026-12-01 against the restricted-country list.
+connector: smoobu
+version: 1
+title: Smoobu
+description: Reservations and apartments in Smoobu property management.
+base_url: https://login.smoobu.com/api
+auth:
+  type: api_key
+  header: Api-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_reservations:
+    title: List the reservations
+    returns: list
+    item_fields:
+      id: the id
+      arrival: date
+      departure: date
+      guest-name: the guest
+      apartment: 'object: name'
+      price: total
+    url: /reservations
+    query:
+      from: '{{ params.from }}'
+      to: '{{ params.to }}'
+      pageSize: '{{ params.limit }}'
+      apartmentId: '{{ params.apartmentId }}'
+    params:
+      from:
+        type: string
+        description: Arrival from, like 2026-12-01
+      to:
+        type: string
+      limit:
+        type: integer
+        default: 20
+      apartmentId:
+        type: integer
+    output: '{{ response.body.bookings }}'
+  list_apartments:
+    title: List the apartments
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /apartments
+    output: '{{ response.body.apartments }}'
+test:
+  title: Check the connection
+  url: /me
+help:
+- 'In Smoobu: Settings > Advanced > API Keys > create a key.'
+help_url: https://docs.smoobu.com/

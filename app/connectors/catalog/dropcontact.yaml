@@ -1,0 +1,39 @@
+# Provider: Dropcontact SAS, France (Paris). Checked 2026-12-01 against the restricted-country list.
+# Dropcontact (finds and cleans business contact data, GDPR-compliant) with an API key (dropcontact.com > API). It works
+# in two steps: send the contacts, then read the answer a minute later with the request id.
+connector: dropcontact
+version: 1
+title: Dropcontact
+description: "Complete and clean a lead's details (email, company, website) from a name and a company."
+base_url: https://api.dropcontact.com/v1
+auth: {type: api_key, header: X-Access-Token}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  send_contact:
+    title: Send a contact to enrich
+    method: POST
+    url: /enrich/all
+    body: {data: [{email: "{{ params.email }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}", company: "{{ params.company }}", website: "{{ params.website }}"}], siren: "{{ params.siren }}", language: "{{ params.language }}"}
+    params:
+      email: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      company: {type: string}
+      website: {type: string}
+      siren: {type: boolean, default: false, description: "Also add French company registration data"}
+      language: {type: string, default: en}
+    output: {request_id: "{{ response.body.request_id }}"}
+  get_result:
+    title: Read the enriched contact
+    url: "/enrich/all/{{ params.request_id }}"
+    params:
+      request_id: {type: string, required: true, url_encode: true, description: "From Send a contact; wait about a minute"}
+    output: "{{ response.body }}"
+help:
+  - "At app.dropcontact.com: your account > API > copy your API key into token."
+help_url: https://developer.dropcontact.com/
+test:
+  title: Check the connection
+  url: /enrich/all/soul-connection-test  # an unknown request: a wrong key gets 401, a right one 200 or 404
+  accept_status:
+  - 404

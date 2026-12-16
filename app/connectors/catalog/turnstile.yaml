@@ -1,0 +1,15 @@
+# Provider: Cloudflare, Inc., USA (San Francisco, California). Checked 2026-12-06 against the restricted-country list.
+# Cloudflare Turnstile's secret key, for the Website Chat Agent's optional bot check. It has no actions: Soul checks a
+# visitor's token itself (sitechat/bot_check.py), since Turnstile wants the secret key in the request body.
+connector: turnstile
+version: 1
+title: Cloudflare Turnstile
+description: A free, mostly invisible check that a website visitor is a person, not a bot.
+auth:
+  type: api_key
+  labels: {token: Secret key}
+actions: {}
+help:
+- 'In the Cloudflare dashboard: Turnstile > Add widget. Give it a name and add your website''s domains (the same as the chat''s website addresses). Widget mode: Managed.'
+- 'Copy the Secret key here. The Site key goes in the Website Chat Agent''s settings.'
+help_url: https://dash.cloudflare.com/?to=/:account/turnstile

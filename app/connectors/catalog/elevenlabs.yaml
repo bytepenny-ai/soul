@@ -1,0 +1,40 @@
+# Provider: ElevenLabs Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: elevenlabs
+version: 1
+title: ElevenLabs
+description: List voices and models of ElevenLabs text to speech.
+base_url: https://api.elevenlabs.io/v1
+auth:
+  type: api_key
+  header: xi-api-key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_voices:
+    title: List the voices
+    returns: list
+    item_fields:
+      voice_id: the id
+      name: its name
+      category: premade, cloned...
+    url: /voices
+    output: '{{ response.body.voices }}'
+  list_models:
+    title: List the models
+    returns: list
+    item_fields:
+      model_id: the id
+      name: its name
+    url: /models
+    output: '{{ response.body }}'
+  get_user:
+    title: Read the account and its usage
+    url: /user/subscription
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /user/subscription
+help:
+- 'At elevenlabs.io: your profile > API keys > create a key.'
+help_url: https://elevenlabs.io/docs/api-reference

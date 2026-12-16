@@ -1,0 +1,47 @@
+# Provider: Postman, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: postman
+version: 1
+title: Postman
+description: Collections and workspaces in Postman.
+base_url: https://api.getpostman.com
+auth:
+  type: api_key
+  header: X-API-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_collections:
+    title: List the collections
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      uid: its full id
+    url: /collections
+    output: '{{ response.body.collections }}'
+  list_workspaces:
+    title: List the workspaces
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      type: personal, team...
+    url: /workspaces
+    output: '{{ response.body.workspaces }}'
+  get_collection:
+    title: Read a collection
+    url: /collections/{{ params.id }}
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.collection }}'
+test:
+  title: Check the connection
+  url: /me
+  output: '{{ response.body.user.username }}'
+help:
+- 'In Postman: Settings > Account settings > API keys > generate.'
+help_url: https://www.postman.com/postman/postman-public-workspace/documentation/i2uqzpp/postman-api

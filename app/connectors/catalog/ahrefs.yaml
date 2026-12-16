@@ -1,0 +1,35 @@
+# Provider: Ahrefs Pte. Ltd., Singapore. Checked 2026-12-01 against the restricted-country list.
+# Ahrefs (search engine optimisation data) with an API v3 key (Account settings > API keys; API access needs an
+# Enterprise plan or the API plan). Each call uses units of your plan.
+connector: ahrefs
+version: 1
+title: Ahrefs
+description: "How strong a website is in search: its domain rating, traffic and number of keywords, for lead and market research."
+base_url: https://api.ahrefs.com/v3
+auth: {type: bearer}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  domain_rating:
+    title: A website's domain rating
+    url: /site-explorer/domain-rating
+    query: {target: "{{ params.domain }}", date: "{{ params.date }}"}
+    params:
+      domain: {type: string, required: true, description: "Like acme.com"}
+      date: {type: string, required: true, description: "The day to read, like 2026-12-01"}
+    output: "{{ response.body.domain_rating }}"
+  site_metrics:
+    title: A website's search traffic and keywords
+    url: /site-explorer/metrics
+    query: {target: "{{ params.domain }}", date: "{{ params.date }}", mode: "{{ params.mode }}", country: "{{ params.country }}"}
+    params:
+      domain: {type: string, required: true}
+      date: {type: string, required: true}
+      mode: {type: string, default: subdomains, description: "exact, prefix, domain or subdomains"}
+      country: {type: string, description: "A country code, like us"}
+    output: "{{ response.body.metrics }}"
+test:
+  title: Check the connection
+  url: /subscription-info/limits-and-usage
+help:
+  - "In Ahrefs: Account settings > API keys > create a key (API v3) and copy it into token."
+help_url: https://docs.ahrefs.com/docs/api/reference/introduction

@@ -1,0 +1,30 @@
+# Provider: GreyNoise Intelligence, Inc., USA (Washington, DC). Checked 2026-12-05 against the restricted-country list.
+# GreyNoise API with an API key (viz.greynoise.io > Account > API key). Tells internet background noise from targeted attacks.
+connector: greynoise
+version: 1
+title: GreyNoise
+description: "Is this IP address scanning the whole internet, or a known good service? From GreyNoise."
+base_url: https://api.greynoise.io
+auth: {type: api_key, header: key, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  check_ip:
+    title: Check an IP address
+    url: "/v3/community/{{ params.ip }}"
+    accept_status: [404]
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F.:]+$"}
+    output: "{{ response.body }}"
+  ip_context:
+    title: Read an IP address's full context
+    url: "/v2/noise/context/{{ params.ip }}"
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F.:]+$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /ping
+  output: "GreyNoise answered"
+help:
+  - "At viz.greynoise.io: Account > API Key. Copy it."
+help_url: https://viz.greynoise.io/account/api-key

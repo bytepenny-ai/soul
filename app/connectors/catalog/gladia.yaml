@@ -1,0 +1,42 @@
+# Provider: Gladia SAS, France (Paris). Checked 2026-12-05 against the restricted-country list.
+# Gladia API v2 with an API key (app.gladia.io > API keys).
+connector: gladia
+version: 1
+title: Gladia
+description: "Turn audio and video recordings into text in many languages with Gladia."
+base_url: https://api.gladia.io/v2
+auth: {type: api_key, header: x-gladia-key, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  transcribe:
+    title: Start a transcription from a file's address
+    method: POST
+    url: /pre-recorded
+    body: {audio_url: "{{ params.url }}", diarization: "{{ params.speakers }}"}
+    params:
+      url: {type: string, required: true, description: "A public link to the audio or video file"}
+      speakers: {type: boolean, default: false, description: "Tell the speakers apart"}
+    output: "{{ response.body }}"
+  result:
+    title: Read a transcription (status and text)
+    url: "/pre-recorded/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  list:
+    title: List recent transcriptions
+    returns: list
+    item_fields: {id: "the transcription's id", status: "queued, processing, done or error", created_at: "when"}
+    url: /pre-recorded
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /pre-recorded
+  query: {limit: 1}
+  output: "Gladia answered"
+help:
+  - "At app.gladia.io: API keys > Create. Copy the key."
+help_url: https://app.gladia.io/apikeys

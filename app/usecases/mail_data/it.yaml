@@ -1,0 +1,97 @@
+# Shipped wording of each system's emails, in Italian. {words} in braces are filled in when the email is sent.
+helpdesk:
+  confirmation:
+    subject: "Abbiamo ricevuto la tua richiesta ({ticket})"
+    text: |
+      Ciao {name},
+
+      grazie per averci contattato. La tua richiesta «{subject}» è il ticket {ticket}. Ti risponderemo via e-mail.
+
+      {from_name}
+  reply:
+    subject: "Re: {subject} ({ticket})"
+    text: |
+      {reply}
+
+      {from_name}
+      Ticket {ticket}
+  resolved:
+    subject: "La tua richiesta è risolta ({ticket})"
+    text: |
+      Ciao,
+
+      la tua richiesta «{subject}» ({ticket}) è stata contrassegnata come risolta. Se hai ancora bisogno di aiuto, rispondi a questa e-mail e controlleremo di nuovo.
+
+      {from_name}
+crm:
+  lead_received:
+    subject: "Grazie per averci contattato"
+    text: |
+      Buongiorno {name},
+
+      grazie per il suo messaggio. Lo abbiamo ricevuto e le risponderemo presto.
+
+      {from_name}
+  team_alert:
+    subject: "Nuovo contatto: {name}"
+    text: |
+      È arrivato un nuovo contatto.
+
+      Nome: {name}
+      Email: {email}
+      Telefono: {phone}
+      Azienda: {company}
+      Fonte: {source}
+
+      Messaggio:
+      {message}
+
+      È nel suo CRM come una nuova trattativa.
+  follow_up:
+    subject: "{subject}"
+    text: |
+      Buongiorno {name},
+
+      {text}
+
+      {from_name}
+  sequence_1:
+    subject: "Seguito: {subject}"
+    text: |
+      Buongiorno {name},
+
+      volevo riprendere la mia ultima email. È qualcosa che potrebbe interessare a {company}? Basta una breve risposta, e sono felice di inviare altri dettagli.
+
+      {from_name}
+
+      Se preferisce non ricevere queste email, risponda STOP e non le scriveremo più.
+  sequence_2:
+    subject: "Cosa ne pensa? {subject}"
+    text: |
+      Buongiorno {name},
+
+      so che i giorni sono pieni, quindi ecco un breve promemoria. Se ora non è il momento giusto, me lo dica e la ricontatterò più avanti.
+
+      {from_name}
+
+      Se preferisce non ricevere queste email, risponda STOP e non le scriveremo più.
+  sequence_3:
+    subject: "Ultimo messaggio: {subject}"
+    text: |
+      Buongiorno {name},
+
+      questo è il mio ultimo promemoria per ora. Se in futuro le sarà utile, risponda semplicemente a questa email e ripartiremo da qui.
+
+      {from_name}
+
+      Se preferisce non ricevere queste email, risponda STOP e non le scriveremo più.
+  digest:
+    subject: "Follow-up da fare: {count}"
+    text: |
+      Queste trattative richiedono un follow-up oggi o sono in ritardo:
+
+      {list}
+
+      Apra la dashboard del CRM per occuparsene.
+
+      {from_name}

@@ -1,0 +1,38 @@
+# Provider: LanguageTooler GmbH, Germany (Potsdam). Checked 2026-12-01 against the restricted-country list.
+connector: languagetool
+version: 1
+title: LanguageTool
+description: Check spelling and grammar of a text in many languages with LanguageTool.
+base_url: https://api.languagetool.org/v2
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  check:
+    title: Check a text for mistakes
+    returns: list
+    item_fields:
+      message: what is wrong
+      offset: where it starts
+      length: how long
+      replacements: 'list: suggested fixes'
+    method: POST
+    url: /check
+    body:
+      text: '{{ params.text }}'
+      language: '{{ params.language }}'
+    params:
+      text:
+        type: string
+        required: true
+      language:
+        type: string
+        default: auto
+        description: Like en-US, de-DE or auto
+    output: '{{ response.body.matches }}'
+    body_format: form
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://languagetool.org/http-api/

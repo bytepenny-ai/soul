@@ -1,0 +1,398 @@
+# Plain-language descriptions of Soul's built-in steps (the ones that are not a connector's), for the workflow editor:
+# a group, a title, what it does, which account it needs, and each field with a label, a hint and an example.
+# account: none | store (Soul's own store) | ticket (GitLab, GitHub, Jira, Zendesk) | mailbox (Gmail, Microsoft 365, IMAP).
+# `shapes` on an object field: the named fields it may hold, by the value of another field (like the record's table).
+groups:
+  kv:
+    title: Stored values (Soul's key-value store)
+    account: store
+    account_help: "Soul's own store keeps these values. Nothing to connect."
+  records:
+    title: Records (contacts, deals, notes)
+    account: store
+    account_help: "Soul's own store keeps these records. Nothing to connect."
+  market:
+    title: Market analysis and watchlist
+    account: none
+  tickets:
+    title: Tickets
+    account: ticket
+    account_help: "The ticket service where the tickets live: GitLab, GitHub, Jira or Zendesk."
+  mailbox:
+    title: Read a mailbox
+    account: mailbox
+    account_help: "A connected Gmail, Microsoft 365 or IMAP mailbox. It is only read, never changed."
+  emails:
+    title: Email wording
+    account: none
+  helpers:
+    title: Helpers (dates, lists, text)
+    account: none
+  workflows:
+    title: Other workflows
+    account: none
+
+tables: &tables
+  contacts: {name: Name, email: Email, phone: Phone, company: Company, source: Where they came from, tags: Tags, language: Language, status: "Status (active, do_not_contact)", origin: Where the address was found}
+  deals: {contact_id: Contact id, contact_name: Contact name, contact_email: Contact email, company: Company, title: Title, amount: Amount, stage: "Stage (New, Contacted, Proposal, Won, Lost)", follow_up: "Follow-up date (2026-12-31)", source: Source, closed_at: Closed on, sequence_step: Sequence emails sent, sequence_next: "Next sequence email on (2026-12-31)"}
+  notes: {contact_id: Contact id, deal_id: Deal id, kind: "Kind (note, email, email_in, ai, stage, lead, prospect)", text: Text, by: Written by}
+  prospects: {company: Company, website: Website, contact: Contact person, role: Their role, email: Email, phone: Phone, source: Page where it was found, fit: "Fit (0 to 100)", why: Why it fits, state: "State (New, Approved, Not a fit, In pipeline)", email_check: Email check result, deal_id: Deal id once in the pipeline}
+
+actions:
+  kv.set:
+    group: kv
+    title: Store a value
+    about: Saves a value under a key in Soul's store. Storing the same key again replaces the value.
+    gives: "saved: true."
+    outputs: {saved: "true when the value was stored"}
+    params:
+      key: {title: Key, type: string, required: true, description: "A short name for this entry. Build it from a value to keep one entry per thing.", example: "order-{{ input.body.id }}"}
+      value: {title: Value, type: object, required: true, description: "What to keep: text, a number, a list or an object."}
+      namespace: {title: Group, type: string, default: data, description: "Keeps kinds of data apart, like orders and customers."}
+  kv.get:
+    group: kv
+    title: Read a stored value
+    about: Reads the value saved under a key. A key that was never stored gives found false.
+    gives: "found (true or false) and value."
+    outputs: {found: "true if something was stored under the key", value: "the stored value (empty if none)"}
+    params:
+      key: {title: Key, type: string, required: true, example: "order-{{ input.body.id }}"}
+      namespace: {title: Group, type: string, default: data}
+  kv.delete:
+    group: kv
+    title: Delete a stored value
+    about: Removes the value saved under a key.
+    gives: "deleted (true or false)."
+    outputs: {deleted: "true if there was something to delete"}
+    params:
+      key: {title: Key, type: string, required: true}
+      namespace: {title: Group, type: string, default: data}
+  kv.list:
+    group: kv
+    title: List stored values
+    about: Lists the keys and values in a group, optionally only those whose key starts with some text.
+    gives: "A list as value: each entry has a key and a value."
+    outputs: {value: "the list: each entry has a key and a value"}
+    returns: list
+    params:
+      prefix: {title: Keys that start with, type: string, description: Leave empty to list everything in the group.}
+      namespace: {title: Group, type: string, default: data}
+      limit: {title: At most, type: integer, default: 100, description: How many entries to list.}
+  record.create:
+    group: records
+    title: "Add an item to Soul's store"
+    about: Saves a new contact, deal or note. If you pick a field to match on and a record already has the same value there, that record is updated instead.
+    gives: "The saved record as value (value.id is its id), and created: true or false."
+    outputs: {value: "the saved item (value.id is its id)", created: "true if a new item was added, false if an existing one was updated"}
+    params:
+      table: {title: Kind of item, type: string, required: true, description: "Which kind of item to add. A contact is a person, a deal is something you may sell, a note is a comment on either, a prospect is a company that may become a lead.", choices: [contacts, deals, notes, prospects], labels: {contacts: A contact, deals: A deal, notes: A note, prospects: A prospect}}
+      match: {title: Update instead of adding when this matches, type: string, description: "A field name, like email. A contact with the same email is updated instead of making a second one. Leave empty to always add.", example: email}
+      fields: {title: Values to save, type: object, required: true, shapes_by: table, shapes: *tables, description: "Fill in what you know. Click a value's name to use something an earlier step found."}
+  record.get:
+    group: records
+    title: "Read an item from Soul's store"
+    about: Reads one contact, deal or note by its id. The result is empty (no id) when there is none.
+    gives: The record as value.
+    outputs: {value: "the item (empty when there is none)"}
+    params:
+      table: {title: Kind of item, type: string, required: true, description: "Which kind of item to read. A contact is a person, a deal is something you may sell, a note is a comment on either, a prospect is a company that may become a lead.", choices: [contacts, deals, notes, prospects], labels: {contacts: A contact, deals: A deal, notes: A note, prospects: A prospect}}
+      id: {title: Its id, type: string, required: true, description: The id of the record, like the one a deal row shows.}
+  record.update:
+    group: records
+    title: "Edit an item in Soul's store"
+    about: Changes some fields of a record. Fields you leave out stay as they are.
+    gives: The changed record as value.
+    outputs: {value: "the item with its new values"}
+    params:
+      table: {title: Kind of item, type: string, required: true, description: "Which kind of item to edit. A contact is a person, a deal is something you may sell, a note is a comment on either, a prospect is a company that may become a lead.", choices: [contacts, deals, notes, prospects], labels: {contacts: A contact, deals: A deal, notes: A note, prospects: A prospect}}
+      id: {title: Its id, type: string, required: true}
+      fields: {title: New values, type: object, required: true, shapes_by: table, shapes: *tables, description: Only the fields to change.}
+  record.find:
+    group: records
+    title: "Find items in Soul's store"
+    about: Lists the records that have the given values, newest or oldest first.
+    gives: A list as value.
+    outputs: {value: "the list of items found"}
+    returns: list
+    params:
+      table: {title: Kind of item, type: string, required: true, description: "Which kind of item to look for. A contact is a person, a deal is something you may sell, a note is a comment on either, a prospect is a company that may become a lead.", choices: [contacts, deals, notes, prospects], labels: {contacts: Contacts, deals: Deals, notes: Notes, prospects: Prospects}}
+      where: {title: Only those with, type: object, shapes_by: table, shapes: *tables, description: "Leave empty to list all. Example: deal id = 12 lists that deal's notes."}
+      sort: {title: Order by, type: string, description: "A field name; start with - for the newest or biggest first. Example: -created_at.", example: -created_at}
+      limit: {title: At most, type: integer, default: 100, description: How many records to list.}
+  record.delete:
+    group: records
+    title: "Delete an item from Soul's store"
+    about: Removes one contact, deal or note for good.
+    outputs: {value: "value.deleted is true when the item was removed"}
+    params:
+      table: {title: Kind of item, type: string, required: true, description: "Which kind of item to delete. A contact is a person, a deal is something you may sell, a note is a comment on either, a prospect is a company that may become a lead.", choices: [contacts, deals, notes, prospects], labels: {contacts: A contact, deals: A deal, notes: A note, prospects: A prospect}}
+      id: {title: Its id, type: string, required: true}
+
+  ticket.create:
+    group: tickets
+    title: Open a ticket
+    about: Creates a new ticket in the ticket service.
+    gives: The ticket as value (value.id is its number).
+    outputs: {value: "the new ticket (value.id is its number)"}
+    params:
+      target: &target {title: Where the tickets are kept, type: string, required: true, description: "The project, repository or project key, as the service names it. Example: mygroup/support.", example: mygroup/support}
+      title: {title: Ticket title, type: string, required: true, description: The subject line.}
+      text: {title: Ticket text, type: string, long: true, description: What the customer wrote.}
+      labels: {title: Labels, type: string, description: "Comma separated. Example: Status::New.", example: Status::New}
+      confidential: {title: Keep it private, type: boolean, default: true, description: "true: only your team sees it."}
+      requester: {title: Customer's email, type: string, description: Used by services that have a requester field, like Zendesk.}
+  ticket.get:
+    group: tickets
+    title: Read a ticket
+    about: Reads one ticket by its number.
+    gives: The ticket as value.
+    outputs: {value: "the ticket"}
+    params:
+      target: *target
+      id: &ticket_id {title: Ticket number, type: string, required: true}
+      missing_ok: {title: Go on if it isn't found, type: boolean, default: false, description: "true: a ticket that doesn't exist gives an empty ticket (value.id empty) instead of stopping the run."}
+  ticket.list:
+    group: tickets
+    title: Find tickets
+    about: Lists tickets, open ones by default.
+    gives: A list as value.
+    outputs: {value: "the list of tickets"}
+    returns: list
+    params:
+      target: *target
+      state: {title: Which tickets, type: string, default: opened, choices: [opened, closed, all], labels: {opened: Open ones, closed: Closed ones, all: All of them}}
+      labels: {title: With the labels, type: string, description: Comma separated. Leave empty for any.}
+      limit: {title: At most, type: integer, default: 20}
+  ticket.comments:
+    group: tickets
+    title: Read a ticket's comments
+    about: Lists the comments of a ticket, the newest first.
+    gives: A list as value.
+    outputs: {value: "the list of comments"}
+    returns: list
+    params:
+      target: *target
+      id: *ticket_id
+      limit: {title: At most, type: integer, default: 20}
+  ticket.comment:
+    group: tickets
+    title: Add a comment to a ticket
+    about: Writes a comment under a ticket.
+    params:
+      target: *target
+      id: *ticket_id
+      text: {title: Comment text, type: string, required: true, long: true}
+      internal: {title: Only your team sees it, type: boolean, default: false, description: "true: an internal note the customer does not see."}
+  ticket.change:
+    group: tickets
+    title: Change a ticket's status
+    about: Adds or removes labels (like a status) and can close or reopen the ticket.
+    params:
+      target: *target
+      id: *ticket_id
+      changes: {title: What to change, type: object, required: true, shape: {add_labels: Labels to add, remove_labels: Labels to remove, state_event: "close or reopen"}, description: Fill in at least one.}
+  ticket.edit_comment:
+    group: tickets
+    title: Edit a ticket's comment
+    about: Replaces the text of one comment.
+    params:
+      target: *target
+      id: *ticket_id
+      comment_id: &comment_id {title: Comment number, type: string, required: true}
+      text: {title: New text, type: string, required: true, long: true}
+  ticket.delete_comment:
+    group: tickets
+    title: Delete a ticket's comment
+    about: Removes one comment from a ticket.
+    params:
+      target: *target
+      id: *ticket_id
+      comment_id: *comment_id
+
+  market.analyze:
+    group: market
+    title: Analyze a price history
+    about: "Reads a list of prices (oldest to newest, or what a price connector gave) and gives the trend, a signal, the chance of a rise over the next days, a likely price range, and how the signal did on the asset's own past. Information and analysis only, not advice."
+    gives: "last, changes, trend, signal, p_up, range_low, range_high, backtest, summary."
+    outputs: {enough_data: "false when there are too few prices", last: "the latest price", change_1d: "change in a day, in percent", change_30d: "change in 30 days, in percent", trend: "up, down, mixed or unclear", signal: "positive, negative or neutral", score: "the signal's strength, -1 to 1", p_up: "chance the price is higher after the horizon, 0 to 1", range_low: "a low price (1 chance in 20 to fall below)", range_high: "a high price (1 chance in 20 to rise above)", volatility_year: "yearly swing, in percent", backtest: "how the signal did on the past: samples, hit_rate, verdict", summary: "the result in a sentence", disclaimer: "the standing warning"}
+    params:
+      prices: {title: Prices, type: object, required: true, description: "The closing prices: a list of numbers, or the result of a price step (Alpha Vantage daily, CoinGecko history, FRED observations). At least 30."}
+      horizon: {title: Days ahead, type: integer, default: 5, description: "How far ahead to look, 1 to 60 days."}
+  market.watch_set:
+    group: market
+    title: Add or change a watched asset
+    about: Adds an asset to the watchlist or changes the fields of one already there.
+    gives: "value: the saved asset."
+    outputs: {value: "the saved asset with all its fields"}
+    params:
+      ticker: {title: Ticker, type: string, required: true, description: "Letters and digits, like AAPL or BTC.", example: AAPL}
+      fields: {title: Values to save, type: object, required: true, description: "name, kind (stock, crypto, index, currency, other), symbol (the id at the price source), keywords (for news), wiki (Wikipedia title), position, and the analysis fields."}
+  market.watch_remove:
+    group: market
+    title: Stop watching an asset
+    about: Removes an asset from the watchlist.
+    gives: "removed: true or false."
+    outputs: {removed: "true when it was on the list"}
+    params:
+      ticker: {title: Ticker, type: string, required: true}
+  market.board:
+    group: market
+    title: List the watched assets
+    about: Lists the watchlist with each asset's latest analysis.
+    gives: "A list as value."
+    outputs: {value: "the assets, each with ticker, name, last, signal, p_up and more"}
+    returns: list
+    params:
+      kind: {title: Only this kind, type: string, description: "stock, crypto, index or currency. Leave empty for all."}
+      ticker: {title: Only this asset, type: string, description: "One ticker. Leave empty for all."}
+  market.refresh:
+    group: market
+    title: Update the watched assets
+    about: "Gets fresh prices for the watched assets from the services you connected (Alpha Vantage for stocks, CoinGecko for crypto, FRED for indices; currencies use the free ECB data), analyzes them and saves the result on each asset. An asset that can't be updated gets a note saying why."
+    gives: "value: one line per asset, refreshed and failed counts."
+    outputs: {value: "each asset with ok (true or false) and a note", refreshed: "how many were updated", failed: "how many could not be", alerts: "the assets whose outlook changed or whose price moved more than alert_move percent: ticker, name, what"}
+    params:
+      ticker: {title: Only this asset, type: string, description: "One ticker. Leave empty to update all (up to 25)."}
+      kind: {title: Only this kind, type: string, description: "stock, crypto, index or currency. Leave empty for all."}
+      horizon: {title: Days ahead, type: integer, default: 5, description: "How far ahead the chance and range look, 1 to 60 days."}
+      alert_move: {title: Tell a daily move of at least (%), type: number, default: 0, description: "A price move this big in a day goes into alerts. 0: only outlook changes."}
+
+  market.world:
+    group: market
+    title: Update the world overview
+    about: "Reads the newest headlines from official feeds (central banks and regulators) and a few open macro numbers (overnight rates, the euro rate, euro-area inflation, US Treasury rates) into the WORLD row of the watchlist. A source that fails is skipped."
+    gives: "How many headlines and numbers were read."
+    outputs: {headlines: "how many headlines were read", numbers: "how many macro numbers were read"}
+    params:
+      feeds: {title: Your own feeds, type: string, description: "Up to 3 more feed addresses (https), one per line. Only headlines and links are shown."}
+  market.notes:
+    group: market
+    title: An asset's notes
+    about: "The analysis, AI brief, headlines and public attention of one asset, as a list."
+    gives: "A list as value."
+    outputs: {value: "entries with text, by and created_at"}
+    returns: list
+    params:
+      ticker: {title: Ticker, type: string, required: true}
+  mailbox.recent:
+    group: mailbox
+    title: List the newest emails
+    about: Lists the newest emails in the inbox (sender, subject, id). Nothing is changed.
+    gives: A list as value.
+    outputs: {value: "the list of messages"}
+    returns: list
+    params:
+      limit: {title: At most, type: integer, default: 20, description: Up to 50.}
+  mailbox.read:
+    group: mailbox
+    title: Read one email
+    about: Reads one email. Automatic mail (bounces, newsletters, no-reply senders, your own address) comes back with skip = true.
+    gives: "name, email, subject, message and skip."
+    outputs: {name: "who sent it", email: "their address", subject: "the subject", message: "the text", skip: "true if it should be passed over"}
+    params:
+      id: {title: Email id, type: string, required: true, description: One of the ids from the list of newest emails.}
+      own_address: {title: Your own address, type: string, description: "Mail from this address is skipped, so two automatic systems never answer each other."}
+
+  mail.language:
+    group: emails
+    title: Choose an email's language
+    about: Picks the language for an email to this person.
+    gives: lang
+    outputs: {lang: "the language chosen"}
+    params:
+      vars: {title: The person's details, type: object, description: "Usually the form or lead data; its language field is used if present."}
+      default_lang: {title: Main language, type: string}
+      second_lang: {title: Second language, type: string}
+  mail.compose:
+    group: emails
+    title: Write an email from a template
+    about: Takes a named email wording (Email templates on the system page), fills in the person's details and gives the subject, text and HTML.
+    gives: subject, text, html
+    outputs: {subject: "the email's subject", text: "the email's text", html: "the email as a web page"}
+    params:
+      system: {title: Which system's templates, type: string, required: true, example: helpdesk}
+      email: {title: Which email, type: string, required: true, description: The template's name, like confirmation or reply., example: confirmation}
+      lang: {title: Language, type: string, description: Leave empty to use the main language.}
+      default_lang: {title: Main language, type: string}
+      second_lang: {title: Second language, type: string}
+      vars: {title: Details to fill in, type: object}
+      extra: {title: More details to fill in, type: object, description: "Words the template uses, like name or ticket number."}
+      rich: {title: Text written by a person, type: string, description: "Text with formatting to use as the email body."}
+      prefer_lang: {title: Preferred language, type: string}
+      direction: {title: Reading direction, type: string, choices: ["", ltr, rtl], labels: {"": Automatic, ltr: Left to right, rtl: Right to left}}
+
+  date.add:
+    group: helpers
+    title: A date some days ahead
+    about: Works out a date, so many days from today (or from a date you give).
+    gives: date
+    outputs: {date: "the new date"}
+    params:
+      days: {title: Days ahead, type: string, required: true, description: "A whole number. Use a negative one for the past."}
+      from: {title: Counting from, type: string, description: "A date like 2026-12-31. Leave empty for today."}
+  list.format:
+    group: helpers
+    title: Write a list as lines of text
+    about: Turns a list into one line of text per item, to paste into an email or a note.
+    gives: count, text
+    outputs: {count: "how many items", text: "the list as one text"}
+    params:
+      items: {title: The list, type: array, required: true, description: "A list an earlier step found."}
+      line: {title: Each line, type: string, required: true, long: true, description: "Use {field} for a value of the item. Example: - {title} ({company})."}
+      separator: {title: Between lines, type: string, default: "\n"}
+  list.find:
+    group: helpers
+    title: Find the first matching item in a list
+    about: Looks through a list and gives the first item that matches.
+    gives: found, value
+    outputs: {found: "true if an item matched", value: "the first item that matched"}
+    params:
+      items: {title: The list, type: array, required: true}
+      field: {title: Look at the item's, type: string, required: true, example: body}
+      test: {title: It, type: string, default: equals, choices: [equals, starts_with, contains], labels: {equals: equals, starts_with: starts with, contains: contains}}
+      to: {title: This text, type: string, required: true}
+      skip_if_true: {title: Skip items marked, type: array, description: "Field names. An item where one is true is passed over."}
+  text.find:
+    group: helpers
+    title: Pick a piece out of a text
+    about: Looks in a text for a pattern and gives the part in brackets.
+    gives: found, value
+    outputs: {found: "true if the text was found", value: "the piece of text found"}
+    params:
+      text: {title: The text, type: string, required: true, long: true}
+      pattern: {title: Pattern, type: string, required: true, description: "A regular expression; the part in ( ) is kept."}
+      group: {title: Which ( ) part, type: integer, default: 0, description: 0 is the whole match.}
+  text.parse:
+    group: helpers
+    title: Read a JSON or CSV text
+    about: Turns a text in JSON or CSV (a spreadsheet saved as text) into a list or an object that later steps can use.
+    gives: value, count
+    outputs: {value: "the list or object read (a list when fields are given)", count: "how many items (for a list)"}
+    params:
+      text: {title: The text, type: string, required: true, long: true, description: "An AI step's answer or a pasted spreadsheet. Text around the JSON (like a code block) is ignored."}
+      format: {title: Written as, type: string, default: json, choices: [json, csv], labels: {json: JSON, csv: "CSV (first line holds the column names)"}}
+      fields: {title: Keep these fields, type: object, description: "Optional. Each item keeps only these fields, and an empty one gets the default you give. Makes a list ready to save."}
+  object.fill:
+    group: helpers
+    title: Fill in what is missing
+    about: Keeps the fields you list and gives each one a default when the value is empty.
+    gives: value
+    outputs: {value: "the object with its missing fields filled in"}
+    params:
+      value: {title: The values you have, type: object}
+      defaults: {title: Fields and their defaults, type: object, required: true, description: "Example: language = en."}
+
+  workflow.start:
+    group: workflows
+    title: Start another workflow and go on
+    about: Starts another workflow; this one does not wait for it.
+    params:
+      workflow: {title: Which workflow, type: string, required: true, description: Its name.}
+      input: {title: What it starts with, type: object}
+  workflow.run:
+    group: workflows
+    title: Run another workflow and use its result
+    about: Runs another workflow, waits, and uses its output.
+    params:
+      workflow: {title: Which workflow, type: string, required: true, description: Its name.}
+      input: {title: What it starts with, type: object}

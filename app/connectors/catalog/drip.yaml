@@ -1,0 +1,47 @@
+# Provider: Drip (Leadpages (US), Inc.), USA (Minneapolis, Minnesota). Checked 2026-12-05 against the restricted-country list.
+# Drip REST API v2 with an API token (Basic: the token as user name) and the account id.
+connector: drip
+version: 1
+title: Drip
+description: "Subscribers, tags and events in Drip, the email marketing tool for online shops."
+base_url: "https://api.getdrip.com/v2/{{ secret.account_id }}"
+auth: {type: basic, extra_fields: [account_id], labels: {username: API token, password: "Leave empty", account_id: Account ID}}
+rate_limit: {requests: 3600, per_seconds: 3600}
+actions:
+  list_subscribers:
+    title: List subscribers
+    returns: list
+    item_fields: {id: "the subscriber's id", email: "email", status: "active, unsubscribed...", tags: "tags", created_at: "when"}
+    url: /subscribers
+    query: {status: "{{ params.status }}", per_page: "{{ params.limit }}"}
+    params:
+      status: {type: string, default: active}
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.subscribers }}"
+  add_subscriber:
+    title: Add or update a subscriber
+    method: POST
+    url: /subscribers
+    body: {subscribers: [{email: "{{ params.email }}", first_name: "{{ params.first_name }}", tags: "{{ params.tags }}"}]}
+    params:
+      email: {type: string, required: true}
+      first_name: {type: string, default: ""}
+      tags: {type: array, default: []}
+    output: "{{ response.body.subscribers }}"
+  record_event:
+    title: Record an event for a subscriber
+    method: POST
+    url: /events
+    body: {events: [{email: "{{ params.email }}", action: "{{ params.action }}"}]}
+    params:
+      email: {type: string, required: true}
+      action: {type: string, required: true, description: "Like Logged in, or Started trial"}
+    output: "Event recorded"
+test:
+  title: Check the connection
+  url: https://api.getdrip.com/v2/user
+  output: "Drip answered for {{ response.body.users }}"
+help:
+  - "In Drip: User settings (your name) > User Info > API Token. Copy it."
+  - "Your Account ID is in Settings > Account > General Info."
+help_url: https://www.getdrip.com/user/edit

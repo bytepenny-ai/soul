@@ -1,0 +1,53 @@
+# Provider: Everflow Technologies Inc., USA (Delaware; Mountain View, California) and Everflow Technologies B.V., Netherlands. Checked 2026-12-01 against the restricted-country list.
+connector: everflow
+version: 1
+title: Everflow
+description: 'Partner marketing network reports in Everflow: clicks, conversions and payouts.'
+base_url: https://api.eflow.team/v1
+auth:
+  type: api_key
+  header: X-Eflow-API-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  report:
+    title: Aggregated report by offer or partner
+    method: POST
+    url: /networks/reporting/entity/table
+    body:
+      from: '{{ params.start }}'
+      to: '{{ params.end }}'
+      timezone_id: 90
+      currency_id: '{{ params.currency }}'
+      columns: '{{ params.columns }}'
+      query:
+        filters: []
+    params:
+      start:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      currency:
+        type: string
+        default: USD
+      columns:
+        type: array
+        default:
+        - column: offer
+        description: 'Like [{"column": "offer"}, {"column": "affiliate"}]'
+    output: '{{ response.body.table }}'
+help:
+- 'In Everflow: Control Center > Security > API Keys > create a Network key. EU accounts use api-eu.eflow.team (ask us to change the address).'
+help_url: https://developers.everflow.io/
+test:
+  title: Check the connection
+  url: /networks/affiliates
+  accept_status:
+  - 400
+  - 404
+  - 405

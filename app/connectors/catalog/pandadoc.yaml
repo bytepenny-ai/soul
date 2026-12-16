@@ -1,0 +1,51 @@
+# Provider: PandaDoc Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# PandaDoc (proposals, quotes and contracts to e-sign) with an API key (Settings > Integrations > API > Production key).
+connector: pandadoc
+version: 1
+title: PandaDoc
+description: "Documents sent for signing: list them, read their status and send one."
+base_url: https://api.pandadoc.com/public/v1
+auth: {type: api_key, header: Authorization, prefix: "API-Key "}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_documents:
+    title: List documents
+    returns: list
+    item_fields:
+      id: "the document's id"
+      name: "its name"
+      status: "document.draft, document.sent, document.viewed, document.completed ..."
+      date_created: "ISO time"
+      date_modified: "ISO time"
+    url: /documents
+    query: {status: "{{ params.status }}", q: "{{ params.query }}", count: "{{ params.limit }}"}
+    params:
+      status: {type: integer, description: "0 draft, 1 sent, 2 completed, 5 viewed, 6 waiting approval ..."}
+      query: {type: string, description: "Words in the name"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.results }}"
+  get_document:
+    title: Read a document's details
+    url: "/documents/{{ params.id }}/details"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+    output: "{{ response.body }}"
+  send_document:
+    title: Send a document for signing
+    method: POST
+    url: "/documents/{{ params.id }}/send"
+    body: {subject: "{{ params.subject }}", message: "{{ params.message }}", silent: "{{ params.silent }}"}
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+      subject: {type: string, default: "Please review and sign"}
+      message: {type: string, default: ""}
+      silent: {type: boolean, default: false, description: "True: PandaDoc sends no email (you share the link yourself)"}
+    output: {status: "{{ response.body.status }}"}
+test:
+  title: Check the connection
+  url: /templates
+  query: {count: 1}
+help:
+  - "In PandaDoc: Settings > Integrations > API (Developer dashboard) > Production key > Generate."
+  - "Copy the key into token."
+help_url: https://developers.pandadoc.com/reference/about

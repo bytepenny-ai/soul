@@ -1,0 +1,67 @@
+# Provider: Directus (Monospace, Inc.), USA (New York). Checked 2026-11-29 against the restricted-country list.
+# Directus (cloud or self-hosted, a data platform over a SQL database) with a static token (User > Token). host: your
+# Directus address without https://.
+connector: directus
+version: 1
+title: Directus
+description: "Items in Directus collections: find, read, add, change, delete. For tickets, contacts or any table."
+base_url: "https://{{ secret.host }}"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 50, per_seconds: 1}
+actions:
+  list_items:
+    title: Find items in a collection
+    returns: list
+    item_fields:
+      id: "the item's id"
+    url: "/items/{{ params.collection }}"
+    query: {filter: "{{ params.filter }}", sort: "{{ params.sort }}", fields: "{{ params.fields }}", limit: "{{ params.limit }}", offset: "{{ params.offset }}"}
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      filter: {type: string, description: "JSON, like {\"status\": {\"_eq\": \"open\"}}"}
+      sort: {type: string, description: "A field; a leading - sorts backwards"}
+      fields: {type: string, default: "*", description: "Comma-separated"}
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body.data }}"
+  get_item:
+    title: Read an item
+    url: "/items/{{ params.collection }}/{{ params.id }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: "{{ response.body.data }}"
+  create_item:
+    title: Add an item
+    method: POST
+    url: "/items/{{ params.collection }}"
+    body: "{{ params.fields }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      fields: {type: object, required: true}
+    output: "{{ response.body.data }}"
+  update_item:
+    title: Change an item
+    method: PATCH
+    url: "/items/{{ params.collection }}/{{ params.id }}"
+    body: "{{ params.fields }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true, description: "Only the fields to change"}
+    output: "{{ response.body.data }}"
+  delete_item:
+    title: Delete an item
+    method: DELETE
+    url: "/items/{{ params.collection }}/{{ params.id }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.data.email }}"
+help:
+  - "In Directus: your user (bottom left) > Token > Generate token, then save."
+  - "Copy it into token, and your Directus address into host. The token has your role's permissions."
+help_url: https://directus.io/docs/guides/auth/tokens-cookies

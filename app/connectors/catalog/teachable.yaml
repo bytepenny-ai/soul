@@ -1,0 +1,45 @@
+# Provider: Teachable, Inc. (a Hotmart company), USA (New York, New York). Checked 2026-12-05 against the restricted-country list.
+# Teachable API v1 with an API key (school admin > Settings > API keys; Pro plan or higher).
+connector: teachable
+version: 1
+title: Teachable
+description: "Courses, students and their progress in a Teachable online school."
+base_url: https://developers.teachable.com/v1
+auth: {type: api_key, header: apiKey, labels: {token: API key}}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_courses:
+    title: List courses
+    returns: list
+    item_fields: {id: "the course's id", name: "its name", heading: "its subtitle", is_published: "true when live"}
+    url: /courses
+    query: {per: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.courses }}"
+  list_users:
+    title: Find students
+    returns: list
+    item_fields: {id: "the student's id", name: "their name", email: "email"}
+    url: /users
+    query: {email: "{{ params.email }}", per: "{{ params.limit }}"}
+    params:
+      email: {type: string, description: "Only this email (empty: all)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.users }}"
+  course_progress:
+    title: Read students' progress in a course
+    returns: list
+    item_fields: {user_id: "the student", percent_complete: "how far", completed_at: "when finished"}
+    url: "/courses/{{ params.course_id }}/progress"
+    params:
+      course_id: {type: integer, required: true}
+    output: "{{ response.body.course_progress }}"
+test:
+  title: Check the connection
+  url: /courses
+  query: {per: 1}
+  output: "Teachable answered"
+help:
+  - "In your Teachable school's admin: Settings > API Keys > Create API Key. Copy it."
+help_url: https://docs.teachable.com/docs/api-keys

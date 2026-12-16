@@ -1,0 +1,41 @@
+# Provider: Moz, Inc., USA (Seattle, Washington). Checked 2026-12-01 against the restricted-country list.
+connector: moz
+version: 1
+title: Moz
+description: Domain authority and link numbers of a website from Moz.
+base_url: https://lsapi.seomoz.com/v2
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  url_metrics:
+    title: Metrics of websites or pages
+    returns: list
+    item_fields:
+      page: the address
+      domain_authority: 0 to 100
+      page_authority: 0 to 100
+      spam_score: its spam score
+      root_domains_to_root_domain: linking domains
+    method: POST
+    url: /url_metrics
+    body:
+      targets: '{{ params.targets }}'
+    params:
+      targets:
+        type: array
+        required: true
+        description: Up to 50 addresses, like ["moz.com", "acme.com/blog"]
+    output: '{{ response.body.results }}'
+help:
+- 'At moz.com/products/api: create credentials. username: the Access ID; password: the Secret Key.'
+help_url: https://moz.com/help/links-api
+test:
+  title: Check the connection
+  method: POST
+  url: /url_metrics
+  body:
+    targets:
+    - moz.com

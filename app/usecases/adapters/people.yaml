@@ -1,0 +1,24 @@
+# The "people" slot: who works at a company and their work email (people.lookup: domain), and one person's email
+# (people.email: domain, first_name, last_name). Used as tools of an AI step, so each service's own fields are shown.
+slot: people
+operations:
+  lookup:
+    hunter:
+      use: hunter.domain_search
+      with: {domain: "((domain))"}
+    apollo:
+      use: apollo.search_people
+      with: {domains: ["((domain))"]}
+    peopledatalabs:
+      use: peopledatalabs.enrich_company
+      with: {website: "((domain))"}
+  email:
+    hunter:
+      use: hunter.find_email
+      with: {domain: "((domain))", first_name: "((first_name))", last_name: "((last_name))"}
+    apollo:
+      use: apollo.match_person
+      with: {domain: "((domain))", first_name: "((first_name))", last_name: "((last_name))"}
+    peopledatalabs:
+      use: peopledatalabs.enrich_person
+      with: {name: "((first_name)) ((last_name))", company: "((domain))"}

@@ -1,0 +1,39 @@
+# Provider: Majestic-12 Ltd (Majestic), United Kingdom (Birmingham). Checked 2026-12-01 against the restricted-country list.
+connector: majestic
+version: 1
+title: Majestic
+description: Link numbers of a website (trust flow, citation flow, backlinks) from Majestic.
+base_url: https://api.majestic.com
+auth:
+  type: api_key
+  query_param: app_api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  index_item_info:
+    title: Link numbers of a website
+    url: /api/json
+    query:
+      cmd: GetIndexItemInfo
+      items: '1'
+      item0: '{{ params.domain }}'
+      datasource: '{{ params.datasource }}'
+    params:
+      domain:
+        type: string
+        required: true
+        description: Like acme.com
+      datasource:
+        type: string
+        default: fresh
+        description: fresh or historic
+    output: '{{ response.body.DataTables.Results.Data }}'
+help:
+- 'At majestic.com: Account > API > create an API key.'
+help_url: https://developer-support.majestic.com/
+test:
+  title: Check the connection
+  url: /api/json
+  query:
+    cmd: GetSubscriptionInfo

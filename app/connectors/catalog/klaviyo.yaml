@@ -1,0 +1,98 @@
+# Provider: Klaviyo, Inc., USA (Boston, Massachusetts). Checked 2026-12-01 against the restricted-country list.
+connector: klaviyo
+version: 1
+title: Klaviyo
+description: Profiles, lists and campaigns in Klaviyo email and SMS marketing.
+base_url: https://a.klaviyo.com/api
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'Klaviyo-API-Key '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_profiles:
+    title: List the profiles
+    returns: list
+    item_fields:
+      id: the id
+      attributes: 'object: email, first_name, last_name'
+    url: /profiles
+    headers:
+      revision: '2026-10-15'
+      Accept: application/vnd.api+json
+    query:
+      page[size]: '{{ params.limit }}'
+      filter: '{{ params.filter }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+      filter:
+        type: string
+        description: Like equals(email,"a@b.com")
+    output: '{{ response.body.data }}'
+  create_profile:
+    title: Add a profile
+    method: POST
+    url: /profiles
+    headers:
+      revision: '2026-10-15'
+      Accept: application/vnd.api+json
+      Content-Type: application/vnd.api+json
+    body:
+      data:
+        type: profile
+        attributes:
+          email: '{{ params.email }}'
+          first_name: '{{ params.first_name }}'
+          last_name: '{{ params.last_name }}'
+    params:
+      email:
+        type: string
+        required: true
+      first_name:
+        type: string
+      last_name:
+        type: string
+    output: '{{ response.body.data }}'
+  list_lists:
+    title: List the lists
+    returns: list
+    item_fields:
+      id: the id
+      attributes: 'object: name, created'
+    url: /lists
+    headers:
+      revision: '2026-10-15'
+      Accept: application/vnd.api+json
+    output: '{{ response.body.data }}'
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the id
+      attributes: 'object: name, status, send_time'
+    url: /campaigns
+    headers:
+      revision: '2026-10-15'
+      Accept: application/vnd.api+json
+    query:
+      filter: equals(messages.channel,'{{ params.channel }}')
+    params:
+      channel:
+        type: string
+        default: email
+        description: email or sms
+        pattern: '[a-z]+'
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /lists
+  headers:
+    revision: '2026-10-15'
+    Accept: application/vnd.api+json
+help:
+- 'In Klaviyo: Settings > API keys > create a private key (read plus profile write).'
+help_url: https://developers.klaviyo.com/en/reference/api_overview

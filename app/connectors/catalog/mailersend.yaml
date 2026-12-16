@@ -1,0 +1,54 @@
+# Provider: UAB MailerLite / MailerLite Limited (MailerSend), Lithuania (Vilnius) and Ireland (Dublin). Checked 2026-12-01 against the restricted-country list.
+connector: mailersend
+version: 1
+title: MailerSend
+description: Send transactional email and list domains with MailerSend.
+base_url: https://api.mailersend.com/v1
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /email
+    body:
+      from:
+        email: '{{ params.from }}'
+      to:
+      - email: '{{ params.to }}'
+      subject: '{{ params.subject }}'
+      text: '{{ params.text }}'
+    params:
+      from:
+        type: string
+        required: true
+      to:
+        type: string
+        required: true
+      subject:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+    output: '{{ response.body }}'
+  list_domains:
+    title: List the domains
+    returns: list
+    item_fields:
+      id: the domain's id
+      name: its name
+      is_verified: true if verified
+    url: /domains
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /domains
+  query:
+    limit: 10
+help:
+- 'At mailersend.com: Integrations > API tokens > create a token.'
+help_url: https://developers.mailersend.com/

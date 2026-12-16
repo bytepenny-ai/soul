@@ -1,0 +1,55 @@
+# Freshdesk with your API key (Profile settings > View API key). Freshdesk uses it as the username, with X as the
+# password. domain: the part before .freshdesk.com.
+connector: freshdesk
+version: 1
+title: Freshdesk
+description: Create, read and update support tickets.
+base_url: "https://{{ secret.domain }}.freshdesk.com/api/v2"
+auth: {type: basic, extra_fields: [domain]}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  create_ticket:
+    title: Create a ticket
+    method: POST
+    url: /tickets
+    body:
+      subject: "{{ params.subject }}"
+      description: "{{ params.text }}"
+      email: "{{ params.requester_email }}"
+      priority: "{{ params.priority }}"
+      status: 2
+    params:
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+      requester_email: {type: string, required: true}
+      priority: {type: integer, default: 1, description: "1 low, 2 medium, 3 high, 4 urgent"}
+    output: {id: "{{ response.body.id }}"}
+  get_ticket:
+    title: Read a ticket
+    url: "/tickets/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+  update_ticket:
+    title: Change a ticket
+    method: PUT
+    url: "/tickets/{{ params.id }}"
+    body: "{{ params.changes }}"
+    params:
+      id: {type: integer, required: true}
+      changes: {type: object, required: true, description: "e.g. {status: 4} (4 = resolved)"}
+  reply:
+    title: Reply on a ticket
+    method: POST
+    url: "/tickets/{{ params.id }}/reply"
+    body: {body: "{{ params.text }}"}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+test:
+  title: Check the connection
+  url: /agents/me
+  output: "{{ response.body.contact.name }}"
+help:
+  - "In Freshdesk: your profile photo > Profile settings > View API key."
+  - "username: that API key. password: the letter X (Freshdesk ignores it)."
+  - "domain: the first part of your Freshdesk address (acme for acme.freshdesk.com)."

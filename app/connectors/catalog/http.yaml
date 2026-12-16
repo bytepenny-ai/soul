@@ -1,0 +1,20 @@
+# Any HTTP API, without a saved connection. For APIs that need a login, use a connector with auth (like slack.yaml).
+connector: http
+version: 1
+title: HTTP
+description: Send a request to any URL.
+actions:
+  request:
+    title: Send an HTTP request
+    method: "{{ params.method }}"
+    url: "{{ params.url }}"
+    query: "{{ params.query }}"
+    headers: {}
+    body: "{{ params.body }}"
+    params:
+      method: {type: string, default: GET}
+      url: {type: string, required: true}
+      query: {type: object, default: {}}
+      body: {type: object, description: Sent as JSON when given.}
+help:
+  - "Nothing to connect: an HTTP step calls the address it's given. For a service that needs a login, use its own connector."

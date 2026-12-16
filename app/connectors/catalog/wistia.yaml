@@ -1,0 +1,38 @@
+# Provider: Wistia, Inc., USA (Cambridge, Massachusetts). Checked 2026-12-05 against the restricted-country list.
+# Wistia Data API v1 with an API token (Account > Settings > API access).
+connector: wistia
+version: 1
+title: Wistia
+description: "Videos and their viewing stats in Wistia, the video hosting for marketing."
+base_url: https://api.wistia.com/v1
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_videos:
+    title: List videos
+    returns: list
+    item_fields: {hashed_id: "the video's id", name: "its name", duration: "seconds", created: "when", project: "its project"}
+    url: /medias.json
+    query: {per_page: "{{ params.limit }}", sort_by: created, sort_direction: "0"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body }}"
+  video:
+    title: Read a video
+    url: "/medias/{{ params.video_id }}.json"
+    params:
+      video_id: {type: string, required: true, pattern: "^[a-z0-9]+$"}
+    output: "{{ response.body }}"
+  video_stats:
+    title: Read a video's viewing stats
+    url: "/stats/medias/{{ params.video_id }}.json"
+    params:
+      video_id: {type: string, required: true, pattern: "^[a-z0-9]+$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account.json
+  output: "Wistia answered for {{ response.body.name }}"
+help:
+  - "In Wistia: Account > Settings > API Access > Generate a new token, with read access. Copy it."
+help_url: https://docs.wistia.com/docs/making-api-requests

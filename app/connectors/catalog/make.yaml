@@ -1,0 +1,51 @@
+# Provider: Make (Celonis), Czechia (Prague). Checked 2026-12-01 against the restricted-country list.
+connector: make
+version: 1
+title: Make
+description: 'Scenarios of a Make account: list and run.'
+base_url: https://{{ secret.zone }}/api/v2
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'Token '
+  extra_fields:
+  - zone
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_scenarios:
+    title: List the scenarios
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      isActive: true if on
+    url: /scenarios
+    query:
+      teamId: '{{ params.teamId }}'
+    params:
+      teamId:
+        type: integer
+        required: true
+    output: '{{ response.body.scenarios }}'
+  run_scenario:
+    title: Run a scenario
+    method: POST
+    url: /scenarios/{{ params.id }}/run
+    body:
+      data: '{{ params.data }}'
+    params:
+      id:
+        type: integer
+        required: true
+      data:
+        type: object
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.authUser.email }}'
+help:
+- 'In Make: your profile > API > add a token (scopes scenarios:read, scenarios:run). zone: your region''s address, like eu1.make.com.'
+help_url: https://developers.make.com/api-documentation

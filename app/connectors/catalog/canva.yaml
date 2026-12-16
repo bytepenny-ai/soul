@@ -1,0 +1,74 @@
+# Provider: Canva Pty Ltd, Australia (Sydney). Checked 2026-12-01 against the restricted-country list.
+connector: canva
+version: 1
+title: Canva
+description: Find designs in Canva and export them as PDF or images, for ads and posts.
+base_url: https://api.canva.com/rest/v1
+auth:
+  type: oauth2
+  authorize_url: https://www.canva.com/api/oauth/authorize
+  token_url: https://api.canva.com/rest/v1/oauth/token
+  client_auth: basic
+  scopes:
+  - design:meta:read
+  - design:content:read
+  - design:content:write
+  - asset:read
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_designs:
+    title: List my designs
+    returns: list
+    item_fields:
+      id: the id
+      title: its name
+      urls: 'object: edit_url, view_url'
+      updated_at: a Unix time
+    url: /designs
+    query:
+      query: '{{ params.query }}'
+      limit: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.items }}'
+  export_design:
+    title: Start an export of a design
+    method: POST
+    url: /exports
+    body:
+      design_id: '{{ params.design_id }}'
+      format:
+        type: '{{ params.format }}'
+    params:
+      design_id:
+        type: string
+        required: true
+      format:
+        type: string
+        default: pdf
+        description: pdf, png, jpg or gif
+    output: '{{ response.body.job }}'
+  get_export:
+    title: Read an export's result
+    url: /exports/{{ params.export_id }}
+    params:
+      export_id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.job }}'
+help:
+- 'At canva.com/developers: create an integration (Connect API), turn on the scopes above and add Soul''s redirect address. Give its Client ID
+  and Secret here.'
+help_url: https://www.canva.dev/docs/connect/
+test:
+  title: Check the connection
+  url: /designs
+  query:
+    limit: 1

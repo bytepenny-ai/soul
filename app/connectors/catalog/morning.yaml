@@ -1,0 +1,102 @@
+# Morning (formerly Green Invoice): invoices, receipts and clients. API 2.0, OpenAPI file at
+# https://developers.morning.co/docs/openapi.bundled.json. Sign-in: POST /idp/v1/oauth/token on api.morning.co with
+# {grant_type: client_credentials, client_id, client_secret} gives an accessToken for 1 hour, scoped to the
+# business of the API key. Production and sandbox have different hosts for the API and for the sign-in.
+# Morning asks the Tax Authority for the allocation number itself when a tax invoice needs one.
+connector: morning
+version: 1
+title: Morning (Green Invoice)
+description: Invoices, receipts, quotes and clients in Morning (formerly Green Invoice).
+base_url: "{{ env.api }}"
+environments:
+  production: {api: "https://api.greeninvoice.co.il/api/v1", auth: "https://api.morning.co"}
+  sandbox: {api: "https://sandbox.d.greeninvoice.co.il/api/v1", auth: "https://api.sandbox.morning.dev"}
+auth:
+  type: session
+  session:
+    url: "{{ env.auth }}/idp/v1/oauth/token"
+    method: POST
+    body: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    token: "{{ response.body.accessToken }}"
+    fields: [client_id, client_secret]
+    ttl_seconds: 3300  # the token lasts 1 hour
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  create_document:
+    title: Create a document (invoice, receipt, quote...)
+    method: POST
+    url: /documents
+    body:
+      type: "{{ params.type }}"
+      client: "{{ params.client }}"
+      income: "{{ params.income }}"
+      payment: "{{ params.payment }}"
+      description: "{{ params.description }}"
+      remarks: "{{ params.remarks }}"
+      date: "{{ params.date }}"
+      dueDate: "{{ params.due_date }}"
+      lang: "{{ params.lang }}"
+      currency: "{{ params.currency }}"
+      vatType: "{{ params.vat_type }}"
+    params:
+      type: {type: integer, required: true, description: "305 tax invoice, 320 tax invoice/receipt, 330 credit invoice, 400 receipt, 300 transaction account, 10 quote, 200 delivery note"}
+      client: {type: object, required: true, description: 'An existing client {"id": "..."}, or a new one {"name": "Acme Ltd", "taxId": "514000000", "emails": ["a@acme.co.il"], "add": true} (add: also save it as a client)'}
+      income: {type: array, description: 'Lines (not for a receipt), like [{"description": "Consulting", "quantity": 1, "price": 1000, "currency": "ILS", "vatType": 0}]'}
+      payment: {type: array, description: 'Payments (receipts, tax invoice/receipt), like [{"date": "2026-11-20", "type": 4, "price": 1180, "currency": "ILS"}]; type 1 cash, 2 cheque, 3 credit card, 4 bank transfer'}
+      description: {type: string}
+      remarks: {type: string}
+      date: {type: string, description: "YYYY-MM-DD; default today"}
+      due_date: {type: string, description: "YYYY-MM-DD"}
+      lang: {type: string, default: he, description: "he or en"}
+      currency: {type: string, default: ILS}
+      vat_type: {type: integer, default: 0, description: "0 by the business type, 1 exempt, 2 mixed"}
+    output:
+      id: "{{ response.body.id }}"
+      number: "{{ response.body.number }}"
+      url: "{{ response.body.url }}"
+      tax_authority_requested: "{{ response.body.taxAuthorityConfirmationInitiated }}"
+      tax_authority_error: "{{ response.body.taxAuthorityConfirmationLastError }}"
+  find_documents:
+    title: Find documents
+    method: POST
+    url: /documents/search
+    body: "{{ params.filter }}"
+    params:
+      filter: {type: object, default: {}, description: 'Like {"type": [305], "fromDate": "2026-11-01", "toDate": "2026-11-30", "clientName": "Acme", "page": 1, "pageSize": 25}'}
+  get_document:
+    title: Read a document
+    url: "/documents/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9-]+", description: "The document's id (from Create or Find)"}
+  download_links:
+    title: Get a document's download links
+    url: "/documents/{{ params.id }}/download/links"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9-]+"}
+    output: "{{ response.body }}"
+  add_client:
+    title: Add a client
+    method: POST
+    url: /clients
+    body: "{{ params.client }}"
+    params:
+      client: {type: object, required: true, description: 'Like {"name": "Acme Ltd", "taxId": "514000000", "emails": ["a@acme.co.il"], "phone": "03-5555555"}'}
+    output: {id: "{{ response.body.id }}"}
+  find_clients:
+    title: Find clients
+    method: POST
+    url: /clients/search
+    body: "{{ params.filter }}"
+    params:
+      filter: {type: object, default: {}, description: 'Like {"name": "Acme", "email": "a@acme.co.il", "page": 1, "pageSize": 25}'}
+test:  # one client at most: answers only with a valid key
+  title: Check the connection
+  method: POST
+  url: /clients/search
+  body: {pageSize: 1}
+help:
+  - "In Morning: Settings > Developers > API keys (app.greeninvoice.co.il/settings/developers/api) > create a key. Copy its id into client_id and its secret into client_secret. API access needs a plan that includes it."
+  - "environment: sandbox for a test business (a separate sandbox account and key), production for real documents."
+  - "Soul gets a new access token every hour by itself and keeps it only in memory."
+  - "Tax invoices that need an allocation number get it from the Tax Authority through Morning; the result shows whether it was requested and the last error code (0: none)."
+help_url: https://developers.morning.co/api

@@ -1,0 +1,80 @@
+# Provider: PagerDuty Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# PagerDuty with a REST API key (Integrations > API Access Keys). Opening an incident also needs the email of a
+# PagerDuty user, as the sender.
+connector: pagerduty
+version: 1
+title: PagerDuty
+description: "On-call incidents: find, open, acknowledge and resolve, and see who is on call."
+base_url: https://api.pagerduty.com
+auth: {type: api_key, header: Authorization, prefix: "Token token="}
+rate_limit: {requests: 900, per_seconds: 60}
+actions:
+  list_incidents:
+    title: Find incidents
+    returns: list
+    item_fields:
+      id: "the incident's id"
+      incident_number: "its number"
+      title: "title"
+      status: "triggered, acknowledged or resolved"
+      urgency: "high or low"
+      service: "object: the service's id and name"
+      created_at: "ISO time"
+    url: /incidents
+    headers: {Accept: application/vnd.pagerduty+json;version=2}
+    query: {"statuses[]": "{{ params.status }}", limit: "{{ params.limit }}", since: "{{ params.since }}"}
+    params:
+      status: {type: string, default: triggered, description: "triggered, acknowledged or resolved"}
+      limit: {type: integer, default: 25}
+      since: {type: string, description: "ISO time: only incidents from then"}
+    output: "{{ response.body.incidents }}"
+  create_incident:
+    title: Open an incident
+    method: POST
+    url: /incidents
+    headers: {Accept: application/vnd.pagerduty+json;version=2, From: "{{ params.from_email }}"}
+    body:
+      incident:
+        type: incident
+        title: "{{ params.title }}"
+        service: {id: "{{ params.service_id }}", type: service_reference}
+        urgency: "{{ params.urgency }}"
+        body: {type: incident_body, details: "{{ params.details }}"}
+    params:
+      title: {type: string, required: true}
+      service_id: {type: string, required: true, pattern: "[A-Za-z0-9]+", description: "The service's id"}
+      from_email: {type: string, required: true, description: "The email of a PagerDuty user"}
+      urgency: {type: string, default: high, description: "high or low"}
+      details: {type: string, default: ""}
+    output: {id: "{{ response.body.incident.id }}", number: "{{ response.body.incident.incident_number }}"}
+  update_incident:
+    title: Acknowledge or resolve an incident
+    method: PUT
+    url: "/incidents/{{ params.id }}"
+    headers: {Accept: application/vnd.pagerduty+json;version=2, From: "{{ params.from_email }}"}
+    body: {incident: {type: incident_reference, status: "{{ params.status }}"}}
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9]+"}
+      from_email: {type: string, required: true, description: "The email of a PagerDuty user"}
+      status: {type: string, required: true, description: "acknowledged or resolved"}
+    output: {id: "{{ response.body.incident.id }}", status: "{{ response.body.incident.status }}"}
+  list_oncalls:
+    title: See who is on call
+    returns: list
+    item_fields:
+      user: "object: the person (summary is the name)"
+      schedule: "object: the schedule"
+      escalation_level: "1 is first"
+      start: "ISO time"
+      end: "ISO time"
+    url: /oncalls
+    headers: {Accept: application/vnd.pagerduty+json;version=2}
+    output: "{{ response.body.oncalls }}"
+test:
+  title: Check the connection
+  url: /abilities
+  headers: {Accept: application/vnd.pagerduty+json;version=2}
+help:
+  - "In PagerDuty: Integrations > API Access Keys > Create New API Key (a read-only key is enough to only read)."
+  - "Copy the key into token."
+help_url: https://developer.pagerduty.com/docs/authentication

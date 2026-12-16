@@ -1,0 +1,39 @@
+# Provider: Open Exchange Rates (UK) Limited, United Kingdom (London). Checked 2026-12-01 against the restricted-country list.
+# Open Exchange Rates with an App ID (openexchangerates.org > Account > App IDs). The free plan gives hourly rates
+# against USD.
+connector: openexchangerates
+version: 1
+title: Open Exchange Rates
+description: "Current and past exchange rates between world currencies, for quotes, invoices and reports."
+base_url: https://openexchangerates.org/api
+auth: {type: api_key, query_param: app_id}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  latest_rates:
+    title: The latest rates
+    url: /latest.json
+    query: {base: "{{ params.base }}", symbols: "{{ params.symbols }}"}
+    params:
+      base: {type: string, default: USD, description: "The currency the rates are against (a paid plan can change it)"}
+      symbols: {type: string, description: "Only these currencies, comma-separated, like EUR,ILS,GBP"}
+    output: "{{ response.body }}"
+  historical_rates:
+    title: The rates on a past day
+    url: "/historical/{{ params.date }}.json"
+    query: {base: "{{ params.base }}", symbols: "{{ params.symbols }}"}
+    params:
+      date: {type: string, required: true, description: "Like 2026-11-30", url_encode: true}
+      base: {type: string, default: USD}
+      symbols: {type: string}
+    output: "{{ response.body }}"
+  list_currencies:
+    title: List the currencies
+    url: /currencies.json
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /usage.json
+  output: "{{ response.body.data.plan.name }}"
+help:
+  - "At openexchangerates.org: sign in > Account > App IDs > copy your App ID into token."
+help_url: https://docs.openexchangerates.org/reference/authentication

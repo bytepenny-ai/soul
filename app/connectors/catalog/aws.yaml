@@ -1,0 +1,107 @@
+# Amazon Web Services with an IAM access key, signed with AWS Signature V4 (connectors/aws_signer.py). EC2 and STS
+# answer in XML (read_as: xml); Cost Explorer and Lambda in JSON. region: the servers' region, like eu-central-1.
+connector: aws
+version: 1
+title: Amazon Web Services
+description: EC2 servers (list, start, stop, reboot), volumes, Lambda functions and this month's costs.
+base_url: "https://ec2.{{ secret.region }}.amazonaws.com"
+auth: {type: aws, extra_fields: [region]}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_instances:
+    title: List EC2 servers
+    returns: list
+    item_fields:
+      reservationId: "the launch group's id"
+      instancesSet: "list of servers: instanceId, instanceType, instanceState (name: running, stopped...), privateIpAddress, ipAddress, tagSet (list: key, value), launchTime"
+    url: /
+    query: {Action: DescribeInstances, Version: "2016-11-15"}
+    read_as: xml
+    output: "{{ response.body.reservationSet }}"
+  start_instance:
+    title: Start an EC2 server
+    method: POST
+    url: /
+    query: {Action: StartInstances, Version: "2016-11-15", InstanceId.1: "{{ params.instance_id }}"}
+    read_as: xml
+    params:
+      instance_id: {type: string, required: true, pattern: "i-[0-9a-f]{8,17}", description: "Like i-0abc123def456"}
+    output: "{{ response.body.instancesSet }}"
+  stop_instance:
+    title: Stop an EC2 server
+    method: POST
+    url: /
+    query: {Action: StopInstances, Version: "2016-11-15", InstanceId.1: "{{ params.instance_id }}"}
+    read_as: xml
+    params:
+      instance_id: {type: string, required: true, pattern: "i-[0-9a-f]{8,17}"}
+    output: "{{ response.body.instancesSet }}"
+  reboot_instance:
+    title: Reboot an EC2 server
+    method: POST
+    url: /
+    query: {Action: RebootInstances, Version: "2016-11-15", InstanceId.1: "{{ params.instance_id }}"}
+    read_as: xml
+    params:
+      instance_id: {type: string, required: true, pattern: "i-[0-9a-f]{8,17}"}
+    output: "{{ response.body.return }}"
+  list_volumes:
+    title: List EBS volumes
+    returns: list
+    item_fields:
+      volumeId: "the volume's id"
+      size: "GiB"
+      status: "in-use, available..."
+      volumeType: "gp3, gp2, io1..."
+      attachmentSet: "list: instanceId, device"
+    url: /
+    query: {Action: DescribeVolumes, Version: "2016-11-15"}
+    read_as: xml
+    output: "{{ response.body.volumeSet }}"
+  list_lambda_functions:
+    title: List Lambda functions
+    returns: list
+    item_fields:
+      FunctionName: "its name"
+      Runtime: "python3.12, nodejs20.x..."
+      LastModified: "when it last changed"
+      MemorySize: "MB"
+    url: "https://lambda.{{ secret.region }}.amazonaws.com/2015-03-31/functions"
+    query: {MaxItems: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.Functions }}"
+  costs:
+    title: Costs for a period (Cost Explorer)
+    description: "Totals per month; each Cost Explorer call costs $0.01 at AWS."
+    method: POST
+    url: https://ce.us-east-1.amazonaws.com/
+    headers: {Content-Type: application/x-amz-json-1.1, X-Amz-Target: AWSInsightsIndexService.GetCostAndUsage}
+    body:
+      TimePeriod: {Start: "{{ params.start }}", End: "{{ params.end }}"}
+      Granularity: MONTHLY
+      Metrics: [UnblendedCost]
+    params:
+      start: {type: string, required: true, pattern: "\\d{4}-\\d{2}-\\d{2}", description: "First day, like 2026-11-01"}
+      end: {type: string, required: true, pattern: "\\d{4}-\\d{2}-\\d{2}", description: "The day after the last, like 2026-12-01"}
+    output: "{{ response.body.ResultsByTime }}"
+test:
+  title: Check the connection
+  url: "https://sts.{{ secret.region }}.amazonaws.com/"
+  query: {Action: GetCallerIdentity, Version: "2011-06-15"}
+  read_as: xml
+  output: "{{ response.body.GetCallerIdentityResult.Arn }}"
+access:
+  - name: ec2
+    title: EC2 servers
+    actions: [list_instances]
+    call: {title: EC2, url: /, query: {Action: DescribeInstances, Version: "2016-11-15"}, read_as: xml}
+  - name: lambda
+    title: Lambda
+    actions: [list_lambda_functions]
+    call: {title: Lambda, url: "https://lambda.{{ secret.region }}.amazonaws.com/2015-03-31/functions", query: {MaxItems: 1}}
+help:
+  - "AWS console > IAM > Users > Create user (no console access). Attach only what it needs, like AmazonEC2ReadOnlyAccess, or a policy allowing ec2:Describe*, ec2:StartInstances, ec2:StopInstances, ec2:RebootInstances, lambda:ListFunctions, ce:GetCostAndUsage."
+  - "The user > Security credentials > Create access key (Application running outside AWS). Copy the Access key ID into access_key_id and the Secret access key into secret_access_key."
+  - "region: where your servers are, like eu-central-1 or us-east-1."
+help_url: https://console.aws.amazon.com/iam/home#/users

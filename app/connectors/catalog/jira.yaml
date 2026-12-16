@@ -1,0 +1,151 @@
+# Jira Cloud with an API token (id.atlassian.com > Security > API tokens). username: your Atlassian email;
+# password: the token; site: the part before .atlassian.net.
+connector: jira
+version: 1
+title: Jira
+description: Create, find and comment on Jira issues.
+base_url: "https://{{ secret.site }}.atlassian.net/rest/api/3"
+auth: {type: basic, extra_fields: [site]}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields:
+      key: "the project key, like SUP"
+      name: "its name"
+    url: /project/search
+    query: {maxResults: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.values }}"
+  create_issue:
+    title: Create an issue
+    method: POST
+    url: /issue
+    body:
+      fields:
+        project: {key: "{{ params.project }}"}
+        summary: "{{ params.summary }}"
+        issuetype: {name: "{{ params.type }}"}
+        labels: "{{ params.labels }}"
+        description:
+          type: doc
+          version: 1
+          content: [{type: paragraph, content: [{type: text, text: "{{ params.description }}"}]}]
+    params:
+      project: {type: string, required: true, description: "The project key, e.g. OPS", pick: projects}
+      summary: {type: string, required: true}
+      type: {type: string, default: Task}
+      description: {type: string, default: " "}
+      labels: {type: array, default: [], description: "Labels to put on it (no spaces)"}
+    output: {key: "{{ response.body.key }}", id: "{{ response.body.id }}"}
+  search:
+    title: Find issues (JQL)
+    returns: list
+    item_fields:
+      "key": "issue key, like SUP-12"
+      "id": "issue id"
+      "fields": "object: summary, status.name, priority.name, assignee.displayName"
+    url: /search/jql
+    query: {jql: "{{ params.jql }}", maxResults: "{{ params.limit }}", fields: "{{ params.fields }}"}
+    params:
+      jql: {type: string, required: true, description: "e.g. project = OPS AND status != Done"}
+      limit: {type: integer, default: 50}
+      fields: {type: string, default: "summary,status,assignee,priority,description,labels,created,updated", description: "Which fields to return, comma-separated"}
+    output: "{{ response.body.issues }}"
+  get_issue:
+    title: Read an issue
+    url: "/issue/{{ params.key }}"
+    query: {fields: "{{ params.fields }}"}
+    params:
+      key: {type: string, required: true, url_encode: true}
+      fields: {type: string, default: "summary,status,description,labels,created,updated"}
+    output: "{{ response.body }}"
+  update_issue:
+    title: Change an issue
+    method: PUT
+    url: "/issue/{{ params.key }}"
+    body: "{{ params.changes }}"
+    params:
+      key: {type: string, required: true, url_encode: true}
+      changes: {type: object, required: true, description: 'Like {"update": {"labels": [{"add": "urgent"}, {"remove": "new"}]}}'}
+  list_transitions:
+    title: List the moves an issue can make to another status
+    returns: list
+    item_fields:
+      id: "the transition's id"
+      name: "its name"
+      to: "object: the status it leads to, with statusCategory.key (new, indeterminate or done)"
+    url: "/issue/{{ params.key }}/transitions"
+    params:
+      key: {type: string, required: true, url_encode: true}
+    output: "{{ response.body.transitions }}"
+  transition_issue:
+    title: Move an issue to another status
+    method: POST
+    url: "/issue/{{ params.key }}/transitions"
+    body: {transition: {id: "{{ params.transition_id }}"}}
+    params:
+      key: {type: string, required: true, url_encode: true}
+      transition_id: {type: string, required: true}
+  list_comments:
+    title: List the comments of an issue (newest first)
+    returns: list
+    item_fields:
+      id: "the comment's id"
+      body: "its text, in Atlassian's document format"
+      author: "object: displayName"
+      jsdPublic: "false for an internal note (Jira Service Management)"
+      created: "when, ISO time"
+    url: "/issue/{{ params.key }}/comment"
+    query: {orderBy: "-created", maxResults: "{{ params.limit }}"}
+    params:
+      key: {type: string, required: true, url_encode: true}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.comments }}"
+  add_comment:
+    title: Comment on an issue
+    method: POST
+    url: "/issue/{{ params.key }}/comment"
+    body:
+      body:
+        type: doc
+        version: 1
+        content: [{type: paragraph, content: [{type: text, text: "{{ params.text }}"}]}]
+      properties: "{{ params.properties }}"
+    params:
+      key: {type: string, required: true, url_encode: true}
+      text: {type: string, required: true}
+      properties: {type: array, default: [], description: 'For an internal note on Jira Service Management: [{"key": "sd.public.comment", "value": {"internal": true}}]'}
+  update_comment:
+    title: Change the text of a comment
+    method: PUT
+    url: "/issue/{{ params.key }}/comment/{{ params.comment_id }}"
+    body:
+      body:
+        type: doc
+        version: 1
+        content: [{type: paragraph, content: [{type: text, text: "{{ params.text }}"}]}]
+    params:
+      key: {type: string, required: true, url_encode: true}
+      comment_id: {type: string, required: true, url_encode: true}
+      text: {type: string, required: true}
+  delete_comment:
+    title: Delete a comment
+    method: DELETE
+    url: "/issue/{{ params.key }}/comment/{{ params.comment_id }}"
+    params:
+      key: {type: string, required: true, url_encode: true}
+      comment_id: {type: string, required: true, url_encode: true}
+test:
+  title: Check the connection
+  url: /myself
+  output: "{{ response.body.displayName }}"
+help:
+  - "Open Atlassian's API tokens page (link) and press Create API token."
+  - "username: your Atlassian account email. password: the API token."
+  - "site: the first part of your Jira address (acme for acme.atlassian.net)."
+help_url: https://id.atlassian.com/manage-profile/security/api-tokens
+picks:
+  projects: {action: list_projects, value: key, label: name}

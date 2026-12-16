@@ -1,0 +1,57 @@
+# Provider: Kandra Labs, Inc. (Zulip), USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Zulip (cloud or self-hosted) with a bot: Settings > Bots > Add a new bot. username: the bot's email, password: its
+# API key. host: your Zulip address without https://, like acme.zulipchat.com.
+connector: zulip
+version: 1
+title: Zulip
+description: "Post to a stream or send a private message, and read recent messages in Zulip."
+base_url: "https://{{ secret.host }}/api/v1"
+auth: {type: basic, extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_message:
+    title: Post to a stream
+    method: POST
+    url: /messages
+    body_format: form
+    body: {type: stream, to: "{{ params.stream }}", topic: "{{ params.topic }}", content: "{{ params.text }}"}
+    params:
+      stream: {type: string, required: true, description: "The stream's name"}
+      topic: {type: string, required: true}
+      text: {type: string, required: true, description: "Markdown"}
+    output: {id: "{{ response.body.id }}"}
+  send_private_message:
+    title: Send a private message
+    method: POST
+    url: /messages
+    body_format: form
+    body: {type: direct, to: "{{ params.to }}", content: "{{ params.text }}"}
+    params:
+      to: {type: string, required: true, description: "A list of user emails as JSON, like [\"dana@acme.com\"]"}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+  read_messages:
+    title: Read recent messages of a stream
+    returns: list
+    item_fields:
+      id: "the message's id"
+      sender_full_name: "who wrote it"
+      sender_email: "their email"
+      content: "text (HTML)"
+      subject: "the topic"
+      timestamp: "Unix time"
+    url: /messages
+    query: {anchor: newest, num_before: "{{ params.limit }}", num_after: 0, narrow: "{{ params.narrow }}"}
+    params:
+      narrow: {type: string, required: true, description: "JSON, like [{\"operator\": \"stream\", \"operand\": \"support\"}]"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.messages }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.full_name }}"
+help:
+  - "In Zulip: Settings > Personal settings > Bots > Add a new bot (generic bot)."
+  - "Copy the bot's email into username and its API key into password, and your Zulip address into host."
+  - "Subscribe the bot to the streams it should post to."
+help_url: https://zulip.com/api/

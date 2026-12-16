@@ -1,0 +1,29 @@
+# Provider: Tailscale Inc., Canada (Toronto). Checked 2026-12-05 against the restricted-country list.
+# Tailscale's API v2 with an API access token; "-" means the token's own tailnet.
+connector: tailscale
+version: 1
+title: Tailscale
+description: "Devices on a Tailscale network (tailnet): who is online, which need updates."
+base_url: https://api.tailscale.com/api/v2
+auth: {type: bearer, labels: {token: API access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_devices:
+    title: List the devices
+    returns: list
+    item_fields: {id: "the device's id", name: "its full name", hostname: "its host name", user: "who owns it", os: "operating system", addresses: "list of Tailscale IPs", lastSeen: "when it was last online", updateAvailable: "true when an update waits", keyExpiryDisabled: "true or false", expires: "when its key expires"}
+    url: /tailnet/-/devices
+    output: "{{ response.body.devices }}"
+  list_users:
+    title: List the users
+    returns: list
+    item_fields: {id: "the user's id", displayName: "name", loginName: "login", role: "owner, admin, member...", status: "active, idle...", lastSeen: "when"}
+    url: /tailnet/-/users
+    output: "{{ response.body.users }}"
+test:
+  title: Check the connection
+  url: /tailnet/-/devices
+  output: "Tailscale answered"
+help:
+  - "In the Tailscale admin console: Settings > Keys > Generate access token. Copy it. Tokens last up to 90 days."
+help_url: https://login.tailscale.com/admin/settings/keys

@@ -1,0 +1,51 @@
+# Provider: InnoCraft Ltd (Matomo), New Zealand (Wellington). Checked 2026-12-05 against the restricted-country list.
+# Matomo Reporting API with an auth token (Administration > Personal > Security > Auth tokens). Matomo Cloud or your own server.
+connector: matomo
+version: 1
+title: Matomo
+description: "Visits, top pages and referrers from Matomo, the privacy-friendly web analytics."
+base_url: "https://{{ secret.host }}"
+auth: {type: api_key, query_param: token_auth, extra_fields: [host], labels: {token: Auth token, host: "Server (like acme.matomo.cloud)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  visits_summary:
+    title: Read visit totals
+    url: /index.php
+    query: {module: API, method: VisitsSummary.get, idSite: "{{ params.site_id }}", period: "{{ params.period }}", date: "{{ params.date }}", format: JSON}
+    params:
+      site_id: {type: integer, default: 1}
+      period: {type: string, default: day, description: "day, week, month, year or range"}
+      date: {type: string, default: yesterday, description: "Like today, yesterday, 2026-12-01, or last7"}
+    output: "{{ response.body }}"
+  top_pages:
+    title: Read the top pages
+    returns: list
+    item_fields: {label: "the page", nb_visits: "visits", nb_hits: "page views", avg_time_on_page: "seconds on the page"}
+    url: /index.php
+    query: {module: API, method: Actions.getPageUrls, idSite: "{{ params.site_id }}", period: "{{ params.period }}", date: "{{ params.date }}", flat: "1", filter_limit: "{{ params.limit }}", format: JSON}
+    params:
+      site_id: {type: integer, default: 1}
+      period: {type: string, default: day}
+      date: {type: string, default: yesterday}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  referrers:
+    title: Read where visitors came from
+    returns: list
+    item_fields: {label: "search, websites, social, direct...", nb_visits: "visits"}
+    url: /index.php
+    query: {module: API, method: Referrers.getReferrerType, idSite: "{{ params.site_id }}", period: "{{ params.period }}", date: "{{ params.date }}", format: JSON}
+    params:
+      site_id: {type: integer, default: 1}
+      period: {type: string, default: day}
+      date: {type: string, default: yesterday}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /index.php
+  query: {module: API, method: API.getMatomoVersion, format: JSON}
+  output: "Matomo answered"
+help:
+  - "In Matomo: Administration (gear) > Personal > Security > Auth tokens > Create new token. Copy it."
+  - "Server: your Matomo address without https://, like acme.matomo.cloud."
+help_url: https://matomo.org/faq/general/faq_114/

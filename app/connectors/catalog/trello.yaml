@@ -1,0 +1,78 @@
+# Trello REST API with an API key and a token (trello.com/power-ups/admin > your Power-Up > API key, then Token).
+# Both go in every request's query (Trello's way): token as the login, key as query_fields.
+connector: trello
+version: 1
+title: Trello
+description: Boards, lists and cards (create, move, comment).
+base_url: https://api.trello.com/1
+auth: {type: api_key, query_param: token, extra_fields: [key], query_fields: [key]}
+rate_limit: {requests: 90, per_seconds: 10}
+actions:
+  list_boards:
+    title: List my boards
+    returns: list
+    item_fields: {id: "the board's id", name: "its name", url: "address to open it", closed: "true when archived"}
+    url: /members/me/boards
+    query: {fields: "name,url,closed", filter: open}
+    output: "{{ response.body }}"
+  list_lists:
+    title: List the lists of a board
+    returns: list
+    item_fields: {id: "the list's id", name: "its name, like To do"}
+    url: "/boards/{{ params.board_id }}/lists"
+    params:
+      board_id: {type: string, required: true, pattern: "[0-9a-f]{24}", pick: boards}
+    output: "{{ response.body }}"
+  list_cards:
+    title: List the cards of a list
+    returns: list
+    item_fields: {id: "the card's id", name: "its title", desc: "its description", due: "due date", url: "address to open it", idMembers: "list of member ids"}
+    url: "/lists/{{ params.list_id }}/cards"
+    params:
+      list_id: {type: string, required: true, pattern: "[0-9a-f]{24}"}
+    output: "{{ response.body }}"
+  create_card:
+    title: Create a card
+    method: POST
+    url: /cards
+    query: {idList: "{{ params.list_id }}", name: "{{ params.name }}", desc: "{{ params.description }}", due: "{{ params.due }}"}
+    params:
+      list_id: {type: string, required: true, pattern: "[0-9a-f]{24}"}
+      name: {type: string, required: true}
+      description: {type: string}
+      due: {type: string, description: "ISO date, like 2026-12-01"}
+    output: {id: "{{ response.body.id }}", url: "{{ response.body.url }}"}
+  move_card:
+    title: Move a card to another list
+    method: PUT
+    url: "/cards/{{ params.card_id }}"
+    query: {idList: "{{ params.list_id }}"}
+    params:
+      card_id: {type: string, required: true, pattern: "[0-9a-f]{24}"}
+      list_id: {type: string, required: true, pattern: "[0-9a-f]{24}"}
+    output: {id: "{{ response.body.id }}", list: "{{ response.body.idList }}"}
+  comment:
+    title: Comment on a card
+    method: POST
+    url: "/cards/{{ params.card_id }}/actions/comments"
+    query: {text: "{{ params.text }}"}
+    params:
+      card_id: {type: string, required: true, pattern: "[0-9a-f]{24}"}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /members/me
+  query: {fields: username}
+  output: "{{ response.body.username }}"
+access:
+  - name: boards
+    title: Boards
+    actions: [list_boards]
+    call: {title: Boards, url: /members/me/boards, query: {fields: name}}
+help:
+  - "trello.com/power-ups/admin > New (any name and workspace) > API key > Generate a new API key. Copy the API key into key."
+  - "Next to the key, follow the Token link, allow access, and copy the token into token."
+help_url: https://trello.com/power-ups/admin
+picks:
+  boards: {action: list_boards, value: id, label: name}

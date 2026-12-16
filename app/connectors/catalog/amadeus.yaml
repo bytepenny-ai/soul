@@ -1,0 +1,82 @@
+# Provider: Amadeus IT Group, S.A., Spain (Madrid). Checked 2026-11-29 against the restricted-country list.
+# Amadeus for Developers (Self-Service APIs: hotels, flights, airports) with an app's API key and secret (My Self-Service
+# Workspace > your app). The test environment has limited data and is free; production needs approval.
+connector: amadeus
+version: 1
+title: Amadeus
+description: "Travel data: find hotels in a city, hotel and flight offers with prices, and airports."
+base_url: "{{ env.api }}"
+environments:
+  test: {api: https://test.api.amadeus.com}
+  production: {api: https://api.amadeus.com}
+auth:
+  type: session
+  session:
+    url: "{{ env.api }}/v1/security/oauth2/token"
+    method: POST
+    form: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 1500
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  find_places:
+    title: Find a city or airport by name
+    returns: list
+    item_fields:
+      iataCode: "the code, like PAR or CDG"
+      name: "its name"
+      subType: "CITY or AIRPORT"
+      address: "object: cityName, countryName"
+    url: /v1/reference-data/locations
+    query: {subType: "CITY,AIRPORT", keyword: "{{ params.keyword }}"}
+    params:
+      keyword: {type: string, required: true, description: "At least the first letters, like Tel or Paris"}
+    output: "{{ response.body.data }}"
+  hotels_by_city:
+    title: List hotels in a city
+    returns: list
+    item_fields:
+      hotelId: "the hotel's id, to use in Hotel offers"
+      name: "its name"
+      address: "object: countryCode"
+      geoCode: "object: latitude, longitude"
+    url: /v1/reference-data/locations/hotels/by-city
+    query: {cityCode: "{{ params.city_code }}", radius: "{{ params.radius }}", ratings: "{{ params.ratings }}"}
+    params:
+      city_code: {type: string, required: true, pattern: "[A-Z]{3}", description: "The city's IATA code, like PAR, LON or TLV"}
+      radius: {type: integer, default: 5, description: "In km"}
+      ratings: {type: string, description: "Star ratings, like 4,5"}
+    output: "{{ response.body.data }}"
+  hotel_offers:
+    title: Prices and rooms of hotels for a stay
+    url: /v3/shopping/hotel-offers
+    query: {hotelIds: "{{ params.hotel_ids }}", checkInDate: "{{ params.check_in }}", checkOutDate: "{{ params.check_out }}", adults: "{{ params.adults }}", currency: "{{ params.currency }}"}
+    params:
+      hotel_ids: {type: string, required: true, description: "Comma-separated ids from Hotels in a city, like MCLONGHM,MCPARFHM"}
+      check_in: {type: string, required: true, description: "A date, like 2026-12-20"}
+      check_out: {type: string, required: true}
+      adults: {type: integer, default: 2}
+      currency: {type: string, default: EUR}
+    output: "{{ response.body.data }}"
+  flight_offers:
+    title: Flight offers with prices
+    url: /v2/shopping/flight-offers
+    query: {originLocationCode: "{{ params.from }}", destinationLocationCode: "{{ params.to }}", departureDate: "{{ params.date }}", returnDate: "{{ params.return_date }}", adults: "{{ params.adults }}", currencyCode: "{{ params.currency }}", max: "{{ params.limit }}"}
+    params:
+      from: {type: string, required: true, pattern: "[A-Z]{3}", description: "The airport's IATA code, like TLV"}
+      to: {type: string, required: true, pattern: "[A-Z]{3}"}
+      date: {type: string, required: true, description: "A date, like 2026-12-20"}
+      return_date: {type: string, description: "A date, for a round trip"}
+      adults: {type: integer, default: 1}
+      currency: {type: string, default: EUR}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /v1/reference-data/locations
+  query: {subType: CITY, keyword: PAR}
+help:
+  - "At developers.amadeus.com: sign in > My Self-Service Workspace > Create new app. Copy its API key and API secret."
+  - "Put them into client_id and client_secret. Pick test to try it (limited data, free); production needs approval from Amadeus."
+help_url: https://developers.amadeus.com/self-service/apis-docs/guides/developer-guides/quick-start/

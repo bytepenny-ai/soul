@@ -1,0 +1,41 @@
+# Provider: CloudConvert GmbH, Germany (Munich). Checked 2026-12-01 against the restricted-country list.
+connector: cloudconvert
+version: 1
+title: CloudConvert
+description: Convert files between formats (PDF, images, documents) with CloudConvert.
+base_url: https://api.cloudconvert.com/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  create_job:
+    title: Start a conversion job
+    method: POST
+    url: /jobs
+    body:
+      tasks: '{{ params.tasks }}'
+    params:
+      tasks:
+        type: object
+        required: true
+        description: 'The job''s tasks, like {"in": {"operation": "import/url", "url": "https://..."}, "out": {"operation": "convert", "input":
+          "in", "output_format": "pdf"}, "get": {"operation": "export/url", "input": "out"}}'
+    output: '{{ response.body.data }}'
+  get_job:
+    title: Read a job
+    url: /jobs/{{ params.id }}
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.data.email }}'
+help:
+- 'At cloudconvert.com: Dashboard > API > API v2 keys > create a key.'
+help_url: https://cloudconvert.com/api/v2

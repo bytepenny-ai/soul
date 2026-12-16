@@ -1,0 +1,68 @@
+# Provider: Attio Ltd, United Kingdom (London). Checked 2026-11-29 against the restricted-country list.
+# Attio (a CRM) with an API key (Workspace settings > Developers > Access tokens). Give it the record read and write
+# scopes it needs.
+connector: attio
+version: 1
+title: Attio
+description: "CRM records in Attio: people, companies, deals and your own objects. Find, read, add, change."
+base_url: https://api.attio.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 1}
+actions:
+  list_records:
+    title: Find records
+    returns: list
+    item_fields:
+      id: "object: the record's id (record_id)"
+      values: "object: its attributes, each a list of values"
+      created_at: "ISO time"
+    method: POST
+    url: "/objects/{{ params.object }}/records/query"
+    body: {filter: "{{ params.filter }}", limit: "{{ params.limit }}"}
+    params:
+      object: {type: string, required: true, pattern: "[a-z0-9_\\-]+", description: "people, companies, deals, or your object's slug"}
+      filter: {type: object, description: "Attio's filter, like {name: {first_name: {$eq: Dana}}}"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  get_record:
+    title: Read a record
+    url: "/objects/{{ params.object }}/records/{{ params.record_id }}"
+    params:
+      object: {type: string, required: true, pattern: "[a-z0-9_\\-]+"}
+      record_id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: "{{ response.body.data }}"
+  create_record:
+    title: Add a record
+    method: POST
+    url: "/objects/{{ params.object }}/records"
+    body: {data: {values: "{{ params.values }}"}}
+    params:
+      object: {type: string, required: true, pattern: "[a-z0-9_\\-]+"}
+      values: {type: object, required: true, description: "Like {name: [{first_name: Dana, last_name: Levi}], email_addresses: [dana@acme.com]}"}
+    output: "{{ response.body.data }}"
+  update_record:
+    title: Change a record
+    method: PATCH
+    url: "/objects/{{ params.object }}/records/{{ params.record_id }}"
+    body: {data: {values: "{{ params.values }}"}}
+    params:
+      object: {type: string, required: true, pattern: "[a-z0-9_\\-]+"}
+      record_id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      values: {type: object, required: true, description: "Only the attributes to change"}
+    output: "{{ response.body.data }}"
+  list_objects:
+    title: List the kinds of records
+    returns: list
+    item_fields:
+      api_slug: "the object's slug, to use as object"
+      singular_noun: "its name"
+    url: /objects
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /self
+  output: "{{ response.body.workspace_name }}"
+help:
+  - "In Attio: Workspace settings > Developers > Access tokens > Generate new token."
+  - "Give it read and write on records and objects, then copy it into token."
+help_url: https://docs.attio.com/rest-api/overview

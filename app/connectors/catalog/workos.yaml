@@ -1,0 +1,48 @@
+# Provider: WorkOS, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# WorkOS API with a secret API key (Dashboard > API keys).
+connector: workos
+version: 1
+title: WorkOS
+description: "Organizations, users and directory sync of an app built on WorkOS (enterprise sign-in)."
+base_url: https://api.workos.com
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_organizations:
+    title: List organizations
+    returns: list
+    item_fields: {id: "the organization's id", name: "its name", domains: "its domains"}
+    url: /organizations
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_users:
+    title: Find users
+    returns: list
+    item_fields: {id: "the user's id", email: "email", first_name: "first name", last_name: "last name", email_verified: "verified"}
+    url: /user_management/users
+    query: {email: "{{ params.email }}", organization_id: "{{ params.organization_id }}", limit: "{{ params.limit }}"}
+    params:
+      email: {type: string, description: "Only this email"}
+      organization_id: {type: string, description: "Only this organization's users"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  directory_users:
+    title: List a directory's users (directory sync)
+    returns: list
+    item_fields: {id: "the user's id", emails: "emails", first_name: "first name", last_name: "last name", state: "active or inactive"}
+    url: /directory_users
+    query: {directory: "{{ params.directory_id }}", limit: "{{ params.limit }}"}
+    params:
+      directory_id: {type: string, required: true}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /organizations
+  query: {limit: 1}
+  output: "WorkOS answered"
+help:
+  - "In the WorkOS Dashboard: API Keys. Copy the secret key (starts with sk_)."
+help_url: https://dashboard.workos.com/api-keys

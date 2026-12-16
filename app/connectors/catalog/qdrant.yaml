@@ -1,0 +1,56 @@
+# Provider: Qdrant Solutions GmbH, Germany (Berlin). Checked 2026-12-01 against the restricted-country list.
+connector: qdrant
+version: 1
+title: Qdrant
+description: Search a Qdrant vector collection by meaning.
+base_url: https://{{ secret.host }}
+auth:
+  type: api_key
+  header: api-key
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Find the nearest points
+    returns: list
+    item_fields:
+      id: the point's id
+      score: how close
+      payload: object
+    method: POST
+    url: /collections/{{ params.collection }}/points/search
+    body:
+      vector: '{{ params.vector }}'
+      limit: '{{ params.limit }}'
+      with_payload: true
+    params:
+      collection:
+        pick: collections
+        type: string
+        required: true
+        url_encode: true
+      vector:
+        type: array
+        required: true
+      limit:
+        type: integer
+        default: 5
+    output: '{{ response.body.result }}'
+  list_collections:
+    title: List the collections
+    returns: list
+    item_fields:
+      name: its name
+    url: /collections
+    output: '{{ response.body.result.collections }}'
+test:
+  title: Check the connection
+  url: /collections
+help:
+- 'In Qdrant Cloud: your cluster > API keys. host: the cluster address without https:// (it also answers on port 443).'
+help_url: https://api.qdrant.tech/
+picks:
+  collections: {action: list_collections, value: name}

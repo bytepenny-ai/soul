@@ -1,0 +1,97 @@
+# Shipped wording of each system's emails, in Spanish. {words} in braces are filled in when the email is sent.
+helpdesk:
+  confirmation:
+    subject: "Hemos recibido su solicitud ({ticket})"
+    text: |
+      Hola {name}:
+
+      Gracias por contactarnos. Su solicitud «{subject}» es el ticket {ticket}. Le responderemos por correo electrónico.
+
+      {from_name}
+  reply:
+    subject: "Re: {subject} ({ticket})"
+    text: |
+      {reply}
+
+      {from_name}
+      Ticket {ticket}
+  resolved:
+    subject: "Su solicitud está resuelta ({ticket})"
+    text: |
+      Hola:
+
+      Su solicitud «{subject}» ({ticket}) se ha marcado como resuelta. Si aún necesita ayuda, responda a este correo y la revisaremos de nuevo.
+
+      {from_name}
+crm:
+  lead_received:
+    subject: "Gracias por contactarnos"
+    text: |
+      Hola {name}:
+
+      Gracias por su mensaje. Lo hemos recibido y le responderemos pronto.
+
+      {from_name}
+  team_alert:
+    subject: "Nuevo contacto: {name}"
+    text: |
+      Ha llegado un nuevo contacto.
+
+      Nombre: {name}
+      Correo: {email}
+      Teléfono: {phone}
+      Empresa: {company}
+      Origen: {source}
+
+      Mensaje:
+      {message}
+
+      Está en su CRM como una nueva oportunidad.
+  follow_up:
+    subject: "{subject}"
+    text: |
+      Hola {name}:
+
+      {text}
+
+      {from_name}
+  sequence_1:
+    subject: "Seguimiento: {subject}"
+    text: |
+      Hola {name}:
+
+      Quería hacer un seguimiento de mi último correo. ¿Es algo que a {company} le gustaría ver? Basta con una respuesta corta, y con gusto le envío más detalles.
+
+      {from_name}
+
+      Si prefiere no recibir estos correos, responda STOP y no volveremos a escribirle.
+  sequence_2:
+    subject: "¿Qué le parece? {subject}"
+    text: |
+      Hola {name}:
+
+      Sé que hay mucho trabajo, así que le escribo un breve recordatorio. Si ahora no es buen momento, dígamelo y volveré a escribirle más adelante.
+
+      {from_name}
+
+      Si prefiere no recibir estos correos, responda STOP y no volveremos a escribirle.
+  sequence_3:
+    subject: "Último mensaje: {subject}"
+    text: |
+      Hola {name}:
+
+      Este es mi último seguimiento por ahora. Si más adelante le resulta útil, responda a este correo y retomaremos desde aquí.
+
+      {from_name}
+
+      Si prefiere no recibir estos correos, responda STOP y no volveremos a escribirle.
+  digest:
+    subject: "Seguimientos pendientes: {count}"
+    text: |
+      Estas oportunidades necesitan seguimiento hoy o están atrasadas:
+
+      {list}
+
+      Abra el panel del CRM para atenderlas.
+
+      {from_name}

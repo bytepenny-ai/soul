@@ -1,0 +1,44 @@
+# Provider: SmartRecruiters Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# SmartRecruiters API with an API key (Settings > Admin > Apps & integrations > API).
+connector: smartrecruiters
+version: 1
+title: SmartRecruiters
+description: "Jobs and candidates in SmartRecruiters, the hiring platform."
+base_url: https://api.smartrecruiters.com
+auth: {type: api_key, header: X-SmartToken, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_jobs:
+    title: List jobs
+    returns: list
+    item_fields: {id: "the job's id", title: "its title", status: "its status", department: "its department", location: "where"}
+    url: /jobs
+    query: {limit: "{{ params.limit }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 50}
+      status: {type: string, description: "CREATED, SOURCING, FILLED... (empty: all)"}
+    output: "{{ response.body.content }}"
+  list_candidates:
+    title: Find candidates
+    returns: list
+    item_fields: {id: "the candidate's id", firstName: "first name", lastName: "last name", email: "email", primaryAssignment: "their job and status"}
+    url: /candidates
+    query: {q: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, default: ""}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.content }}"
+  get_job:
+    title: Read a job
+    url: "/jobs/{{ params.job_id }}"
+    params:
+      job_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /jobs
+  query: {limit: 1}
+  output: "SmartRecruiters answered"
+help:
+  - "In SmartRecruiters: Settings > Admin > Apps & Integrations > API > Generate API key. Copy it."
+help_url: https://developers.smartrecruiters.com/docs/partners-api-key

@@ -1,0 +1,42 @@
+# Provider: Qonto (OLINDA SAS), France (Paris). Checked 2026-11-29 against the restricted-country list.
+# Qonto (business bank) with an API key (Integrations > API key). token: the login and the secret key joined by a colon,
+# like acme-1234:abcdef..., exactly as Qonto shows them (no Bearer). Read access only is enough here.
+connector: qonto
+version: 1
+title: Qonto
+description: "A business bank account: balances and transactions, to match payments and watch cash."
+base_url: https://thirdparty.qonto.com/v2
+auth: {type: api_key, header: Authorization}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  get_organization:
+    title: Read the organization and its accounts
+    url: /organization
+    output: "{{ response.body.organization }}"
+  list_transactions:
+    title: List transactions of an account
+    returns: list
+    item_fields:
+      transaction_id: "the id"
+      amount: "the amount"
+      side: "credit or debit"
+      currency: "ISO code"
+      label: "the description"
+      settled_at: "ISO time"
+      status: "completed, pending or declined"
+    url: /transactions
+    query: {iban: "{{ params.iban }}", "status[]": "{{ params.status }}", settled_at_from: "{{ params.since }}", per_page: "{{ params.limit }}"}
+    params:
+      iban: {type: string, required: true, pattern: "[A-Z0-9]+", description: "The account's IBAN, from Read the organization"}
+      status: {type: string, default: completed, description: "completed, pending or declined"}
+      since: {type: string, description: "ISO time: only transactions settled from then"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.transactions }}"
+test:
+  title: Check the connection
+  url: /organization
+  output: "{{ response.body.organization.slug }}"
+help:
+  - "In Qonto: Settings > Integrations and partnerships > API key."
+  - "Copy the login and the secret key into token, joined by a colon (login:secret-key)."
+help_url: https://docs.qonto.com/get-started/business-api/authentication/api-key

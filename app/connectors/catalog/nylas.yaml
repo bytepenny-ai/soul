@@ -1,0 +1,56 @@
+# Provider: Nylas, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Nylas API v3 with an application API key. Each mailbox connected to the app is a "grant"; actions take its id.
+connector: nylas
+version: 1
+title: Nylas
+description: "Read and send email and read calendars of the mailboxes connected to your Nylas app."
+base_url: "https://{{ secret.region_host }}/v3"
+auth:
+  type: bearer
+  labels: {token: API key, region_host: Region}
+  extra_fields: [region_host]
+  choices: {region_host: [api.us.nylas.com, api.eu.nylas.com]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_messages:
+    title: List a mailbox's messages
+    returns: list
+    item_fields: {id: "the message's id", subject: "its subject", from: "the sender", date: "when (Unix time)", snippet: "the start of its text"}
+    url: "/grants/{{ params.grant_id }}/messages"
+    query: {limit: "{{ params.limit }}", search_query_native: "{{ params.search }}"}
+    params:
+      grant_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      search: {type: string, description: "The provider's own search, like from:anna@acme.test"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  send_message:
+    title: Send an email
+    method: POST
+    url: "/grants/{{ params.grant_id }}/messages/send"
+    body: {to: [{email: "{{ params.to }}"}], subject: "{{ params.subject }}", body: "{{ params.body }}"}
+    params:
+      grant_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      to: {type: string, required: true}
+      subject: {type: string, required: true}
+      body: {type: string, required: true, description: "Text or HTML"}
+    output: "{{ response.body.data }}"
+  list_events:
+    title: List calendar events
+    returns: list
+    item_fields: {id: "the event's id", title: "its title", when: "its time", location: "where", participants: "who"}
+    url: "/grants/{{ params.grant_id }}/events"
+    query: {calendar_id: "{{ params.calendar_id }}", limit: "{{ params.limit }}"}
+    params:
+      grant_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      calendar_id: {type: string, default: primary}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /grants
+  query: {limit: 1}
+  output: "Nylas answered"
+help:
+  - "In the Nylas Dashboard: open your app > API Keys > Generate new key. Copy it."
+  - "Pick the region your app is in (US or EU). Each connected mailbox has a grant ID, under Grants."
+help_url: https://dashboard-v3.nylas.com/

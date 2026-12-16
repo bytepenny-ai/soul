@@ -1,0 +1,60 @@
+# Provider: Hugging Face, Inc., USA (New York) with a team in France (Paris). Checked 2026-12-01 against the restricted-country list.
+connector: huggingface
+version: 1
+title: Hugging Face
+description: Search models and datasets on the Hugging Face Hub.
+base_url: https://huggingface.co/api
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_models:
+    title: Search models
+    returns: list
+    item_fields:
+      id: the model's name
+      downloads: downloads
+      likes: likes
+      pipeline_tag: its task
+    url: /models
+    query:
+      search: '{{ params.search }}'
+      limit: '{{ params.limit }}'
+      sort: '{{ params.sort }}'
+    params:
+      search:
+        type: string
+        required: true
+      limit: &id001
+        type: integer
+        default: 20
+      sort:
+        type: string
+        default: downloads
+    output: '{{ response.body }}'
+  search_datasets:
+    title: Search datasets
+    returns: list
+    item_fields:
+      id: its name
+      downloads: downloads
+      likes: likes
+    url: /datasets
+    query:
+      search: '{{ params.search }}'
+      limit: '{{ params.limit }}'
+    params:
+      search:
+        type: string
+        required: true
+      limit: *id001
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /whoami-v2
+  output: '{{ response.body.name }}'
+help:
+- 'At huggingface.co/settings/tokens: create a read token.'
+help_url: https://huggingface.co/docs/hub/api

@@ -1,0 +1,70 @@
+# Provider: CallRail, Inc., USA (Atlanta, Georgia). Checked 2026-12-01 against the restricted-country list.
+connector: callrail
+version: 1
+title: CallRail
+description: Phone calls and leads from your ads and website, tracked in CallRail.
+base_url: https://api.callrail.com/v3
+auth:
+  type: api_key
+  header: Authorization
+  prefix: Token token=
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List the accounts
+    returns: list
+    item_fields:
+      id: the id to use below
+      name: its name
+    url: /a.json
+    output: '{{ response.body.accounts }}'
+  list_calls:
+    title: List the calls
+    returns: list
+    item_fields:
+      id: the call's id
+      start_time: when
+      duration: seconds
+      customer_phone_number: caller
+      answered: true if answered
+      source: where it came from
+      campaign: the ad campaign
+    url: /a/{{ params.account_id }}/calls.json
+    query:
+      date_range: '{{ params.date_range }}'
+      start_date: '{{ params.start }}'
+      end_date: '{{ params.end }}'
+      per_page: '{{ params.limit }}'
+      fields: '{{ params.fields }}'
+    params:
+      account_id:
+        pick: accounts
+        type: string
+        required: true
+        url_encode: true
+      date_range:
+        type: string
+        default: last_7_days
+        description: today, yesterday, last_7_days, last_30_days, this_month... (ignored when start is given)
+      start:
+        type: string
+        description: Like 2026-11-01
+      end:
+        type: string
+      limit:
+        type: integer
+        default: 50
+      fields:
+        type: string
+        default: source,medium,campaign,keywords
+    output: '{{ response.body.calls }}'
+test:
+  title: Check the connection
+  url: /a.json
+help:
+- 'In CallRail: your name > Settings > API Keys > create an API v3 key.'
+help_url: https://apidocs.callrail.com/
+picks:
+  accounts: {action: list_accounts, value: id, label: name}

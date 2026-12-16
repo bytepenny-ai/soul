@@ -1,0 +1,91 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: google_ads
+version: 1
+title: Google Ads
+description: 'Campaigns and results in Google Ads: run a report query, list accounts and get keyword ideas.'
+base_url: https://googleads.googleapis.com/v26
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/adwords
+  authorize_params:
+    access_type: offline
+    prompt: consent
+  extra_fields:
+  - developer_token
+  - login_customer_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_customers:
+    title: List the accounts I can reach
+    url: /customers:listAccessibleCustomers
+    headers:
+      developer-token: '{{ secret.developer_token }}'
+    output: '{{ response.body.resourceNames }}'
+  search:
+    title: Run a report query
+    method: POST
+    url: /customers/{{ params.customer_id }}/googleAds:search
+    headers: &id001
+      developer-token: '{{ secret.developer_token }}'
+      login-customer-id: '{{ secret.login_customer_id }}'
+    body:
+      query: '{{ params.query }}'
+    params:
+      customer_id:
+        type: string
+        required: true
+        description: The account's number, without dashes
+        pattern: '[0-9]+'
+      query:
+        type: string
+        required: true
+        description: Google Ads query, like SELECT campaign.name, metrics.clicks, metrics.cost_micros FROM campaign WHERE segments.date DURING
+          LAST_7_DAYS
+    output: '{{ response.body }}'
+  keyword_ideas:
+    title: Get keyword ideas
+    method: POST
+    url: /customers/{{ params.customer_id }}:generateKeywordIdeas
+    headers: *id001
+    body:
+      keywordSeed:
+        keywords: '{{ params.keywords }}'
+      language: '{{ params.language }}'
+      geoTargetConstants: '{{ params.locations }}'
+      keywordPlanNetwork: GOOGLE_SEARCH
+    params:
+      customer_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      keywords:
+        type: array
+        required: true
+        description: Like ["hotel jaffa"]
+      language:
+        type: string
+        default: languageConstants/1000
+        description: English is languageConstants/1000
+      locations:
+        type: array
+        default:
+        - geoTargetConstants/2840
+        description: Places, like ["geoTargetConstants/2376"] for Israel
+    output: '{{ response.body.results }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the Google Ads API.'
+- 'developer_token: from Google Ads > Tools > API Center (a manager account); login_customer_id: the manager account''s number without dashes
+  (use the account''s own number if it has no manager).'
+- Google Ads versions retire after about a year; the address has the version (v26), so update it then.
+help_url: https://developers.google.com/google-ads/api/rest/overview
+test:
+  title: Check the connection
+  url: /customers:listAccessibleCustomers
+  headers:
+    developer-token: '{{ secret.developer_token }}'

@@ -1,0 +1,38 @@
+# Provider: Lucid Software Inc., USA (South Jordan, Utah). Checked 2026-12-05 against the restricted-country list.
+# Lucid REST API with an API key (Lucid > Developer portal > API keys). Lucidchart and Lucidspark documents.
+connector: lucid
+version: 1
+title: Lucid
+description: "Find and read Lucidchart and Lucidspark documents."
+base_url: https://api.lucid.co
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_documents:
+    title: Search documents
+    returns: list
+    item_fields: {documentId: "the document's id", title: "its title", product: "lucidchart or lucidspark", lastModified: "last changed", editUrl: "its link"}
+    method: POST
+    url: /documents/search
+    headers: {Lucid-Api-Version: "1"}
+    body: {keywords: "{{ params.keywords }}"}
+    params:
+      keywords: {type: string, default: ""}
+    output: "{{ response.body }}"
+  get_document:
+    title: Read a document's details
+    url: "/documents/{{ params.document_id }}"
+    headers: {Lucid-Api-Version: "1"}
+    params:
+      document_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /documents/search
+  headers: {Lucid-Api-Version: "1"}
+  body: {}
+  output: "Lucid answered"
+help:
+  - "In Lucid: open the Developer Portal > API Keys > Create, with document read access. Copy the key."
+help_url: https://lucid.app/developer

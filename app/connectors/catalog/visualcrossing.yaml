@@ -1,0 +1,36 @@
+# Provider: Visual Crossing Corporation, USA (Raleigh, North Carolina). Checked 2026-12-05 against the restricted-country list.
+# Visual Crossing Timeline Weather API with an API key (Account page).
+connector: visualcrossing
+version: 1
+title: Visual Crossing Weather
+description: "Weather forecasts and history for any place and date, from Visual Crossing."
+base_url: https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services
+auth: {type: api_key, query_param: key, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  forecast:
+    title: Read the 15-day forecast
+    url: "/timeline/{{ params.place }}"
+    query: {unitGroup: "{{ params.units }}", include: "current,days", contentType: json}
+    params:
+      place: {type: string, required: true, url_encode: true, description: "A city, an address, or lat,lon"}
+      units: {type: string, default: metric, description: "metric, us or uk"}
+    output: "{{ response.body }}"
+  history:
+    title: Read the weather of past days
+    url: "/timeline/{{ params.place }}/{{ params.from_date }}/{{ params.to_date }}"
+    query: {unitGroup: "{{ params.units }}", include: days, contentType: json}
+    params:
+      place: {type: string, required: true, url_encode: true}
+      from_date: {type: string, required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+      to_date: {type: string, required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+      units: {type: string, default: metric}
+    output: "{{ response.body.days }}"
+test:
+  title: Check the connection
+  url: /timeline/London
+  query: {include: current, contentType: json}
+  output: "Visual Crossing answered"
+help:
+  - "At visualcrossing.com: sign in > Account. Copy the key."
+help_url: https://www.visualcrossing.com/account

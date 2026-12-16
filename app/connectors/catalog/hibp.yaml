@@ -1,0 +1,41 @@
+# Provider: Superlative Enterprises Pty Ltd (Have I Been Pwned), Australia. Checked 2026-12-05 against the restricted-country list.
+# Have I Been Pwned API v3 with a subscription key (hibp-api-key header). For checking your own people's addresses.
+connector: hibp
+version: 1
+title: Have I Been Pwned
+description: "Whether an email address appeared in known data breaches, and the breaches of a domain."
+base_url: https://haveibeenpwned.com/api/v3
+auth: {type: api_key, header: hibp-api-key}
+rate_limit: {requests: 10, per_seconds: 60}
+actions:
+  breached_account:
+    title: Check an email address
+    returns: list
+    item_fields: {Name: "the breach", Title: "its title", BreachDate: "when", DataClasses: "list: what leaked (Passwords, Email addresses...)", Domain: "the site"}
+    url: "/breachedaccount/{{ params.email }}"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {truncateResponse: "false"}
+    params:
+      email: {type: string, required: true, url_encode: true}
+    accept_status: [404]
+    output: "{{ response.body }}"
+  breaches:
+    title: List known breaches (of a domain)
+    returns: list
+    item_fields: {Name: "the breach", Domain: "the site", BreachDate: "when", PwnCount: "how many accounts", DataClasses: "list: what leaked"}
+    url: /breaches
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {domain: "{{ params.domain }}"}
+    params:
+      domain: {type: string, description: "Like adobe.com (empty: all)"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /subscription/status
+  headers: {User-Agent: "Soul (https://bytepenny.com)"}
+  ok_when: "{{ response.body.SubscriptionName }}"
+  output: "{{ response.body.SubscriptionName }}"
+help:
+  - "At haveibeenpwned.com/API/Key: buy a subscription and copy the key. Check only addresses you are responsible for."
+  - "An answer of nothing (404) means the address wasn't found in any breach."
+help_url: https://haveibeenpwned.com/API/Key

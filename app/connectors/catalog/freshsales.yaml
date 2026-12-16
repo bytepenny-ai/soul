@@ -1,0 +1,51 @@
+# Provider: Freshworks Inc., USA (San Mateo, California); large team in India. Checked 2026-12-01 against the restricted-country list.
+# Freshsales (Freshworks CRM) with an API key (Settings > API Settings). domain: the first part of your address
+# (acme for acme.myfreshworks.com).
+connector: freshsales
+version: 1
+title: Freshsales
+description: "Contacts, accounts and deals in Freshworks CRM: search, read and add."
+base_url: "https://{{ secret.domain }}.myfreshworks.com/crm/sales/api"
+auth: {type: api_key, prefix: "Token token=", extra_fields: [domain]}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  search:
+    title: Search contacts, accounts and deals
+    returns: list
+    item_fields:
+      id: "the record's id"
+      type: "contact, sales_account or deal"
+      name: "its name"
+      email: "for a contact"
+    url: /search
+    query: {q: "{{ params.query }}", include: "{{ params.include }}"}
+    params:
+      query: {type: string, required: true}
+      include: {type: string, default: "contact,sales_account,deal", description: "Which kinds to look in, comma-separated"}
+    output: "{{ response.body }}"
+  get_contact:
+    title: Read a contact
+    url: "/contacts/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.contact }}"
+  create_contact:
+    title: Add a contact
+    method: POST
+    url: /contacts
+    body: {contact: {first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}", email: "{{ params.email }}", mobile_number: "{{ params.phone }}", job_title: "{{ params.job_title }}"}}
+    params:
+      first_name: {type: string}
+      last_name: {type: string, required: true}
+      email: {type: string}
+      phone: {type: string}
+      job_title: {type: string}
+    output: {id: "{{ response.body.contact.id }}"}
+test:
+  title: Check the connection
+  url: /selector/owners
+  output: "{{ response.body.users.0.display_name }}"
+help:
+  - "In Freshsales: your picture > Settings > API Settings > copy your API key into token."
+  - "domain: the first part of your Freshsales address (acme for acme.myfreshworks.com)."
+help_url: https://developers.freshworks.com/crm/api/

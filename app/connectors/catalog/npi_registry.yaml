@@ -1,0 +1,34 @@
+# Provider: Centers for Medicare & Medicaid Services (CMS), USA (Baltimore, Maryland). Checked 2026-12-01 against the restricted-country list.
+# The US NPI Registry, the public list of health care providers and their numbers. No account or key.
+connector: npi_registry
+version: 1
+title: NPI Registry
+description: "Find a US doctor or clinic by name, place or specialty, with their number and address."
+base_url: https://npiregistry.cms.hhs.gov/api
+auth: {type: none}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  search_providers:
+    title: Search health care providers
+    returns: list
+    item_fields:
+      number: "the NPI number"
+      enumeration_type: "NPI-1 a person, NPI-2 an organisation"
+      basic: "object: name, status, credential"
+      addresses: "list: address and phone"
+      taxonomies: "list: specialty"
+    url: /
+    query: {version: "2.1", number: "{{ params.number }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}", organization_name: "{{ params.organization }}", city: "{{ params.city }}", state: "{{ params.state }}", taxonomy_description: "{{ params.specialty }}", limit: "{{ params.limit }}"}
+    params:
+      number: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      organization: {type: string}
+      city: {type: string}
+      state: {type: string, description: "Two letters, like NY"}
+      specialty: {type: string, description: "Like Dermatology"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://npiregistry.cms.hhs.gov/api-page

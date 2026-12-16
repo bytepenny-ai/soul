@@ -1,0 +1,89 @@
+# Provider: Iridesco LLC (Harvest), USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: harvest
+version: 1
+title: Harvest
+description: 'Time entries and projects in Harvest: list and log time.'
+base_url: https://api.harvestapp.com/v2
+auth:
+  type: bearer
+  extra_fields:
+  - account_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_time_entries:
+    title: List the time entries
+    returns: list
+    item_fields:
+      id: the id
+      spent_date: date
+      hours: hours
+      notes: note
+      project: 'object: name'
+    url: /time_entries
+    headers: &id001
+      Harvest-Account-Id: '{{ secret.account_id }}'
+      User-Agent: Soul (https://bytepenny.com)
+    query:
+      from: '{{ params.from }}'
+      to: '{{ params.to }}'
+      per_page: '{{ params.limit }}'
+    params:
+      from:
+        type: string
+        description: Like 2026-12-01
+      to:
+        type: string
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.time_entries }}'
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      is_active: true if active
+    url: /projects
+    headers: *id001
+    output: '{{ response.body.projects }}'
+  create_time_entry:
+    title: Log time
+    method: POST
+    url: /time_entries
+    headers: *id001
+    body:
+      project_id: '{{ params.project_id }}'
+      task_id: '{{ params.task_id }}'
+      spent_date: '{{ params.spent_date }}'
+      hours: '{{ params.hours }}'
+      notes: '{{ params.notes }}'
+    params:
+      project_id:
+        pick: projects
+        type: integer
+        required: true
+      task_id:
+        type: integer
+        required: true
+      spent_date:
+        type: string
+        required: true
+      hours:
+        type: number
+        required: true
+      notes:
+        type: string
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/me
+  headers: *id001
+  output: '{{ response.body.email }}'
+help:
+- 'At id.getharvest.com/developers: create a personal access token. token: the token; account_id: the account id shown beside it.'
+help_url: https://help.getharvest.com/api-v2/
+picks:
+  projects: {action: list_projects, value: id, label: name}

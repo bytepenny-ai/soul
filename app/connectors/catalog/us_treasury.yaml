@@ -1,0 +1,31 @@
+# Provider: Bureau of the Fiscal Service, U.S. Department of the Treasury, USA (Washington, D.C.). Checked 2026-12-03 against the restricted-country list.
+# Fiscal Data is open data of the US government (no key, no licence terms beyond attribution).
+connector: us_treasury
+version: 1
+title: US Treasury Fiscal Data
+description: US government debt, interest rates on Treasury securities, exchange rates and budget data.
+base_url: https://api.fiscaldata.treasury.gov/services/api/fiscal_service
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  dataset:
+    title: A Fiscal Data table
+    description: Rows of one Fiscal Data table, newest first.
+    returns: list
+    item_fields: {record_date: "the date of the record"}
+    url: "/{{ params.endpoint }}"
+    query: {"page[size]": "{{ params.limit }}", sort: "{{ params.sort }}", filter: "{{ params.filter }}", fields: "{{ params.fields }}"}
+    params:
+      endpoint: {type: string, required: true, pattern: "v[12]/[A-Za-z0-9_/]{3,100}", description: "The table's path, like v2/accounting/od/avg_interest_rates (average interest rates), v2/accounting/od/debt_to_penny (national debt) or v1/accounting/od/rates_of_exchange"}
+      limit: {type: integer, default: 30}
+      sort: {type: string, default: "-record_date", description: "A field, with - for newest first"}
+      filter: {type: string, description: "Like record_date:gte:2026-01-01"}
+      fields: {type: string, description: "Only these fields, separated by commas"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the service
+  url: /v2/accounting/od/avg_interest_rates
+  query: {"page[size]": "1"}
+  output: "reachable"
+help:
+  - "No account or key is needed. Browse the tables at fiscaldata.treasury.gov/datasets and copy a table's endpoint path."

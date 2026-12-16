@@ -1,0 +1,41 @@
+# Provider: Bandwidth Inc., USA (Raleigh, North Carolina). Checked 2026-12-05 against the restricted-country list.
+# Bandwidth Messaging API v2 with an API user's username and password, and the account id.
+connector: bandwidth
+version: 1
+title: Bandwidth
+description: "Send text messages from your Bandwidth numbers and look them up."
+base_url: "https://messaging.bandwidth.com/api/v2/users/{{ secret.account_id }}"
+auth: {type: basic, extra_fields: [account_id], labels: {username: API username, password: API password, account_id: Account ID}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send a text message
+    method: POST
+    url: /messages
+    body: {applicationId: "{{ params.application_id }}", to: ["{{ params.to }}"], from: "{{ params.from }}", text: "{{ params.text }}"}
+    params:
+      application_id: {type: string, required: true, description: "The messaging application's id (Bandwidth App > Applications)"}
+      to: {type: string, required: true, description: "Like +15551234567"}
+      from: {type: string, required: true, description: "Your Bandwidth number, like +15557654321"}
+      text: {type: string, required: true}
+    output: "{{ response.body }}"
+  list_messages:
+    title: Look up sent and received messages
+    returns: list
+    item_fields: {messageId: "the message's id", sourceTn: "from", destinationTn: "to", messageStatus: "its status", receiveTime: "when"}
+    url: /messages
+    query: {sourceTn: "{{ params.from }}", destinationTn: "{{ params.to }}", limit: "{{ params.limit }}"}
+    params:
+      from: {type: string, description: "Like +15557654321"}
+      to: {type: string}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.messages }}"
+test:
+  title: Check the connection
+  url: /messages
+  query: {limit: 1}
+  output: "Bandwidth answered"
+help:
+  - "In the Bandwidth App: Account > Users > add an API user with the Messaging role. Use its username and password."
+  - "Your account ID is at the top of the Bandwidth App."
+help_url: https://dev.bandwidth.com/docs/messaging/

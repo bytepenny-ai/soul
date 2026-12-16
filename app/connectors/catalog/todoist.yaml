@@ -1,0 +1,70 @@
+# Provider: Doist Inc., USA (remote-first company). Checked 2026-12-05 against the restricted-country list.
+# Todoist API v1 with a personal API token (Settings > Integrations > Developer).
+connector: todoist
+version: 1
+title: Todoist
+description: "Tasks and projects in Todoist."
+base_url: https://api.todoist.com/api/v1
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 450, per_seconds: 900}
+actions:
+  list_tasks:
+    title: List open tasks
+    returns: list
+    item_fields:
+      id: "the task's id"
+      content: "the task"
+      description: "details"
+      due: "object: date, string (like every Monday)"
+      priority: "1 normal to 4 urgent"
+      project_id: "its project"
+      labels: "list of label names"
+    url: /tasks
+    query: {project_id: "{{ params.project_id }}", limit: "{{ params.limit }}"}
+    params:
+      project_id: {type: string}
+      limit: {type: integer, default: 50, description: "Up to 200"}
+    output: "{{ response.body.results }}"
+  filter_tasks:
+    title: Find tasks with a filter
+    returns: list
+    item_fields: {id: "the task's id", content: "the task", due: "object: date"}
+    url: /tasks/filter
+    query: {query: "{{ params.filter }}", limit: "{{ params.limit }}"}
+    params:
+      filter: {type: string, required: true, description: "Like today | overdue, or #Work & p1"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.results }}"
+  add_task:
+    title: Add a task
+    method: POST
+    url: /tasks
+    body: {content: "{{ params.title }}", description: "{{ params.text }}", due_string: "{{ params.due }}", project_id: "{{ params.project_id }}", priority: "{{ params.priority }}"}
+    params:
+      title: {type: string, required: true}
+      text: {type: string}
+      due: {type: string, description: "In words, like tomorrow at 9am"}
+      project_id: {type: string}
+      priority: {type: integer, default: 1, description: "1 normal to 4 urgent"}
+    output: {id: "{{ response.body.id }}"}
+  close_task:
+    title: Complete a task
+    method: POST
+    url: "/tasks/{{ params.id }}/close"
+    params:
+      id: {type: string, required: true, pattern: "^[A-Za-z0-9]{1,40}$"}
+    output: "Done"
+  list_projects:
+    title: List the projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name"}
+    url: /projects
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /user
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.full_name }}"
+help:
+  - "In Todoist: Settings > Integrations > Developer. Copy the API token."
+help_url: https://app.todoist.com/app/settings/integrations/developer

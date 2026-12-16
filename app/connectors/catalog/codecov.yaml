@@ -1,0 +1,39 @@
+# Provider: Functional Software, Inc. (Sentry, owner of Codecov), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Codecov's API v2 with an API access token (Settings > Access).
+connector: codecov
+version: 1
+title: Codecov
+description: "Test coverage of repositories and commits in Codecov."
+base_url: https://api.codecov.io/api/v2
+auth: {type: bearer, labels: {token: API access token}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_repos:
+    title: List an owner's repositories
+    returns: list
+    item_fields: {name: "the repository", branch: "default branch", active: "true when reporting", totals: "object: coverage (percent), files, lines", updatestamp: "when"}
+    url: "/{{ params.service }}/{{ params.owner }}/repos"
+    query: {page_size: "{{ params.limit }}", active: "true"}
+    params:
+      service: {type: string, default: github, pattern: "^(github|gitlab|bitbucket)$"}
+      owner: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]{1,100}$"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.results }}"
+  repo_totals:
+    title: Read a repository's coverage
+    url: "/{{ params.service }}/{{ params.owner }}/repos/{{ params.repo }}/totals/"
+    query: {branch: "{{ params.branch }}"}
+    params:
+      service: {type: string, default: github, pattern: "^(github|gitlab|bitbucket)$"}
+      owner: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]{1,100}$"}
+      repo: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]{1,100}$"}
+      branch: {type: string}
+    output: "{{ response.body.totals }}"
+test:
+  title: Check the connection
+  url: /github/
+  accept_status: [404]
+  output: "Codecov accepted the token"
+help:
+  - "In Codecov: your avatar > Settings > Access > Generate Token. Copy it."
+help_url: https://app.codecov.io/account/gh/settings/access

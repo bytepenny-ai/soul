@@ -1,0 +1,59 @@
+# Provider: Recruitee B.V., Netherlands (Amsterdam). Checked 2026-12-01 against the restricted-country list.
+connector: recruitee
+version: 1
+title: Recruitee
+description: Job offers and candidates in Recruitee.
+base_url: https://api.recruitee.com/c/{{ secret.company_id }}
+auth:
+  type: bearer
+  extra_fields:
+  - company_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_offers:
+    title: List the job offers
+    returns: list
+    item_fields:
+      id: the id
+      title: its title
+      status: its state
+      candidates_count: how many applied
+    url: /offers
+    query:
+      kind: '{{ params.kind }}'
+      scope: '{{ params.scope }}'
+    params:
+      kind:
+        type: string
+        default: job
+      scope:
+        type: string
+        description: active, archived or not_archived
+    output: '{{ response.body.offers }}'
+  list_candidates:
+    title: List the candidates
+    returns: list
+    item_fields:
+      id: the id
+      name: their name
+      emails: list
+      created_at: when
+    url: /candidates
+    query:
+      limit: '{{ params.limit }}'
+      query: '{{ params.query }}'
+    params:
+      limit:
+        type: integer
+        default: 20
+      query:
+        type: string
+    output: '{{ response.body.candidates }}'
+help:
+- 'In Recruitee: Settings > Apps and plugins > Personal API tokens. company_id: the number shown there (or your company''s subdomain id).'
+help_url: https://docs.recruitee.com/reference/intro-to-careers-site-api
+test:
+  title: Check the connection
+  url: /offers

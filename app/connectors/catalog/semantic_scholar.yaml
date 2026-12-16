@@ -1,0 +1,31 @@
+# Provider: Allen Institute for AI (a nonprofit), USA (Seattle, Washington). Checked 2026-12-05 against the restricted-country list.
+# Semantic Scholar's public Academic Graph API: no account needed (a shared, slower limit).
+connector: semantic_scholar
+version: 1
+title: Semantic Scholar
+description: "Search research papers and read their citations on Semantic Scholar."
+base_url: https://api.semanticscholar.org/graph/v1
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search:
+    title: Search papers
+    returns: list
+    item_fields: {paperId: "the paper's id", title: "the title", year: "year", authors: "list: name", citationCount: "times cited", url: "its page", abstract: "the abstract", openAccessPdf: "object: url"}
+    url: /paper/search
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", year: "{{ params.year }}", fields: "title,year,authors,citationCount,url,abstract,openAccessPdf"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 10, description: "Up to 100"}
+      year: {type: string, description: "Like 2025 or 2023-2026"}
+    output: "{{ response.body.data }}"
+  paper:
+    title: Read a paper
+    url: "/paper/{{ params.id }}"
+    query: {fields: "title,year,authors,abstract,citationCount,referenceCount,url,tldr"}
+    params:
+      id: {type: string, required: true, url_encode: true, description: "Its id, or DOI:10.xxx, or ARXIV:2401.00001"}
+    output: "{{ response.body }}"
+help:
+  - "Nothing to connect: the public API is shared by everyone, so it can be slow at busy times."
+help_url: https://api.semanticscholar.org/api-docs/

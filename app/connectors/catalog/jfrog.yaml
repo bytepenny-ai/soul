@@ -1,0 +1,43 @@
+# Provider: JFrog Ltd, Israel (Netanya) and USA (Sunnyvale). Checked 2026-11-29 against the restricted-country list.
+# JFrog Artifactory (software packages, cloud or self-hosted) with an access token (Administration > User Management >
+# Access Tokens). host: your JFrog address without https://, like acme.jfrog.io.
+connector: jfrog
+version: 1
+title: JFrog Artifactory
+description: "Repositories, packages and builds in Artifactory."
+base_url: "https://{{ secret.host }}/artifactory/api"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_repositories:
+    title: List repositories
+    returns: list
+    item_fields:
+      key: "the repository's key"
+      type: "LOCAL, REMOTE or VIRTUAL"
+      packageType: "like docker, npm, maven"
+      url: "its address"
+    url: /repositories
+    query: {type: "{{ params.type }}"}
+    params:
+      type: {type: string, description: "local, remote, virtual or federated"}
+    output: "{{ response.body }}"
+  search_artifacts:
+    title: Find an artifact by name
+    url: /search/artifact
+    query: {name: "{{ params.name }}", repos: "{{ params.repos }}"}
+    params:
+      name: {type: string, required: true, description: "A file name; * matches any text"}
+      repos: {type: string, description: "Comma-separated repository keys"}
+    output: "{{ response.body.results }}"
+  list_builds:
+    title: List builds
+    url: /build
+    output: "{{ response.body.builds }}"
+test:
+  title: Check the connection
+  url: /system/ping
+help:
+  - "In JFrog: Administration > User Management > Access Tokens > Generate Token."
+  - "Copy it into token, and your JFrog address into host."
+help_url: https://jfrog.com/help/r/jfrog-rest-apis/introduction-to-the-artifactory-rest-apis

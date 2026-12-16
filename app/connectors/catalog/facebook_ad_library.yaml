@@ -1,0 +1,56 @@
+# Provider: Meta Platforms Ireland Limited (Dublin, Ireland) and Meta Platforms, Inc. (Menlo Park, USA). Checked 2026-12-01 against the restricted-country list.
+connector: facebook_ad_library
+version: 1
+title: Meta Ad Library
+description: 'Search the public Meta Ad Library: who runs which ads in a country (political ads, and ads in the EU).'
+base_url: https://graph.facebook.com/v27.0
+auth:
+  type: api_key
+  query_param: access_token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_ads:
+    title: Search ads
+    returns: list
+    item_fields:
+      id: the ad's id
+      page_name: who runs it
+      ad_creative_bodies: 'list: its text'
+      ad_delivery_start_time: since when
+      ad_snapshot_url: a link to see it
+    url: /ads_archive
+    query:
+      search_terms: '{{ params.terms }}'
+      ad_type: '{{ params.ad_type }}'
+      ad_reached_countries: '{{ params.countries }}'
+      limit: '{{ params.limit }}'
+      fields: id,page_name,ad_creative_bodies,ad_delivery_start_time,ad_snapshot_url
+    params:
+      terms:
+        type: string
+        required: true
+        description: Up to 100 characters
+      ad_type:
+        type: string
+        default: ALL
+      countries:
+        type: string
+        default: '[''US'']'
+        description: Like ['IL'] or ['DE','FR']
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.data }}'
+help:
+- 'token: a user access token of a Facebook account that confirmed its identity at facebook.com/ID, for an app with Ad Library API access.'
+help_url: https://www.facebook.com/ads/library/api/
+test:
+  title: Check the connection
+  url: /ads_archive
+  query:
+    search_terms: test
+    ad_type: ALL
+    ad_reached_countries: '[''US'']'
+    limit: 1

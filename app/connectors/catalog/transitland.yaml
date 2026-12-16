@@ -1,0 +1,49 @@
+# Provider: Interline Technologies LLC (Transitland), USA (Oakland, California). Checked 2026-12-05 against the restricted-country list.
+# Transitland REST API v2 with an API key (transit.land > Sign in > API keys). Public transport data from many cities.
+connector: transitland
+version: 1
+title: Transitland
+description: "Public transport stops, routes and next departures worldwide, from Transitland."
+base_url: https://transit.land/api/v2/rest
+auth: {type: api_key, header: apikey, labels: {token: API key}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  stops_near:
+    title: Find stops near a place
+    returns: list
+    item_fields: {onestop_id: "the stop's id", stop_name: "its name", geometry: "where"}
+    url: /stops
+    query: {lat: "{{ params.lat }}", lon: "{{ params.lon }}", radius: "{{ params.radius }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+      radius: {type: integer, default: 300, description: "Meters"}
+    output: "{{ response.body.stops }}"
+  departures:
+    title: Read a stop's next departures
+    url: "/stops/{{ params.stop_id }}/departures"
+    query: {next: "{{ params.within_seconds }}"}
+    params:
+      stop_id: {type: string, required: true, pattern: "^[A-Za-z0-9~_.:-]+$", description: "The stop's onestop id"}
+      within_seconds: {type: integer, default: 3600}
+    output: "{{ response.body.stops }}"
+  routes:
+    title: Find routes
+    returns: list
+    item_fields: {onestop_id: "the route's id", route_short_name: "its number", route_long_name: "its name", route_type: "bus, tram, rail..."}
+    url: /routes
+    query: {search: "{{ params.search }}", lat: "{{ params.lat }}", lon: "{{ params.lon }}", radius: "{{ params.radius }}"}
+    params:
+      search: {type: string, default: ""}
+      lat: {type: number}
+      lon: {type: number}
+      radius: {type: integer, default: 1000}
+    output: "{{ response.body.routes }}"
+test:
+  title: Check the connection
+  url: /operators
+  query: {limit: 1}
+  output: "Transitland answered"
+help:
+  - "At transit.land: sign in > API keys > create a key. Copy it."
+help_url: https://www.transit.land/documentation/rest-api/

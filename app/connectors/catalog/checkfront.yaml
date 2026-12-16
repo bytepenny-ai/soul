@@ -1,0 +1,41 @@
+# Provider: Checkfront Inc., Canada (Victoria, British Columbia). Checked 2026-12-01 against the restricted-country list.
+# Checkfront (booking software for tours, rentals and lodging) with an API key and secret (Manage > Developer > API).
+# username: the API key; password: the secret; host: your Checkfront address, like acme.checkfront.com.
+connector: checkfront
+version: 1
+title: Checkfront
+description: "Bookings and bookable items of a tour, rental or lodging business in Checkfront."
+base_url: "https://{{ secret.host }}/api/3.0"
+auth: {type: basic, extra_fields: [host]}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_bookings:
+    title: Find bookings
+    url: /booking
+    query: {status_id: "{{ params.status }}", date: "{{ params.date }}", customer_email: "{{ params.email }}", limit: "{{ params.limit }}"}
+    params:
+      status: {type: string, description: "A status code: PEND, PAID, PART, VOID, DENY, STOP, PREP..."}
+      date: {type: string, description: "Bookings on this date or range, like 20261201 or 20261201-20261207"}
+      email: {type: string, description: "A customer's email"}
+      limit: {type: integer, default: 50}
+  get_booking:
+    title: Read a booking
+    url: "/booking/{{ params.id }}"
+    params:
+      id: {type: string, required: true, url_encode: true, description: "The booking's id or code"}
+  list_items:
+    title: List the bookable items
+    url: /item
+    query: {start_date: "{{ params.start_date }}", end_date: "{{ params.end_date }}", param: "{{ params.param }}"}
+    params:
+      start_date: {type: string, description: "Show what is free from this date, like 20261201"}
+      end_date: {type: string}
+      param: {type: object, description: "Extra choices the item needs, like {guests: 2}"}
+test:
+  title: Check the connection
+  url: /account
+  output: "{{ response.body.account.name }}"
+help:
+  - "In Checkfront: Manage > Developer > API > create a key (Token Authentication works with a key and a secret)."
+  - "username: the API key. password: the API secret. host: your address without https://."
+help_url: https://developers.checkfront.com/

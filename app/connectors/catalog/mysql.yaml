@@ -1,0 +1,44 @@
+# Provider: Oracle Corporation, United States (Austin, Texas). Checked 2026-12-03 against the restricted-country list.
+# MySQL is the product; Soul calls the customer's own server.
+# Talks to the database directly (connectors/native/), not over HTTP. Values go in as bound parameters.
+connector: mysql
+version: 1
+title: MySQL
+description: Read and change rows in your MySQL database with SQL, from a workflow step.
+driver: mysql
+auth:
+  type: basic
+  extra_fields: [host, port, database, tls]
+  choices: {tls: ["on", "off"]}
+  labels: {host: "Server address", port: "Port (3306)", database: "Database name", tls: "Encrypted connection (on or off)", username: "Database user"}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  query:
+    title: Read rows (SELECT)
+    description: Runs one read-only statement and returns its rows. Use :name for values and give them in params.
+    returns: list
+    item_fields: {column_name: "each column of the SELECT, under its name (use AS to rename)"}
+    params:
+      sql: {type: string, required: true, description: "One statement, like SELECT id, name FROM customers WHERE city = :city"}
+      params: {type: object, description: "The values for :name in the SQL, like {\"city\": \"Haifa\"}"}
+      limit: {type: integer, default: 1000, description: "At most this many rows (up to 10000); truncated says if there were more"}
+    timeout_seconds: 30
+  execute:
+    title: Change data (INSERT, UPDATE, DELETE)
+    description: Runs one statement that changes data and commits it. Returns how many rows it changed.
+    params:
+      sql: {type: string, required: true, description: "One statement, like UPDATE orders SET status = :status WHERE id = :id"}
+      params: {type: object, description: "The values for :name in the SQL"}
+    timeout_seconds: 30
+  tables:
+    title: List tables
+    returns: list
+    item_fields: {name: "the table's name", type: "BASE TABLE or VIEW"}
+    timeout_seconds: 30
+test:
+  title: Check the connection
+help:
+  - "Create a database user just for Soul with only the rights it needs (SELECT for reading; add INSERT, UPDATE or DELETE only if a workflow must change data)."
+  - "Server address: the host name or IP Soul can reach. Soul's own machine and cloud metadata addresses are always refused; private networks may be blocked on hosted Soul."
+  - "Port: 3306 unless your server uses another. Encrypted connection: leave on; turn off only inside a trusted network."
+  - "Reads run in a read-only transaction that is rolled back, so Read rows can never change data even if the SQL tries."

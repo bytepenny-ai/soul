@@ -1,0 +1,70 @@
+# Provider: apilayer GmbH (aviationstack), Austria (Vienna). Checked 2026-12-01 against the restricted-country list.
+connector: aviationstack
+version: 1
+title: aviationstack
+description: Live flights and airports from aviationstack.
+base_url: https://api.aviationstack.com/v1
+auth:
+  type: api_key
+  query_param: access_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  flights:
+    title: Search flights
+    returns: list
+    item_fields:
+      flight_date: date
+      flight_status: state
+      departure: 'object: airport, scheduled'
+      arrival: 'object: airport, scheduled'
+      airline: 'object: name'
+    url: /flights
+    query:
+      flight_iata: '{{ params.flight_iata }}'
+      dep_iata: '{{ params.dep_iata }}'
+      arr_iata: '{{ params.arr_iata }}'
+      flight_status: '{{ params.flight_status }}'
+      limit: '{{ params.limit }}'
+    params:
+      flight_iata:
+        type: string
+        description: Like LY001
+      dep_iata:
+        type: string
+        description: Departure airport code
+      arr_iata:
+        type: string
+      flight_status:
+        type: string
+        description: scheduled, active, landed, cancelled...
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.data }}'
+  airports:
+    title: Search airports
+    returns: list
+    item_fields:
+      airport_name: its name
+      iata_code: its code
+      country_name: country
+    url: /airports
+    query:
+      search: '{{ params.search }}'
+      limit: '{{ params.limit }}'
+    params:
+      search:
+        type: string
+        required: true
+      limit: *id001
+    output: '{{ response.body.data }}'
+help:
+- 'At aviationstack.com: copy your API access key into token. Free keys only work over http (ask us to change the address).'
+help_url: https://aviationstack.com/documentation
+test:
+  title: Check the connection
+  url: /flights
+  query:
+    limit: 1

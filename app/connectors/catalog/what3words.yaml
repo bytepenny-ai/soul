@@ -1,0 +1,40 @@
+# Provider: what3words Limited, UK (London). Checked 2026-12-05 against the restricted-country list.
+# what3words API v3 with an API key (accounts.what3words.com > API keys).
+connector: what3words
+version: 1
+title: what3words
+description: "Turn three-word addresses into coordinates and back, with what3words."
+base_url: https://api.what3words.com/v3
+auth: {type: api_key, header: X-Api-Key, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  to_coordinates:
+    title: Find a three-word address's coordinates
+    url: /convert-to-coordinates
+    query: {words: "{{ params.words }}"}
+    params:
+      words: {type: string, required: true, description: "Like filled.count.soap"}
+    output: "{{ response.body }}"
+  to_words:
+    title: Find the three words for coordinates
+    url: /convert-to-3wa
+    query: {coordinates: "{{ params.lat }},{{ params.lon }}", language: "{{ params.language }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+      language: {type: string, default: en}
+    output: "{{ response.body }}"
+  autosuggest:
+    title: Suggest three-word addresses from part of one
+    url: /autosuggest
+    query: {input: "{{ params.text }}"}
+    params:
+      text: {type: string, required: true, description: "Like filled.count.so"}
+    output: "{{ response.body.suggestions }}"
+test:
+  title: Check the connection
+  url: /available-languages
+  output: "what3words answered"
+help:
+  - "At accounts.what3words.com: Your API keys > Create API key. Copy it."
+help_url: https://accounts.what3words.com/

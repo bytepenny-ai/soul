@@ -1,0 +1,110 @@
+# Priority ERP (Priority Software) through its REST API (OData v4): https://prioritysoftware.github.io/restapi
+# The service root is https://<host>/odata/Priority/<ini file>/<company>/. Login: an API user (Personnel File >
+# "API User Name") with its password, or a Personal Access Token (19.1+) as the username with the password "PAT".
+# Forms (CUSTOMERS, ORDERS, AINVOICES...) must be opened to the API in "Limited Access/API Forms".
+# Priority Cloud allows 100 calls a minute per tenant; list answers are capped (MAXAPILINES, 2,000 by default).
+connector: priority
+version: 1
+title: Priority ERP
+description: Customers, orders, invoices and any other form in Priority, through its REST API.
+base_url: "https://{{ secret.host }}/odata/Priority/{{ secret.ini }}/{{ secret.company }}"
+auth: {type: basic, extra_fields: [host, ini, company]}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list:
+    title: Find records in a form
+    returns: list
+    item_fields:
+      "(form fields)": "the form's own fields, like CUSTNAME; ask for them with select"
+    url: "/{{ params.form }}"
+    headers: {Accept: application/json}
+    query:
+      $filter: "{{ params.filter }}"
+      $select: "{{ params.select }}"
+      $expand: "{{ params.expand }}"
+      $orderby: "{{ params.orderby }}"
+      $top: "{{ params.top }}"
+      $skip: "{{ params.skip }}"
+    params:
+      form: {type: string, required: true, pattern: "[A-Z][A-Z0-9_]*", description: "The form, like CUSTOMERS, ORDERS, AINVOICES or LOGPART"}
+      filter: {type: string, description: "OData filter, like CUSTNAME eq 'C1000' or startswith(CUSTDES,'Acme')"}
+      select: {type: string, description: "Fields to return, like CUSTNAME,CUSTDES,PHONE"}
+      expand: {type: string, description: "Subforms to include, like ORDERITEMS_SUBFORM"}
+      orderby: {type: string, description: "Like CURDATE desc"}
+      top: {type: integer, default: 100, description: "At most this many records"}
+      skip: {type: integer, description: "Skip this many first (for the next page)"}
+    output: "{{ response.body.value }}"
+  get:
+    title: Read one record
+    url: "/{{ params.form }}('{{ params.key }}')"
+    headers: {Accept: application/json}
+    query: {$expand: "{{ params.expand }}"}
+    params:
+      form: {type: string, required: true, pattern: "[A-Z][A-Z0-9_]*", description: "Like CUSTOMERS or ORDERS"}
+      key: {type: string, required: true, pattern: "[^'/?#\\\\]+", description: "The record's key, like C1000 or SO24000012"}
+      expand: {type: string, description: "Subforms to include, like ORDERITEMS_SUBFORM"}
+  create:
+    title: Create a record
+    method: POST
+    url: "/{{ params.form }}"
+    headers: {Accept: application/json}
+    body: "{{ params.record }}"
+    params:
+      form: {type: string, required: true, pattern: "[A-Z][A-Z0-9_]*", description: "Like CUSTOMERS or ORDERS"}
+      record:
+        type: object
+        required: true
+        description: 'The fields, with subforms as lists, like {"CUSTNAME": "C1000", "ORDERITEMS_SUBFORM": [{"PARTNAME": "P-1", "TQUANT": 2}]}'
+  update:
+    title: Change a record
+    method: PATCH
+    url: "/{{ params.form }}('{{ params.key }}')"
+    headers: {Accept: application/json}
+    body: "{{ params.changes }}"
+    params:
+      form: {type: string, required: true, pattern: "[A-Z][A-Z0-9_]*", description: "Like CUSTOMERS or ORDERS"}
+      key: {type: string, required: true, pattern: "[^'/?#\\\\]+", description: "The record's key"}
+      changes: {type: object, required: true, description: 'Only the fields to change, like {"PHONE": "03-5555555"}'}
+  find_customer:
+    title: Find customers
+    returns: list
+    item_fields:
+      "CUSTNAME": "customer number"
+      "CUSTDES": "customer name"
+      "PHONE": "phone"
+      "EMAIL": "email"
+      "ADDRESS": "address"
+      "STATE": "city"
+      "WTAXNUM": "company or licensed dealer number"
+    url: /CUSTOMERS
+    headers: {Accept: application/json}
+    query:
+      $filter: "{{ params.filter }}"
+      $select: CUSTNAME,CUSTDES,PHONE,EMAIL,ADDRESS,STATE,WTAXNUM
+      $top: "{{ params.top }}"
+    params:
+      filter: {type: string, required: true, description: "Like CUSTNAME eq 'C1000' or contains(CUSTDES,'Acme')"}
+      top: {type: integer, default: 20}
+    output: "{{ response.body.value }}"
+  create_order:
+    title: Create a sales order
+    method: POST
+    url: /ORDERS
+    headers: {Accept: application/json}
+    body:
+      CUSTNAME: "{{ params.customer }}"
+      ORDERITEMS_SUBFORM: "{{ params.items }}"
+    params:
+      customer: {type: string, required: true, description: "The customer number (CUSTNAME)"}
+      items: {type: array, required: true, description: 'Lines, like [{"PARTNAME": "P-1", "TQUANT": 2, "PRICE": 50}]'}
+    output: {order: "{{ response.body.ORDNAME }}"}
+test:  # the service root lists the forms; it answers only with a valid login
+  title: Check the connection
+  url: ""
+  headers: {Accept: application/json}
+help:
+  - "In Priority, open Personnel File for the user the API will act as, and fill in API User Name (and a password). From 19.1 you can use a Personal Access Token instead (REST Interface Access Tokens form): then username is the token and password is PAT."
+  - "Open the forms the workflows need (CUSTOMERS, ORDERS, AINVOICES...) in the Limited Access/API Forms form."
+  - "host: your Priority server, like t.eu.priority-connect.online or erp.acme.co.il. ini: the tabula ini file, like tabula.ini. company: the company's short name, like demo. Together they are the service root https://<host>/odata/Priority/<ini>/<company>; your Priority admin knows it (the Send Program Activation Link program also shows it)."
+  - "Requests through the API aren't limited by Priority's data privileges, so give the API user only the forms it needs."
+help_url: https://prioritysoftware.github.io/restapi/

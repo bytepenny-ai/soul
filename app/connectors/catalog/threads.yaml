@@ -1,0 +1,49 @@
+# Provider: Meta Platforms, Inc. (Threads), USA (Menlo Park, California). Checked 2026-12-05 against the restricted-country list.
+# Threads API with OAuth sign-in (your own Meta app with the Threads use case). Posting is two calls: create, then publish.
+connector: threads
+version: 1
+title: Threads
+description: "Post to Threads and read your own posts."
+base_url: https://graph.threads.net/v1.0
+auth:
+  type: oauth2
+  authorize_url: https://threads.net/oauth/authorize
+  token_url: https://graph.threads.net/oauth/access_token
+  scopes: [threads_basic, threads_content_publish]
+  scope_separator: ","
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  create_post:
+    title: Prepare a text post (then publish it)
+    method: POST
+    url: /me/threads
+    query: {media_type: TEXT, text: "{{ params.text }}"}
+    params:
+      text: {type: string, required: true, description: "Up to 500 characters"}
+    output: "{{ response.body }}"
+  publish_post:
+    title: Publish a prepared post
+    method: POST
+    url: /me/threads_publish
+    query: {creation_id: "{{ params.creation_id }}"}
+    params:
+      creation_id: {type: string, required: true, description: "The id Prepare a text post gave"}
+    output: "{{ response.body }}"
+  my_posts:
+    title: Read your recent posts
+    returns: list
+    item_fields: {id: "the post's id", text: "its text", timestamp: "when", permalink: "its link"}
+    url: /me/threads
+    query: {fields: "id,text,timestamp,permalink", limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /me
+  query: {fields: "id,username"}
+  output: "Threads answered for {{ response.body.username }}"
+help:
+  - "At developers.facebook.com: create an app with the Access the Threads API use case, add Soul's redirect address."
+  - "Paste the Threads app ID and secret here and click Sign in."
+help_url: https://developers.facebook.com/docs/threads/get-started

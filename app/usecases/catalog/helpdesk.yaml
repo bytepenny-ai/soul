@@ -1,0 +1,495 @@
+template: helpdesk
+title: Customer Helpdesk
+description: Every customer request becomes a ticket in the tool your team already uses (GitLab, GitHub, Jira or Zendesk). The customer gets a confirmation email, your answers by email, and a note when it is resolved.
+audience: Any team that answers customers by email or chat.
+slots:
+  ticket_store:
+    title: Where tickets are kept
+    connectors: [gitlab, zendesk, github, jira]
+    help: "Each ticket becomes an issue or ticket in this service, so your team can also work there."
+    driver: tickets
+  mail_out:
+    title: Sending email to customers
+    connectors: [brevo, sendgrid, mailgun, resend, postmark, mailjet]
+    help: "The mail service that sends the confirmation, your replies and the resolved email."
+    adapter: mail_out
+  mailbox:
+    title: Watch a mailbox for new emails
+    required: false
+    opt_in: true
+    connectors: [google, microsoft365, imap]
+    unlocks: [helpdesk-mail-in]
+    none_label: "Don't watch a mailbox"
+    help: "Every new email in this mailbox's inbox becomes a ticket, about a minute after it arrives. A customer's answer to one of your emails (its subject keeps the ticket number, like T-12) is added to that ticket instead. Use a mailbox made for support: Soul reads every message there and changes nothing. Automatic mail (no-reply, bounces, mailing lists) is skipped."
+settings:
+  ticket_target:
+    title: Project or repository for the tickets
+    placeholder: yourgroup/helpdesk
+    required: false
+    pick: {slot: ticket_store, lists: {gitlab: projects, github: repos, jira: projects}}
+    help: "GitLab: the project, as group/project. GitHub: a private repository, as owner/name. Jira: the project key, like SUP. Zendesk: leave empty. Use a place only for this helpdesk: each ticket becomes one issue or ticket in it."
+  from_email:
+    title: Sender address
+    placeholder: support@yourcompany.com
+    help: "The address the emails come from. It must be verified in your mail service, or the mail is refused."
+  from_name:
+    title: Sender name
+    default: Support
+    help: "The name customers see on your emails, and the signature of each one."
+  default_language:
+    title: Main language of the helpdesk
+    default: en
+    choices: [{value: en, label: English}, {value: fr, label: French}, {value: es, label: Spanish}, {value: de, label: German}, {value: he, label: Hebrew}, {value: it, label: Italian}]
+    help: "The language of the emails when the customer's own language is not given. English is always the last fallback."
+  second_language:
+    title: Second language
+    default: ""
+    required: false
+    choices: [{value: "", label: "None (the main language only)"}, {value: fr, label: French}, {value: es, label: Spanish}, {value: de, label: German}, {value: he, label: Hebrew}, {value: it, label: Italian}]
+    help: "Customers who write in this language get its email templates. More languages can be added later under Email templates."
+  reply_to:
+    title: Reply-to address
+    default_from: from_email
+    required: false
+    help: "Where customers' email answers go. Leave it empty to use the sender address. If it is the mailbox Soul watches, answers are added to their ticket."
+  ai_route:
+    route: true
+    title: AI for drafting replies
+    required: false
+    placeholder: fast
+    help: "With an AI route, the Draft a reply with AI button writes a suggested answer as an internal note, for you to check and send. Without one, the button is off."
+deploy_help:
+  - "Deploy creates everything and switches it on at once. You can change any answer later and press Update; nothing is lost."
+  - "You need two services connected first, under Connections: one that keeps the tickets and one that sends email. A mailbox to watch is optional."
+  - "After deploying you get: a web address that turns a form or website message into a ticket, a dashboard to answer tickets, and Email templates to change the wording of the emails."
+  - "Languages: the main language is used when a customer's language is unknown. Customers who write in the second language get its emails. English is the last fallback."
+emails:
+  confirmation:
+    title: Confirmation to the customer
+    description: Sent when a new ticket arrives.
+    placeholders: [name, ticket, subject, from_name]
+  reply:
+    title: Reply to the customer
+    description: Wraps the text an agent writes (the dashboard's Reply button, or a Reply comment in the ticket service).
+    placeholders: [reply, ticket, subject, from_name]
+  resolved:
+    title: Ticket resolved
+    description: Sent once when a ticket is closed.
+    placeholders: [ticket, subject, from_name]
+workflows:
+  helpdesk-new-ticket:
+    steps:
+      - id: choose_language
+        use: mail.language
+        with: {vars: "{{ input.body }}", default_lang: "[[ settings.default_language ]]", second_lang: "[[ settings.second_language ]]"}
+      - id: create_issue
+        use: ticket.create
+        connection: "[[ connection.ticket_store ]]"
+        with:
+          target: "[[ settings.ticket_target ]]"
+          title: "{{ input.body.subject }}"
+          text: "Customer email: {{ input.body.email }}\nCustomer name: {{ input.body.name }}\nCustomer language: {{ steps.choose_language.output.lang }}\n\n{{ input.body.message }}"
+          labels: "Status::New"
+          confidential: true
+          requester: "{{ input.body.email }}"
+      - id: write_confirmation
+        use: mail.compose
+        with:
+          system: helpdesk
+          email: confirmation
+          lang: "{{ steps.choose_language.output.lang }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          vars: "{{ input.body }}"
+          extra: {ticket: "T-{{ steps.create_issue.output.value.id }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_confirmation
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ input.body.email }}"
+          subject: "{{ steps.write_confirmation.output.subject }}"
+          text: "{{ steps.write_confirmation.output.text }}"
+          html: "{{ steps.write_confirmation.output.html }}"
+  helpdesk-replies:
+    steps:
+      - id: read_comments
+        use: ticket.comments
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", limit: 30}
+      - id: find_reply_comment
+        use: list.find
+        with: {items: "{{ steps.read_comments.output.value }}", field: body, test: starts_with, to: "Reply:", skip_if_true: [system]}
+      - id: find_customer_email
+        use: text.find
+        with: {text: "{{ input.item.description }}", pattern: "^Customer email: (\\S+@\\S+)", group: 1}
+      - id: find_reply_text
+        use: text.find
+        with: {text: "{{ steps.find_reply_comment.output.value }}", pattern: "^Reply:\\s*([\\s\\S]*)", group: 1}
+      - id: find_language
+        use: text.find
+        with: {text: "{{ input.item.description }}", pattern: "^Customer language: (\\S+)", group: 1}
+      - id: write_reply
+        use: mail.compose
+        when: {all: [{value: "{{ steps.find_reply_comment.output.found }}", op: is_true}, {value: "{{ steps.find_customer_email.output.found }}", op: is_true}]}
+        with:
+          system: helpdesk
+          email: reply
+          lang: "{{ steps.find_language.output.value }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          rich: reply
+          extra: {reply: "{{ steps.find_reply_text.output.value }}", ticket: "T-{{ input.item.id }}", subject: "{{ input.item.title }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_reply
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        when: {all: [{value: "{{ steps.find_reply_comment.output.found }}", op: is_true}, {value: "{{ steps.find_customer_email.output.found }}", op: is_true}]}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.find_customer_email.output.value }}"
+          subject: "{{ steps.write_reply.output.subject }}"
+          text: "{{ steps.write_reply.output.text }}"
+          html: "{{ steps.write_reply.output.html }}"
+      - id: note_reply_sent
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.send_reply.output.value.id }}", op: not_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", text: "Reply sent to {{ steps.find_customer_email.output.value }}.", internal: true}
+      - id: mark_waiting
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.send_reply.output.value.id }}", op: not_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", changes: {remove_labels: "Action::Reply", add_labels: "Status::Waiting for customer"}}
+      - id: note_nothing_sent
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.send_reply.output.value.id }}", op: is_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", text: "Nothing was sent. Write the reply as a comment that starts with Reply: (the ticket must also have the customer's email in its first line), then add the label Action::Reply again.", internal: true}
+      - id: clear_reply_label
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.send_reply.output.value.id }}", op: is_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", changes: {remove_labels: "Action::Reply"}}
+  helpdesk-closed:
+    steps:
+      - id: find_customer_email
+        use: text.find
+        with: {text: "{{ input.item.description }}", pattern: "^Customer email: (\\S+@\\S+)", group: 1}
+      - id: find_language
+        use: text.find
+        with: {text: "{{ input.item.description }}", pattern: "^Customer language: (\\S+)", group: 1}
+      - id: write_resolved_email
+        use: mail.compose
+        when: {all: [{value: "{{ steps.find_customer_email.output.found }}", op: is_true}, {value: "{{ input.item.labels }}", op: not_contains, to: "Status::Closed"}]}
+        with:
+          system: helpdesk
+          email: resolved
+          lang: "{{ steps.find_language.output.value }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          extra: {ticket: "T-{{ input.item.id }}", subject: "{{ input.item.title }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_resolved_email
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        when: {all: [{value: "{{ steps.find_customer_email.output.found }}", op: is_true}, {value: "{{ input.item.labels }}", op: not_contains, to: "Status::Closed"}]}
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.find_customer_email.output.value }}"
+          subject: "{{ steps.write_resolved_email.output.subject }}"
+          text: "{{ steps.write_resolved_email.output.text }}"
+          html: "{{ steps.write_resolved_email.output.html }}"
+      - id: mark_closed
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.send_resolved_email.output.value.id }}", op: not_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.item.id }}", changes: {add_labels: "Status::Closed"}}
+  helpdesk-reply-now:
+    steps:
+      - id: options
+        use: object.fill
+        with: {value: "{{ input }}", defaults: {direction: "", language: ""}}
+      - id: read_ticket
+        use: ticket.get
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}"}
+      - id: find_customer_email
+        use: text.find
+        with: {text: "{{ steps.read_ticket.output.value.description }}", pattern: "^Customer email: (\\S+@\\S+)", group: 1}
+      - id: find_language
+        use: text.find
+        with: {text: "{{ steps.read_ticket.output.value.description }}", pattern: "^Customer language: (\\S+)", group: 1}
+      - id: write_reply
+        use: mail.compose
+        with:
+          system: helpdesk
+          email: reply
+          lang: "{{ steps.find_language.output.value }}"
+          prefer_lang: "{{ steps.options.output.value.language }}"
+          default_lang: "[[ settings.default_language ]]"
+          second_lang: "[[ settings.second_language ]]"
+          rich: reply
+          direction: "{{ steps.options.output.value.direction }}"
+          extra: {reply: "{{ input.text }}", ticket: "T-{{ input.id }}", subject: "{{ steps.read_ticket.output.value.title }}", from_name: "[[ settings.from_name ]]"}
+      - id: send_reply
+        use: mail_out.send_rich
+        connection: "[[ connection.mail_out ]]"
+        with:
+          from_email: "[[ settings.from_email ]]"
+          from_name: "[[ settings.from_name ]]"
+          reply_to: "[[ settings.reply_to ]]"
+          to: "{{ steps.find_customer_email.output.value }}"
+          subject: "{{ steps.write_reply.output.subject }}"
+          text: "{{ steps.write_reply.output.text }}"
+          html: "{{ steps.write_reply.output.html }}"
+      - id: note_reply_sent
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", text: "Reply sent to {{ steps.find_customer_email.output.value }}:\n\n{{ input.text }}", internal: true}
+      - id: mark_waiting
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", changes: {add_labels: "Status::Waiting for customer", remove_labels: "Status::New,Status::In progress,Action::Reply"}}
+  helpdesk-update-ticket:
+    steps:
+      - id: update
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", changes: "{{ input.changes }}"}
+  helpdesk-add-note:
+    steps:
+      - id: note
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", text: "{{ input.text }}", internal: true}
+  helpdesk-edit-note:
+    steps:
+      - id: edit
+        use: ticket.edit_comment
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", comment_id: "{{ input.note_id }}", text: "{{ input.text }}"}
+  helpdesk-delete-note:
+    steps:
+      - id: delete
+        use: ticket.delete_comment
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", comment_id: "{{ input.note_id }}"}
+  helpdesk-ai-draft:
+    steps:
+      - id: read_ticket
+        use: ticket.get
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}"}
+      - id: read_comments
+        use: ticket.comments
+        connection: "[[ connection.ticket_store ]]"
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", limit: 30}
+      - id: lines
+        use: list.format
+        with: {items: "{{ steps.read_comments.output.value }}", line: "[{at}] {author}: {body}"}
+      - id: draft
+        use: agent.run
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with:
+          model: "[[ settings.ai_route ]]"
+          task: "You help a support agent answer a customer. The ticket: {{ steps.read_ticket.output.value.title }}\n{{ steps.read_ticket.output.value.description }}\n\nWhat happened since, newest first:\n{{ steps.lines.output.text }}\n\nWrite only the reply to the customer: short, polite and clear, in the customer's language. Do not promise anything the notes don't support, and do not invent facts. Leave out greetings and a signature: they are added around it."
+      - id: save
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", text: "AI draft (not sent, check it before you reply):\n\n{{ steps.draft.output.answer }}", internal: true}
+      - id: no_route
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "[[ settings.ai_route ]]", op: is_empty}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ input.id }}", text: "No AI route is set for this helpdesk. Open System settings, choose AI for drafting replies, and press Update.", internal: true}
+  helpdesk-mail-in:
+    steps:
+      - id: read
+        use: mailbox.read
+        connection: "[[ connection.mailbox ]]"
+        with: {id: "{{ input.item.id }}", own_address: "[[ settings.from_email ]]"}
+      - id: find_number
+        use: text.find
+        when: {value: "{{ steps.read.output.skip }}", op: is_false}
+        with: {text: "{{ steps.read.output.subject }}", pattern: "\\(T-([A-Za-z0-9_-]+)\\)", group: 1}
+      - id: ticket
+        use: ticket.get
+        connection: "[[ connection.ticket_store ]]"
+        when: {value: "{{ steps.find_number.output.found }}", op: is_true}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ steps.find_number.output.value }}", missing_ok: true}
+      - id: find_owner
+        use: text.find
+        when: {value: "{{ steps.ticket.output.value.id }}", op: not_empty}
+        with: {text: "{{ steps.ticket.output.value.description }}", pattern: "^Customer email: (\\S+@\\S+)", group: 1}
+      - id: add_answer
+        use: ticket.comment
+        connection: "[[ connection.ticket_store ]]"
+        when: {all: [{value: "{{ steps.find_owner.output.found }}", op: is_true}, {value: "{{ steps.find_owner.output.value }}", op: equals, to: "{{ steps.read.output.email }}"}]}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ steps.ticket.output.value.id }}", text: "Customer answered by email:\n\n{{ steps.read.output.message }}", internal: true}
+      - id: reopen
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        when: {all: [{value: "{{ steps.add_answer.output }}", op: not_empty}, {value: "{{ steps.ticket.output.value.state }}", op: equals, to: closed}]}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ steps.ticket.output.value.id }}", changes: {state_event: reopen, add_labels: "Status::New", remove_labels: "Status::Closed,Status::In progress,Status::Waiting for customer"}}
+      - id: mark_unanswered
+        use: ticket.change
+        connection: "[[ connection.ticket_store ]]"
+        when: {all: [{value: "{{ steps.add_answer.output }}", op: not_empty}, {value: "{{ steps.ticket.output.value.state }}", op: not_equals, to: closed}]}
+        with: {target: "[[ settings.ticket_target ]]", id: "{{ steps.ticket.output.value.id }}", changes: {add_labels: "Status::New", remove_labels: "Status::In progress,Status::Waiting for customer"}}
+      - id: pass_on
+        use: workflow.start
+        when: {all: [{value: "{{ steps.read.output.skip }}", op: is_false}, {value: "{{ steps.add_answer.output }}", op: is_empty}]}
+        with:
+          workflow: helpdesk-new-ticket
+          input: {body: {name: "{{ steps.read.output.name }}", email: "{{ steps.read.output.email }}", subject: "{{ steps.read.output.subject }}", message: "{{ steps.read.output.message }}"}}
+workflow_titles:
+  helpdesk-new-ticket: New ticket from a form or email
+  helpdesk-replies: Send replies written in the ticket service
+  helpdesk-closed: Tell the customer a ticket is resolved
+  helpdesk-reply-now: Reply from the dashboard
+  helpdesk-update-ticket: Change a ticket's status
+  helpdesk-add-note: Add an internal note
+  helpdesk-edit-note: Edit a note
+  helpdesk-delete-note: Delete a note
+  helpdesk-ai-draft: Draft a reply with AI
+  helpdesk-mail-in: Read the watched mailbox
+triggers:
+  - {workflow: helpdesk-new-ticket, kind: webhook}
+  - workflow: helpdesk-mail-in
+    kind: poll
+    slot: mailbox
+    config:
+      every_minutes: 1
+      use: mailbox.recent
+      connection: "[[ connection.mailbox ]]"
+      with: {limit: 20}
+      id_field: id
+  - workflow: helpdesk-replies
+    kind: poll
+    config:
+      every_minutes: 1
+      use: ticket.list
+      connection: "[[ connection.ticket_store ]]"
+      with: {target: "[[ settings.ticket_target ]]", state: opened, labels: "Action::Reply", limit: 50}
+      id_field: updated_at
+  - workflow: helpdesk-closed
+    kind: poll
+    config:
+      every_minutes: 1
+      use: ticket.list
+      connection: "[[ connection.ticket_store ]]"
+      with: {target: "[[ settings.ticket_target ]]", state: closed, limit: 100}
+      id_field: updated_at
+dashboard:
+  source:
+    use: ticket.list
+    connection: ticket_store
+    with: {target: "[[ settings.ticket_target ]]", state: all, limit: 300}
+  id_column: id
+  status_column: status
+  statuses: [New, In progress, Waiting for customer, Closed]
+  columns:
+    - {key: id, title: "#", field: id}
+    - {key: subject, title: Subject, field: title}
+    - {key: customer, title: Customer, field: description, regex: "^Customer email: (\\S+@\\S+)"}
+    - {key: status, title: Status, kind: status, label_prefix: "Status::", default: New, closed_value: Closed}
+    - {key: updated, title: Updated, field: updated_at, kind: date}
+    - {key: link, title: Open, field: url, kind: link}
+    - {key: description, title: Description, field: description, kind: hidden}
+  tiles:
+    - {title: Unanswered, column: status, values: [New], tone: warn}
+    - {title: In progress, column: status, values: [In progress]}
+    - {title: Waiting for customer, column: status, values: [Waiting for customer]}
+    - {title: Closed, column: status, values: [Closed], tone: good}
+  detail:
+    use: ticket.comments
+    connection: ticket_store
+    with: {target: "[[ settings.ticket_target ]]", id: "{{ row_id }}", limit: 50}
+    skip_if_true: system
+    editable_field: editable
+    editable_values: ["True"]
+    edit_workflow: helpdesk-edit-note
+    delete_workflow: helpdesk-delete-note
+    who_field: author
+    when_field: at
+    body_columns: [description]
+  actions:
+    - key: reply
+      title: Reply to customer
+      kind: primary
+      workflow: helpdesk-reply-now
+      requires: [customer]
+      on_rows: [New, In progress, Waiting for customer]
+      fields:
+        - {name: text, label: "Your reply (sent by email to the customer)", type: richtext}
+        - name: direction
+          label: Text direction
+          type: select
+          required: false
+          choices: ["", ltr, rtl]
+          choice_labels: {"": "Automatic (by the text you write)", ltr: Left to right, rtl: Right to left}
+        - name: language
+          label: Language of the email (its wording around your reply)
+          type: select
+          required: false
+          choices: ["", "[[ settings.default_language ]]", "[[ settings.second_language ]]", en]
+          choice_labels: {"": "Same as the ticket", en: English, he: Hebrew, fr: French, es: Spanish, de: German, it: Italian}
+      input: {id: "{{ row_id }}", text: "{{ form.text }}", language: "{{ form.language }}", direction: "{{ form.direction }}"}
+    - key: ai_draft
+      title: Draft a reply with AI
+      workflow: helpdesk-ai-draft
+      on_rows: [New, In progress, Waiting for customer]
+      confirm: "Ask the AI to draft a reply? It is added as an internal note below; nothing is sent to the customer."
+      input: {id: "{{ row_id }}"}
+    - key: status
+      title: Change status
+      workflow: helpdesk-update-ticket
+      on_rows: [New, In progress, Waiting for customer]
+      fields: [{name: status, label: New status, type: select, choices: [New, In progress, Waiting for customer], default: In progress}]
+      input: {id: "{{ row_id }}", changes: {add_labels: "Status::{{ form.status }}", remove_labels: "Status::New,Status::In progress,Status::Waiting for customer"}}
+    - key: note
+      title: Add internal note
+      workflow: helpdesk-add-note
+      fields: [{name: text, label: "Note (the customer does not see it)", type: textarea}]
+      input: {id: "{{ row_id }}", text: "{{ form.text }}"}
+    - key: close
+      title: Close ticket
+      kind: danger
+      workflow: helpdesk-update-ticket
+      on_rows: [New, In progress, Waiting for customer]
+      confirm: "Close this ticket? The customer gets the resolved email within a minute."
+      input: {id: "{{ row_id }}", changes: {state_event: close}}
+    - key: reopen
+      title: Reopen ticket
+      workflow: helpdesk-update-ticket
+      on_rows: [Closed]
+      input: {id: "{{ row_id }}", changes: {state_event: reopen, remove_labels: "Status::Closed", add_labels: "Status::In progress"}}
+    - key: test_ticket
+      title: Send a test ticket
+      row_action: false
+      workflow: helpdesk-new-ticket
+      fields:
+        - {name: email, label: "Customer email (where the confirmation goes)", type: email}
+        - {name: subject, label: Subject}
+        - {name: message, label: Message, type: textarea}
+        - name: language
+          label: Language of the confirmation
+          type: select
+          required: false
+          choices: ["", "[[ settings.default_language ]]", "[[ settings.second_language ]]", en]
+          choice_labels: {"": "The helpdesk's main language", en: English, he: Hebrew, fr: French, es: Spanish, de: German, it: Italian}
+      input: {body: {name: Test customer, email: "{{ form.email }}", subject: "{{ form.subject }}", message: "{{ form.message }}", language: "{{ form.language }}"}}
+notes:
+  - "Getting tickets in: send each request from your website or form to the web address shown above (a POST with JSON {name, email, subject, message}). Or press Update on this system and choose a mailbox to watch. The customer gets a confirmation with the ticket number (T-<number>)."
+  - "Answering: open a ticket on the dashboard and press Reply to customer. Your reply is emailed and the ticket moves to Waiting for customer."
+  - "Answering from the ticket service instead: write a comment that starts with Reply: and add the label Action::Reply (Zendesk tag action__reply, Jira label Action__Reply). Use internal notes where the service has them; on GitHub use a private repository."
+  - "Closing a ticket emails the customer that it is resolved, once."
+  - "Customers' email answers: when Soul watches the mailbox your reply-to address goes to, an answer is added to its ticket (by the ticket number in the subject, like T-12, and only from the ticket's own customer) and the ticket shows as New again, reopened if it was closed. Keep the ticket number in the subjects under Email templates."
+  - "Draft a reply with AI (needs an AI route in System settings) writes a suggested answer as an internal note. Nothing is sent until you press Reply to customer."
+  - "Not yet included: a hosted form. Keep the web address private: it is the only protection against spam."

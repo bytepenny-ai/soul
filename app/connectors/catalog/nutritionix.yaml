@@ -1,0 +1,37 @@
+# Provider: Nutritionix, LLC, USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+# Nutritionix with an app id and an app key (developer.nutritionix.com). token: the app key; app_id: the app id.
+connector: nutritionix
+version: 1
+title: Nutritionix
+description: "Calories and nutrients from plain words, like 2 eggs and a slice of toast."
+base_url: https://trackapi.nutritionix.com/v2
+auth: {type: api_key, header: x-app-key, extra_fields: [app_id]}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  nutrients:
+    title: Nutrients of foods written in plain words
+    method: POST
+    url: /natural/nutrients
+    headers: {x-app-id: "{{ secret.app_id }}"}
+    body: {query: "{{ params.query }}"}
+    params:
+      query: {type: string, required: true, description: "Like 1 cup rice and 100g chicken"}
+    output: "{{ response.body.foods }}"
+  search_foods:
+    title: Search foods and branded products
+    url: /search/instant
+    headers: {x-app-id: "{{ secret.app_id }}"}
+    query: {query: "{{ params.query }}"}
+    params:
+      query: {type: string, required: true}
+    output: "{{ response.body }}"
+help:
+  - "At developer.nutritionix.com: your account > copy the Application ID into app_id and the Application Key into token."
+help_url: https://docs.nutritionix.com/
+test:
+  title: Check the connection
+  url: /search/instant
+  headers:
+    x-app-id: '{{ secret.app_id }}'
+  query:
+    query: apple

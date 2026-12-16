@@ -1,0 +1,66 @@
+# Provider: Federal Reserve Bank of St. Louis (FRED), USA (St. Louis, Missouri). Checked 2026-12-01 against the restricted-country list.
+connector: fred
+version: 1
+title: FRED
+description: Economic data series (interest rates, inflation, jobs) from the St. Louis Fed.
+base_url: https://api.stlouisfed.org/fred
+auth:
+  type: api_key
+  query_param: api_key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  observations:
+    title: A series' values
+    returns: list
+    item_fields:
+      date: the day
+      value: the number
+    url: /series/observations
+    query:
+      file_type: json
+      series_id: '{{ params.series }}'
+      observation_start: '{{ params.start }}'
+      limit: '{{ params.limit }}'
+      sort_order: desc
+    params:
+      series:
+        type: string
+        required: true
+        description: Like FEDFUNDS, CPIAUCSL or UNRATE
+      start:
+        type: string
+      limit:
+        type: integer
+        default: 12
+    output: '{{ response.body.observations }}'
+  search:
+    title: Search series
+    returns: list
+    item_fields:
+      id: the series id
+      title: its name
+      frequency: how often
+    url: /series/search
+    query:
+      file_type: json
+      search_text: '{{ params.text }}'
+      limit: '{{ params.limit }}'
+    params:
+      text:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.seriess }}'
+help:
+- 'At fred.stlouisfed.org/docs/api/api_key.html: request a free key.'
+help_url: https://fred.stlouisfed.org/docs/api/fred/
+test:
+  title: Check the connection
+  url: /series
+  query:
+    series_id: GNPCA
+    file_type: json

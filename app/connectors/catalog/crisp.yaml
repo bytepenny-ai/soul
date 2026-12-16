@@ -1,0 +1,67 @@
+# Provider: Crisp IM SAS, France (Nantes). Checked 2026-12-01 against the restricted-country list.
+connector: crisp
+version: 1
+title: Crisp
+description: 'Chat conversations of a website in Crisp: list and reply.'
+base_url: https://api.crisp.chat/v1
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_conversations:
+    title: List the conversations
+    returns: list
+    item_fields:
+      session_id: the conversation's id
+      state: pending, unresolved, resolved
+      last_message: its last text
+      updated_at: a Unix time
+    url: /website/{{ params.website_id }}/conversations/{{ params.page }}
+    headers: &id001
+      X-Crisp-Tier: plugin
+    params:
+      website_id:
+        type: string
+        required: true
+        url_encode: true
+      page:
+        type: integer
+        default: 1
+    output: '{{ response.body.data }}'
+  send_message:
+    title: Reply in a conversation
+    method: POST
+    url: /website/{{ params.website_id }}/conversation/{{ params.session_id }}/message
+    headers: *id001
+    body:
+      type: text
+      from: operator
+      origin: chat
+      content: '{{ params.text }}'
+    params:
+      website_id:
+        type: string
+        required: true
+        url_encode: true
+      session_id:
+        type: string
+        required: true
+        url_encode: true
+      text:
+        type: string
+        required: true
+    output: '{{ response.body.data }}'
+help:
+- 'At marketplace.crisp.chat: create a plugin, then copy its token identifier into username and its key into password.'
+help_url: https://docs.crisp.chat/references/rest-api/v1/
+test:
+  title: Check the connection
+  url: /plugin/subscriptions
+  headers:
+    X-Crisp-Tier: plugin
+  accept_status:
+  - 400
+  - 403
+  - 404

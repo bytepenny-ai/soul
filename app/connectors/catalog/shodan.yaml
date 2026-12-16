@@ -1,0 +1,33 @@
+# Provider: Shodan, LLC, USA (Austin, Texas). Checked 2026-12-05 against the restricted-country list.
+# Shodan's API with an API key (key in the address). For checking your own servers' exposure.
+connector: shodan
+version: 1
+title: Shodan
+description: "What the internet can see on an IP address (open ports, services, known issues), from Shodan."
+base_url: https://api.shodan.io
+auth: {type: api_key, query_param: key}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  host:
+    title: Look up an IP address
+    url: "/shodan/host/{{ params.ip }}"
+    query: {minify: "true"}
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9a-fA-F:.]{3,45}$"}
+    accept_status: [404]
+    output: {ports: "{{ response.body.ports }}", hostnames: "{{ response.body.hostnames }}", org: "{{ response.body.org }}", vulns: "{{ response.body.vulns }}", last_update: "{{ response.body.last_update }}", error: "{{ response.body.error }}"}
+  resolve:
+    title: Find the IP addresses of host names
+    url: /dns/resolve
+    query: {hostnames: "{{ params.hostnames }}"}
+    params:
+      hostnames: {type: string, required: true, description: "Comma separated, like acme.com,www.acme.com"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /api-info
+  ok_when: "{{ response.body.plan }}"
+  output: "Plan {{ response.body.plan }}, {{ response.body.query_credits }} query credits"
+help:
+  - "In Shodan: Account. Copy the API Key. Use it to check addresses you own or may test."
+help_url: https://account.shodan.io/

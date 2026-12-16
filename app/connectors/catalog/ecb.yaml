@@ -1,0 +1,31 @@
+# Provider: European Central Bank, Germany (Frankfurt am Main). Checked 2026-12-03 against the restricted-country list.
+# ESCB statistics may be reused free of charge if the source is credited ("Source: ECB statistics") and the data is not changed.
+connector: ecb
+version: 1
+title: ECB statistics
+description: Euro exchange rates, interest rates, inflation and money data from the European Central Bank's Data Portal.
+base_url: https://data-api.ecb.europa.eu/service
+auth: {type: none}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  series:
+    title: A data series
+    description: One series by its dataflow and key, oldest first. Source - ECB statistics.
+    returns: list
+    read_as: sdmx
+    item_fields: {date: "the day or month", value: "the number", CURRENCY: "for exchange rates: the currency, when the series has one"}
+    url: "/data/{{ params.flow }}/{{ params.key }}"
+    query: {format: jsondata, lastNObservations: "{{ params.last }}", startPeriod: "{{ params.start }}"}
+    params:
+      flow: {type: string, required: true, url_encode: true, pattern: "[A-Z0-9_]{2,12}", description: "The dataflow, like EXR (exchange rates), FM (financial markets) or ICP (inflation)"}
+      key: {type: string, required: true, pattern: "[A-Za-z0-9_.+]{1,120}", description: "The series key, like D.USD.EUR.SP00.A (US dollar per euro, daily) or M.U2.N.000000.4.ANR (euro area inflation)"}
+      last: {type: integer, default: 30, description: "The latest this many observations"}
+      start: {type: string, description: "Only from this period, like 2026-01-01 or 2026-01"}
+    output: "{{ response.body }}"
+test:
+  title: Check the service
+  url: /data/EXR/D.USD.EUR.SP00.A
+  query: {format: jsondata, lastNObservations: "1"}
+  output: "reachable"
+help:
+  - "No account or key is needed. Source of the data: ECB statistics. Browse series at data.ecb.europa.eu to find a dataflow and key."

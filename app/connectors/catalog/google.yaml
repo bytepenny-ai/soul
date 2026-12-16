@@ -1,0 +1,104 @@
+# Google Workspace: Gmail, Sheets and Drive with one sign-in. Make an OAuth client (Web application) in Google
+# Cloud Console > APIs & Services > Credentials, enable the Gmail, Sheets and Drive APIs, and add pAIring's redirect URI.
+connector: google
+version: 1
+title: Google Workspace
+description: Gmail, Google Sheets and Google Drive.
+base_url: https://www.googleapis.com
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+    - https://www.googleapis.com/auth/gmail.send
+    - https://www.googleapis.com/auth/gmail.readonly
+    - https://www.googleapis.com/auth/spreadsheets
+    - https://www.googleapis.com/auth/drive.readonly
+  authorize_params: {access_type: offline, prompt: consent}  # offline: a refresh token; consent: issued every time
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  gmail_send:
+    title: Gmail - send an email
+    method: POST
+    url: https://gmail.googleapis.com/gmail/v1/users/me/messages/send
+    body:
+      raw:
+        $base64url: "To: {{ params.to }}\r\nSubject: {{ params.subject }}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n{{ params.text }}"
+    params:
+      to: {type: string, required: true}
+      subject: {type: string, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}", thread_id: "{{ response.body.threadId }}"}
+  gmail_search:
+    title: Gmail - find emails
+    url: https://gmail.googleapis.com/gmail/v1/users/me/messages
+    query: {q: "{{ params.query }}", maxResults: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true, description: "Gmail search, e.g. from:billing@acme.com is:unread"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  gmail_get:
+    title: Gmail - read an email
+    url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/{{ params.id }}"
+    query: {format: "{{ params.format }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      format: {type: string, default: full}
+  sheets_read:
+    title: Sheets - read a range
+    returns: list
+    item_fields:
+      "0": "a row is a list of cell values: item.0 is the first column, item.1 the second..."
+    url: "https://sheets.googleapis.com/v4/spreadsheets/{{ params.spreadsheet_id }}/values/{{ params.range }}"
+    params:
+      spreadsheet_id: {type: string, required: true, url_encode: true}
+      range: {type: string, required: true, description: "e.g. Sheet1!A1:D50", url_encode: true}
+    output: "{{ response.body.values }}"
+  sheets_append:
+    title: Sheets - add rows
+    method: POST
+    url: "https://sheets.googleapis.com/v4/spreadsheets/{{ params.spreadsheet_id }}/values/{{ params.range }}:append"
+    query: {valueInputOption: USER_ENTERED, insertDataOption: INSERT_ROWS}
+    body: {values: "{{ params.rows }}"}
+    params:
+      spreadsheet_id: {type: string, required: true, url_encode: true}
+      range: {type: string, default: "Sheet1", url_encode: true}
+      rows: {type: array, required: true, description: "A list of rows, each a list of cell values"}
+  sheets_update:
+    title: Sheets - write a range
+    method: PUT
+    url: "https://sheets.googleapis.com/v4/spreadsheets/{{ params.spreadsheet_id }}/values/{{ params.range }}"
+    query: {valueInputOption: USER_ENTERED}
+    body: {values: "{{ params.rows }}"}
+    params:
+      spreadsheet_id: {type: string, required: true, url_encode: true}
+      range: {type: string, required: true, url_encode: true}
+      rows: {type: array, required: true}
+  drive_search:
+    title: Drive - find files
+    returns: list
+    item_fields:
+      "id": "file id"
+      "name": "file name"
+      "mimeType": "file type"
+      "modifiedTime": "last change, ISO time"
+      "webViewLink": "address to open it"
+    url: https://www.googleapis.com/drive/v3/files
+    query: {q: "{{ params.query }}", pageSize: "{{ params.limit }}", fields: "files(id,name,mimeType,modifiedTime,webViewLink)"}
+    params:
+      query: {type: string, required: true, description: "Drive query, e.g. name contains 'invoice'"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.files }}"
+test:  # drive.readonly is one of the scopes; about.get names the account
+  title: Check the connection
+  url: /drive/v3/about
+  query: {fields: user}
+  output: "{{ response.body.user.emailAddress }}"
+help:  # the card's How to connect window; {redirect_uri} becomes pAIring's OAuth callback
+  - "Open pAIring at http://localhost:8000 for this: Google refuses local network addresses like 192.168.x.x."
+  - "Google Cloud console: create a project (project picker > New project), then enable Gmail, Sheets and Drive APIs (APIs & Services > Library)."
+  - "Consent screen: Internal lets your Workspace accounts sign in. External in Testing allows only listed test users and expires weekly; Publish app to stop that."
+  - "Credentials > Create credentials > OAuth client ID > Web application, redirect URI: {redirect_uri}"
+  - "Paste the client ID (...apps.googleusercontent.com) and secret (GOCSPX-...). A new client may take a few minutes to work."
+  - "Continue to sign in. If Google warns the app isn't verified, choose Continue: it's your own app."
+help_url: https://console.cloud.google.com/apis/credentials

@@ -1,0 +1,43 @@
+# Provider: Axiom, Inc., USA (Delaware; offices in San Francisco and London). Checked 2026-12-05 against the restricted-country list.
+# Axiom API with an API token (Settings > API tokens).
+connector: axiom
+version: 1
+title: Axiom
+description: "Send events and logs to Axiom and query them with APL."
+base_url: https://api.axiom.co/v1
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_datasets:
+    title: List datasets
+    returns: list
+    item_fields: {name: "the dataset's name", description: "what it holds", created: "when"}
+    url: /datasets
+    output: "{{ response.body }}"
+  ingest:
+    title: Send events to a dataset
+    method: POST
+    url: "/datasets/{{ params.dataset }}/ingest"
+    body: "{{ params.events }}"
+    params:
+      dataset: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      events: {type: array, required: true, description: 'A list of events, like [{"level": "info", "message": "hi"}]'}
+    output: "{{ response.body }}"
+  query:
+    title: Run an APL query
+    method: POST
+    url: /datasets/_apl
+    query: {format: tabular}
+    body: {apl: "{{ params.apl }}", startTime: "{{ params.start }}", endTime: "{{ params.end }}"}
+    params:
+      apl: {type: string, required: true, description: "Like ['logs'] | where level == 'error' | count"}
+      start: {type: string, default: "now-1h"}
+      end: {type: string, default: "now"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /datasets
+  output: "Axiom answered"
+help:
+  - "In Axiom: Settings > API tokens > New API token, with ingest and query access. Copy it."
+help_url: https://axiom.co/docs/reference/tokens

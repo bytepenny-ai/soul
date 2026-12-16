@@ -1,0 +1,64 @@
+# Provider: Rocket.Chat Technologies Corp., USA (Wilmington, Delaware); much of its team is in Brazil. Checked 2026-12-05 against the restricted-country list.
+# A Rocket.Chat server (self-hosted or cloud) with a personal access token and the user's id.
+connector: rocketchat
+version: 1
+title: Rocket.Chat
+description: "Post and read messages in Rocket.Chat channels."
+base_url: "https://{{ secret.host }}/api/v1"
+auth:
+  type: api_key
+  header: X-Auth-Token
+  extra_fields: [host, user_id]
+  labels: {token: Personal access token, host: Server address, user_id: User id}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  send_message:
+    title: Post a message
+    method: POST
+    url: /chat.postMessage
+    headers: {X-User-Id: "{{ secret.user_id }}"}
+    body: {channel: "{{ params.channel }}", text: "{{ params.text }}"}
+    params:
+      channel: {type: string, required: true, description: "Like #general, or @username for a direct message"}
+      text: {type: string, required: true}
+    ok_when: "{{ response.body.success }}"
+    output: {id: "{{ response.body.message._id }}"}
+  list_channels:
+    title: List the channels
+    returns: list
+    item_fields:
+      _id: "the channel's id"
+      name: "its name"
+      msgs: "how many messages"
+      usersCount: "how many members"
+    url: /channels.list
+    headers: {X-User-Id: "{{ secret.user_id }}"}
+    query: {count: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.channels }}"
+  channel_messages:
+    title: Read a channel's recent messages
+    returns: list
+    item_fields:
+      _id: "the message's id"
+      msg: "the text"
+      u: "object: username"
+      ts: "when"
+    url: /channels.messages
+    headers: {X-User-Id: "{{ secret.user_id }}"}
+    query: {roomName: "{{ params.channel }}", count: "{{ params.limit }}", sort: '{"ts": -1}'}
+    params:
+      channel: {type: string, required: true, description: "The channel's name, without #"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.messages }}"
+test:
+  title: Check the connection
+  url: /me
+  headers: {X-User-Id: "{{ secret.user_id }}"}
+  ok_when: "{{ response.body.username }}"
+  output: "{{ response.body.username }}"
+help:
+  - "In Rocket.Chat: your avatar > Profile > Personal Access Tokens > Add. Copy the token and the user id it shows."
+  - "Server address: like chat.acme.com (no https://)."
+help_url: https://docs.rocket.chat/

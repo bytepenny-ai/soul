@@ -1,0 +1,50 @@
+# Provider: United States Postal Service, USA (Washington, DC). Checked 2026-12-05 against the restricted-country list.
+# USPS APIs v3 with your app's consumer key and secret (developers.usps.com), for an OAuth token.
+connector: usps
+version: 1
+title: USPS
+description: "Track USPS mail and parcels, check US addresses and find a ZIP code's city."
+base_url: https://apis.usps.com
+auth:
+  type: session
+  session:
+    url: https://apis.usps.com/oauth2/v3/token
+    method: POST
+    body: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 25000
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  track:
+    title: Track a mail piece or parcel
+    url: "/tracking/v3/tracking/{{ params.tracking_number }}"
+    query: {expand: DETAIL}
+    params:
+      tracking_number: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+  check_address:
+    title: Check and standardize a US address
+    url: /addresses/v3/address
+    query: {streetAddress: "{{ params.street }}", city: "{{ params.city }}", state: "{{ params.state }}", ZIPCode: "{{ params.zip }}"}
+    params:
+      street: {type: string, required: true}
+      city: {type: string, default: ""}
+      state: {type: string, required: true, description: "Two letters, like NY"}
+      zip: {type: string, default: ""}
+    output: "{{ response.body }}"
+  city_state:
+    title: Find a ZIP code's city and state
+    url: /addresses/v3/city-state
+    query: {ZIPCode: "{{ params.zip }}"}
+    params:
+      zip: {type: string, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /addresses/v3/city-state
+  query: {ZIPCode: "10001"}
+  output: "USPS answered"
+help:
+  - "At developers.usps.com: Apps > Add App. Copy the consumer key (client ID) and consumer secret."
+help_url: https://developers.usps.com/

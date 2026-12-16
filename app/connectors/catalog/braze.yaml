@@ -1,0 +1,73 @@
+# Provider: Braze, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: braze
+version: 1
+title: Braze
+description: Campaigns, canvases and user attributes in Braze (customer engagement).
+base_url: https://{{ secret.host }}
+auth:
+  type: bearer
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      last_edited: when
+      tags: list
+    url: /campaigns/list
+    query:
+      page: '{{ params.page }}'
+      sort_direction: '{{ params.sort_direction }}'
+    params:
+      page:
+        type: integer
+        default: 0
+      sort_direction:
+        type: string
+        default: desc
+    output: '{{ response.body.campaigns }}'
+  list_canvases:
+    title: List the canvases
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      last_edited: when
+    url: /canvas/list
+    query:
+      page: '{{ params.page }}'
+    params:
+      page:
+        type: integer
+        default: 0
+    output: '{{ response.body.canvases }}'
+  track_user:
+    title: Add or change a user's attributes
+    method: POST
+    url: /users/track
+    body:
+      attributes:
+      - email: '{{ params.email }}'
+        first_name: '{{ params.first_name }}'
+        last_name: '{{ params.last_name }}'
+    params:
+      email:
+        type: string
+        required: true
+      first_name:
+        type: string
+      last_name:
+        type: string
+    output: '{{ response.body }}'
+help:
+- 'In Braze: Settings > API keys > create a REST API key. host: your REST endpoint without https:// (like rest.iad-01.braze.com).'
+help_url: https://www.braze.com/docs/api/basics/
+test:
+  title: Check the connection
+  url: /campaigns/list

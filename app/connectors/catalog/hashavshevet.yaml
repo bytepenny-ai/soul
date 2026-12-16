@@ -1,0 +1,113 @@
+# Hashavshevet in the cloud (WizCloud, by Wizsoft) through its REST API: http://docs.wizcloud.co.il and the OpenAPI
+# file at app.swaggerhub.com/apis-docs/Wizcloud/Api/1.0.0. The login is the WizCloud API private key (issued by the
+# company's admin) and the company's database name; GET /createSession/<key>/<db> gives a wizAuthToken for 24
+# hours, sent as "Authorization: Bearer <token>" (the OpenAPI file's security scheme). Hashavshevet on a local
+# Windows server (not WizCloud) has no web API.
+connector: hashavshevet
+version: 1
+title: Hashavshevet (WizCloud)
+description: Documents, receipts, journal entries, accounts and reports in Hashavshevet's cloud (WizCloud).
+base_url: "https://{{ secret.server }}"
+auth:
+  type: session
+  extra_fields: [server, db_name]
+  session:
+    url: "/createSession/{{ secret.token }}/{{ secret.db_name }}"
+    token: "{{ response.body.wizAuthToken }}"  # or the whole answer, when it is only the token
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  create_document:
+    title: Create a document (invoice, delivery note, order...)
+    method: POST
+    url: /invApi/createDoc
+    body:
+      issueStock: "{{ params.issue }}"
+      deleteTemp: "false"
+      rows: "{{ params.document }}"
+    params:
+      document:
+        type: object
+        required: true
+        description: 'Like {"StockID": 0, "DocumentID": 1, "AccountKey": "30005", "ValueDate": "2026-11-20", "moves": [{"ItemKey": "1004", "Quantity": 4, "Price": 35}]}. DocumentID: the document type number from the company''s document definitions.'
+      issue: {type: string, default: "false", description: "true: issue it now (final); false: keep it as a draft to check first"}
+  issue_document:
+    title: Issue a draft document
+    method: POST
+    url: /invApi/issueDocument
+    body: {stockID: "{{ params.stock_id }}"}
+    params:
+      stock_id: {type: integer, required: true, description: "The stockid that Create a document returned"}
+  get_document:
+    title: Read a document
+    method: POST
+    url: /invApi/getDoc
+    body: {stockID: "{{ params.stock_id }}"}
+    params:
+      stock_id: {type: integer, required: true}
+  create_receipt:
+    title: Create a receipt
+    method: POST
+    url: /docsApi/createRecipt
+    body: {rows: "{{ params.receipt }}"}
+    params:
+      receipt:
+        type: object
+        required: true
+        description: 'Like {"main_info": {"accountKey": "30002", "documentid": "31"}, "pay_types": {"cash": {"suf": "100"}}}. Payment types must exist in the company first.'
+  journal_entry:
+    title: Add journal entries
+    method: POST
+    url: /jtransApi/tmpBatch
+    body:
+      insertolastb: true
+      check: true
+      issue: "{{ params.issue }}"
+      rows: "{{ params.entries }}"
+    params:
+      entries:
+        type: array
+        required: true
+        description: 'Like [{"TransDebID": "30000", "TransCredID": "40001", "Description": "...", "ValueDate": "20/11/2026", "SuF": 1170}]'
+      issue: {type: boolean, default: false, description: "true: post the batch now; false: leave it to check"}
+  save_accounts:
+    title: Add or update accounts (customers, suppliers)
+    method: POST
+    url: /IndexApi/importIndex
+    body: {myindex: acc, insertnew: "true", updexist: "true", rows: "{{ params.accounts }}"}
+    params:
+      accounts: {type: array, required: true, description: 'Like [{"AccountKey": "30005", "FullName": "Acme Ltd", "SortGroup": "300"}]'}
+  save_items:
+    title: Add or update items
+    method: POST
+    url: /IndexApi/importIndex
+    body: {myindex: itm, insertnew: "true", updexist: "true", rows: "{{ params.items }}"}
+    params:
+      items: {type: array, required: true, description: 'Like [{"ItemKey": "1004", "ItemName": "Widget", "Price": 35}]'}
+  bank_page:
+    title: Import bank transactions
+    method: POST
+    url: /BankPagesApi/importBankPage
+    body: {rows: "{{ params.rows }}", finalbalance: "{{ params.final_balance }}"}
+    params:
+      rows: {type: array, required: true, description: 'Like [{"AccountKey": "10002", "Reference": "123", "CreditDebit": 1, "SuF": 500, "Details": "...", "DatF": "20/11/2026"}]'}
+      final_balance: {type: array, description: 'Like [{"AccountKey": "10002", "Balance": 12500}]; a different balance stops the import for that account'}
+  report:
+    title: Export a report
+    method: POST
+    url: /ExportDataApi/exportData
+    body: {datafile: "{{ params.datafile }}", parameters: "{{ params.parameters }}"}
+    params:
+      datafile: {type: string, required: true, description: "From WizCloud's Report Planner: issue the report with the External option and copy datafile from the file it gives"}
+      parameters: {type: array, default: [], description: "The report's parameters, from the same file"}
+test:  # lists the companies this key may use
+  title: Check the connection
+  method: POST
+  url: /CompanyListToTokenApi/TokenCompanies
+  body: {}
+help:
+  - "In WizCloud, the company's admin issues an API private key for your user (your Google email must be listed on the company). That key goes in token."
+  - "db_name: the company's database name (starts with wizdb); hover over the company in WizCloud's company list to see it."
+  - "server: the WizCloud server your company is on, like lb1.wizcloud.co.il (ask WizCloud support or your admin if unsure)."
+  - "Soul signs in once a day with the key and keeps the session only in memory."
+  - "Hashavshevet installed on a local server (not WizCloud) has no web API, so it can't be connected this way."
+help_url: http://docs.wizcloud.co.il/docs/connecting-to-wizcloud/

@@ -1,0 +1,39 @@
+# Provider: Adobe Inc. (Magento Open Source and Adobe Commerce), USA (San Jose, California). Checked 2026-12-05 against the restricted-country list.
+# Magento 2 REST API with an integration's access token (System > Extensions > Integrations).
+connector: magento
+version: 1
+title: Magento
+description: "Orders, products and stock in a Magento or Adobe Commerce store."
+base_url: "https://{{ secret.host }}/rest/V1"
+auth: {type: bearer, extra_fields: [host], labels: {token: Integration access token, host: "Your store (like shop.acme.com)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_orders:
+    title: List recent orders
+    returns: list
+    item_fields: {increment_id: "the order's number", status: "its status", created_at: "when", customer_email: "the buyer", grand_total: "total"}
+    url: /orders
+    query: {"searchCriteria[pageSize]": "{{ params.limit }}", "searchCriteria[sortOrders][0][field]": created_at, "searchCriteria[sortOrders][0][direction]": DESC}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.items }}"
+  get_product:
+    title: Read a product by SKU
+    url: "/products/{{ params.sku }}"
+    params:
+      sku: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+  stock:
+    title: Read a product's stock
+    url: "/stockItems/{{ params.sku }}"
+    params:
+      sku: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /store/storeConfigs
+  output: "Magento answered"
+help:
+  - "In Magento Admin: System > Extensions > Integrations > Add New Integration, with access to Sales, Catalog and Stores. Activate it and copy the access token."
+  - "Your store: its address without https://."
+help_url: https://developer.adobe.com/commerce/webapi/get-started/authentication/gs-authentication-token/

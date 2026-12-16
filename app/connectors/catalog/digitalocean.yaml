@@ -1,0 +1,75 @@
+# DigitalOcean API v2 with a personal access token (API > Tokens). Droplets, volumes, DNS and the balance.
+connector: digitalocean
+version: 1
+title: DigitalOcean
+description: Droplets (list, power on, off, reboot), volumes, DNS records and the account balance.
+base_url: https://api.digitalocean.com/v2
+auth: {type: bearer}
+rate_limit: {requests: 250, per_seconds: 60}
+actions:
+  list_droplets:
+    title: List droplets (servers)
+    returns: list
+    item_fields:
+      id: "the droplet's id"
+      name: "its name"
+      status: "active, off, new, archive"
+      size_slug: "its size, like s-1vcpu-1gb"
+      region: "object: slug, name"
+      networks: "object: v4 (list: ip_address, type)"
+    url: /droplets
+    query: {per_page: "{{ params.limit }}", tag_name: "{{ params.tag }}"}
+    params:
+      limit: {type: integer, default: 100, description: "At most 200"}
+      tag: {type: string, description: "Only droplets with this tag"}
+    output: "{{ response.body.droplets }}"
+  get_droplet:
+    title: Read a droplet
+    url: "/droplets/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.droplet }}"
+  droplet_power:
+    title: Power on, off, shut down or reboot a droplet
+    method: POST
+    url: "/droplets/{{ params.id }}/actions"
+    body: {type: "{{ params.action }}"}
+    params:
+      id: {type: integer, required: true}
+      action: {type: string, required: true, pattern: "power_on|power_off|shutdown|reboot|power_cycle", description: "power_on, power_off, shutdown (gentle), reboot or power_cycle"}
+    output: "{{ response.body.action }}"
+  list_volumes:
+    title: List volumes
+    returns: list
+    item_fields: {id: "the volume's id", name: "its name", size_gigabytes: "size", droplet_ids: "where it's attached"}
+    url: /volumes
+    output: "{{ response.body.volumes }}"
+  list_dns_records:
+    title: List DNS records of a domain
+    returns: list
+    item_fields: {id: "the record's id", type: "A, CNAME, MX...", name: "the name (@ for the domain)", data: "its value", ttl: "seconds"}
+    url: "/domains/{{ params.domain }}/records"
+    query: {per_page: 200}
+    params:
+      domain: {type: string, required: true, pattern: "[a-z0-9.-]+\\.[a-z]{2,}", description: "Like example.com"}
+    output: "{{ response.body.domain_records }}"
+  balance:
+    title: Account balance
+    url: /customers/my/balance
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account
+  output: "{{ response.body.account.email }}"
+access:
+  - name: droplets
+    title: Droplets
+    actions: [list_droplets, get_droplet]
+    call: {title: Droplets, url: /droplets, query: {per_page: 1}}
+  - name: billing
+    title: Billing
+    actions: [balance]
+    call: {title: Billing, url: /customers/my/balance}
+help:
+  - "DigitalOcean control panel > API > Tokens > Generate New Token. Read scope is enough to list; Write is needed to power droplets on or off. Copy it into token."
+help_url: https://cloud.digitalocean.com/account/api/tokens

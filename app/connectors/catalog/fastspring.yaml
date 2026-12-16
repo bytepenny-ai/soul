@@ -1,0 +1,42 @@
+# Provider: Bright Market, LLC (FastSpring), USA (Santa Barbara, California). Checked 2026-12-05 against the restricted-country list.
+# FastSpring API with API credentials (Developer Tools > APIs > API credentials), Basic auth.
+connector: fastspring
+version: 1
+title: FastSpring
+description: "Orders, subscriptions and products in FastSpring, the payment platform for software sellers."
+base_url: https://api.fastspring.com
+auth: {type: basic, labels: {username: API username, password: API password}}
+rate_limit: {requests: 250, per_seconds: 60}
+actions:
+  list_orders:
+    title: List orders
+    url: /orders
+    query: {begin: "{{ params.from_date }}", end: "{{ params.to_date }}", limit: "{{ params.limit }}"}
+    params:
+      from_date: {type: string, description: "Like 2026-12-01"}
+      to_date: {type: string, description: "Like 2026-12-31"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  get_order:
+    title: Read an order
+    url: "/orders/{{ params.order_id }}"
+    params:
+      order_id: {type: string, required: true, pattern: "^[A-Za-z0-9_-]+$"}
+    output: "{{ response.body }}"
+  get_subscription:
+    title: Read a subscription
+    url: "/subscriptions/{{ params.subscription_id }}"
+    params:
+      subscription_id: {type: string, required: true, pattern: "^[A-Za-z0-9_-]+$"}
+    output: "{{ response.body }}"
+  list_products:
+    title: List product paths
+    url: /products
+    output: "{{ response.body.products }}"
+test:
+  title: Check the connection
+  url: /products
+  output: "FastSpring answered"
+help:
+  - "In FastSpring: Developer Tools > APIs > API Credentials > Create. Copy the username and password."
+help_url: https://developer.fastspring.com/reference/getting-started-with-your-api

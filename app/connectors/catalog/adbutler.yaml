@@ -1,0 +1,62 @@
+# Provider: Sparklit Networks Inc. (AdButler), Canada/USA (headquarters not confirmed by its pages). Checked 2026-12-01 against the restricted-country list.
+connector: adbutler
+version: 1
+title: AdButler
+description: 'Run your own ad server with AdButler: advertisers, campaigns and zones.'
+base_url: https://api.adbutler.com/v1
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'Basic '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_advertisers:
+    title: List the advertisers
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /advertisers
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.data }}'
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      advertiser: its advertiser
+      active: true if on
+    url: /campaigns
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.data }}'
+  list_zones:
+    title: List the zones
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /zones
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: *id001
+    output: '{{ response.body.data }}'
+help:
+- 'In AdButler: Account > API Keys > create a key (Master key to read all).'
+help_url: https://www.adbutler.com/docs/api/
+test:
+  title: Check the connection
+  url: /advertisers
+  query:
+    limit: 1

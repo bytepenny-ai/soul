@@ -1,0 +1,46 @@
+# Provider: Readwise, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Readwise API v2 (highlights) and v3 (Reader) with an access token (readwise.io/access_token).
+connector: readwise
+version: 1
+title: Readwise
+description: "Read your highlights and books from Readwise, and save links to Reader."
+base_url: https://readwise.io/api
+auth: {type: api_key, header: Authorization, prefix: "Token ", labels: {token: Access token}}
+rate_limit: {requests: 20, per_seconds: 60}
+actions:
+  list_highlights:
+    title: List highlights
+    returns: list
+    item_fields: {id: "the highlight's id", text: "the highlighted text", note: "your note", book_id: "the book", highlighted_at: "when"}
+    url: /v2/highlights/
+    query: {page_size: "{{ params.limit }}", updated__gt: "{{ params.updated_after }}"}
+    params:
+      limit: {type: integer, default: 100}
+      updated_after: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.results }}"
+  list_books:
+    title: List books and articles
+    returns: list
+    item_fields: {id: "the book's id", title: "its title", author: "its author", category: "books, articles, tweets...", num_highlights: "highlights"}
+    url: /v2/books/
+    query: {page_size: "{{ params.limit }}", category: "{{ params.category }}"}
+    params:
+      limit: {type: integer, default: 100}
+      category: {type: string, description: "books, articles, tweets, supplementals or podcasts"}
+    output: "{{ response.body.results }}"
+  save_to_reader:
+    title: Save a link to Reader
+    method: POST
+    url: /v3/save/
+    body: {url: "{{ params.url }}", tags: "{{ params.tags }}"}
+    params:
+      url: {type: string, required: true}
+      tags: {type: array, default: []}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /v2/auth/
+  output: "Readwise answered"
+help:
+  - "Open readwise.io/access_token while signed in and copy the token."
+help_url: https://readwise.io/access_token

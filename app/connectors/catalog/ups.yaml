@@ -1,0 +1,36 @@
+# Provider: United Parcel Service of America, Inc., USA (Atlanta, Georgia). Checked 2026-12-05 against the restricted-country list.
+# UPS APIs with your app's client id and secret (developer.ups.com), for an OAuth token.
+connector: ups
+version: 1
+title: UPS
+description: "Track UPS parcels."
+base_url: https://onlinetools.ups.com/api
+auth:
+  type: session
+  session:
+    url: https://onlinetools.ups.com/security/v1/oauth/token
+    method: POST
+    form: {grant_type: client_credentials}
+    basic: [client_id, client_secret]
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 13000
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  track:
+    title: Track a parcel
+    url: "/track/v1/details/{{ params.tracking_number }}"
+    headers: {transId: soul-track, transactionSrc: soul}
+    query: {locale: en_US}
+    params:
+      tracking_number: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body.trackResponse.shipment }}"
+test:
+  title: Check the connection
+  url: /track/v1/details/1Z0000000000000000
+  headers: {transId: soul-test, transactionSrc: soul}
+  accept_status: [404]
+  output: "UPS answered"
+help:
+  - "At developer.ups.com: Apps > Add Apps, with the Tracking API. Copy the client ID and client secret."
+help_url: https://developer.ups.com/apps

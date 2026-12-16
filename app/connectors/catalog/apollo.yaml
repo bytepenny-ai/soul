@@ -1,0 +1,56 @@
+# Provider: Apollo.io Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Apollo.io (sales data and outreach) with an API key (Settings > Integrations > API). Looking up or enriching
+# people and companies uses credits of your Apollo plan.
+connector: apollo
+version: 1
+title: Apollo
+description: "Find people and companies for sales, and fill in a lead's details from its email or website."
+base_url: https://api.apollo.io/api/v1
+auth: {type: api_key, header: x-api-key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search_people:
+    title: Search for people
+    returns: list
+    item_fields:
+      id: "the person's id"
+      first_name: "first name"
+      last_name_obfuscated: "last name, partly hidden until enriched"
+      title: "job title"
+      organization: "object: the company"
+    method: POST
+    url: /mixed_people/api_search
+    body: {q_keywords: "{{ params.keywords }}", person_titles: "{{ params.titles }}", person_locations: "{{ params.locations }}", q_organization_domains_list: "{{ params.domains }}", per_page: "{{ params.limit }}", page: "{{ params.page }}"}
+    params:
+      keywords: {type: string}
+      titles: {type: array, description: "Job titles, like [\"CEO\", \"Head of Sales\"]"}
+      locations: {type: array, description: "Like [\"Israel\"]"}
+      domains: {type: array, description: "Company websites, like [\"acme.com\"]"}
+      limit: {type: integer, default: 25}
+      page: {type: integer, default: 1}
+    output: "{{ response.body.people }}"
+  match_person:
+    title: Find a person's details
+    method: POST
+    url: /people/match
+    body: {email: "{{ params.email }}", first_name: "{{ params.first_name }}", last_name: "{{ params.last_name }}", organization_name: "{{ params.company }}", domain: "{{ params.domain }}"}
+    params:
+      email: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      company: {type: string}
+      domain: {type: string}
+    output: "{{ response.body.person }}"
+  enrich_company:
+    title: Read a company by its website
+    url: /organizations/enrich
+    query: {domain: "{{ params.domain }}"}
+    params:
+      domain: {type: string, required: true, description: "Like acme.com"}
+    output: "{{ response.body.organization }}"
+test:
+  title: Check the connection
+  url: /auth/health
+help:
+  - "In Apollo: Settings > Integrations > API > create an API key (a master key can do everything; give it only what the workflows need)."
+help_url: https://docs.apollo.io/docs/create-api-key

@@ -1,0 +1,61 @@
+# Provider: Nuki Home Solutions GmbH, Austria (Graz). Checked 2026-12-01 against the restricted-country list.
+# Nuki smart locks with a Web API token (web.nuki.io > API > create a token). Opening or locking a door is a real
+# action: give the token only the access it needs.
+connector: nuki
+version: 1
+title: Nuki
+description: "Smart locks: list them, see who opened them, and lock or unlock a door."
+base_url: https://api.nuki.io
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_smartlocks:
+    title: List the smart locks
+    returns: list
+    item_fields:
+      smartlockId: "the lock's id"
+      name: "its name"
+      type: "its model number"
+      state: "object: its state, battery"
+    url: /smartlock
+    output: "{{ response.body }}"
+  get_smartlock:
+    title: Read a smart lock
+    url: "/smartlock/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  lock:
+    title: Lock the door
+    method: POST
+    url: "/smartlock/{{ params.id }}/action/lock"
+    params:
+      id: {type: integer, required: true}
+  unlock:
+    title: Unlock the door
+    method: POST
+    url: "/smartlock/{{ params.id }}/action/unlock"
+    params:
+      id: {type: integer, required: true}
+  list_log:
+    title: List what happened at a lock (newest first)
+    returns: list
+    item_fields:
+      id: "the entry's id"
+      date: "when, ISO time"
+      action: "its code (1 unlock, 2 lock...)"
+      trigger: "what caused it"
+      name: "who or what"
+    url: "/smartlock/{{ params.id }}/log"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      id: {type: integer, required: true}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account
+  output: "{{ response.body.email }}"
+help:
+  - "At web.nuki.io: your name > API > Generate a new API token. Pick only the permissions you need (reading locks, and the lock action if a workflow should open doors)."
+help_url: https://developer.nuki.io/page/nuki-web-api-1-4/3

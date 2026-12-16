@@ -1,0 +1,84 @@
+# Microsoft Azure Resource Manager with an app registration's client id and secret (OAuth client credentials). The
+# app needs a role (like Reader, or Virtual Machine Contributor to power VMs) on the subscription.
+connector: azure
+version: 1
+title: Microsoft Azure
+description: Virtual machines (list, status, start, stop, restart), resource groups and this month's cost.
+base_url: https://management.azure.com
+auth:
+  type: session
+  extra_fields: [tenant_id, subscription_id]
+  session:
+    url: "https://login.microsoftonline.com/{{ secret.tenant_id }}/oauth2/v2.0/token"
+    method: POST
+    form: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}", scope: "https://management.azure.com/.default"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 3000
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_vms:
+    title: List virtual machines
+    returns: list
+    item_fields:
+      name: "the VM's name"
+      id: "full id; the resource group is after /resourceGroups/"
+      location: "the region"
+      properties: "object: hardwareProfile (vmSize), provisioningState"
+    url: "/subscriptions/{{ secret.subscription_id }}/providers/Microsoft.Compute/virtualMachines"
+    query: {api-version: "2024-07-01"}
+    output: "{{ response.body.value }}"
+  vm_status:
+    title: A VM's power state
+    url: "/subscriptions/{{ secret.subscription_id }}/resourceGroups/{{ params.resource_group }}/providers/Microsoft.Compute/virtualMachines/{{ params.name }}/instanceView"
+    query: {api-version: "2024-07-01"}
+    params:
+      resource_group: {type: string, required: true, pattern: "[\\w.()-]{1,90}"}
+      name: {type: string, required: true, pattern: "[\\w.-]{1,64}"}
+    output: "{{ response.body.statuses }}"
+  vm_power:
+    title: Start, stop or restart a VM
+    description: "stop is powerOff (still billed); deallocate stops billing for compute."
+    method: POST
+    url: "/subscriptions/{{ secret.subscription_id }}/resourceGroups/{{ params.resource_group }}/providers/Microsoft.Compute/virtualMachines/{{ params.name }}/{{ params.action }}"
+    query: {api-version: "2024-07-01"}
+    params:
+      resource_group: {type: string, required: true, pattern: "[\\w.()-]{1,90}"}
+      name: {type: string, required: true, pattern: "[\\w.-]{1,64}"}
+      action: {type: string, required: true, pattern: "start|powerOff|restart|deallocate", description: "start, powerOff, restart or deallocate"}
+  list_resource_groups:
+    title: List resource groups
+    returns: list
+    item_fields: {name: "the group's name", location: "its region"}
+    url: "/subscriptions/{{ secret.subscription_id }}/resourcegroups"
+    query: {api-version: "2021-04-01"}
+    output: "{{ response.body.value }}"
+  cost_this_month:
+    title: Cost so far this month
+    method: POST
+    url: "/subscriptions/{{ secret.subscription_id }}/providers/Microsoft.CostManagement/query"
+    query: {api-version: "2023-03-01"}
+    body:
+      type: ActualCost
+      timeframe: MonthToDate
+      dataset: {granularity: None, aggregation: {totalCost: {name: Cost, function: Sum}}}
+    output: {columns: "{{ response.body.properties.columns }}", rows: "{{ response.body.properties.rows }}"}
+test:
+  title: Check the connection
+  url: "/subscriptions/{{ secret.subscription_id }}/resourcegroups"
+  query: {api-version: "2021-04-01", "$top": 1}
+  output: "Connected to the subscription (HTTP {{ response.status }})"
+access:
+  - name: vms
+    title: Virtual machines
+    actions: [list_vms, vm_status]
+    call: {title: VMs, url: "/subscriptions/{{ secret.subscription_id }}/providers/Microsoft.Compute/virtualMachines", query: {api-version: "2024-07-01"}}
+  - name: cost
+    title: Cost
+    actions: [cost_this_month]
+    call: {title: Cost, url: "/subscriptions/{{ secret.subscription_id }}/providers/Microsoft.Consumption/usageDetails", query: {api-version: "2023-05-01", "$top": 1}}
+help:
+  - "Azure portal > Microsoft Entra ID > App registrations > New registration. From its Overview copy the Application (client) ID into client_id and the Directory (tenant) ID into tenant_id."
+  - "Certificates & secrets > New client secret: copy its Value into client_secret (shown once)."
+  - "Subscriptions > your subscription: copy its ID into subscription_id. Access control (IAM) > Add role assignment: give the app Reader (and Virtual Machine Contributor to start or stop VMs, Cost Management Reader for costs)."
+help_url: https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade

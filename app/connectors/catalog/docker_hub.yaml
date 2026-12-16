@@ -1,0 +1,49 @@
+# Provider: Docker, Inc., USA (Palo Alto, California). Checked 2026-12-05 against the restricted-country list.
+# Docker Hub's API with a username and a personal access token, traded for a short-lived token.
+connector: docker_hub
+version: 1
+title: Docker Hub
+description: "Repositories and image tags on Docker Hub."
+base_url: https://hub.docker.com/v2
+auth:
+  type: session
+  session:
+    url: https://hub.docker.com/v2/users/login
+    method: POST
+    body: {username: "{{ secret.username }}", password: "{{ secret.token }}"}
+    fields: [username, token]
+    token: "{{ response.body.token }}"
+    prefix: "Bearer "
+    ttl_seconds: 1500
+  labels: {username: Docker Hub username, token: Personal access token}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  list_repositories:
+    title: List a namespace's repositories
+    returns: list
+    item_fields: {name: "the repository", description: "what it is", pull_count: "pulls", star_count: "stars", last_updated: "when", is_private: "true or false"}
+    url: "/namespaces/{{ params.namespace }}/repositories"
+    query: {page_size: "{{ params.limit }}", ordering: last_updated}
+    params:
+      namespace: {type: string, required: true, pattern: "^[a-z0-9_.-]{2,255}$", description: "Your username or organization"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.results }}"
+  list_tags:
+    title: List a repository's tags
+    returns: list
+    item_fields: {name: "the tag", last_updated: "when it was pushed", full_size: "bytes", digest: "the image's digest"}
+    url: "/namespaces/{{ params.namespace }}/repositories/{{ params.repository }}/tags"
+    query: {page_size: "{{ params.limit }}", ordering: last_updated}
+    params:
+      namespace: {type: string, required: true, pattern: "^[a-z0-9_.-]{2,255}$"}
+      repository: {type: string, required: true, pattern: "^[a-z0-9_.-]{1,255}$"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /user
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.username }}"
+help:
+  - "In Docker Hub: Account settings > Personal access tokens > Generate new token (read-only is enough). Copy it, with your username."
+help_url: https://app.docker.com/settings/personal-access-tokens

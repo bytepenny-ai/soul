@@ -1,0 +1,37 @@
+# Provider: Sanity.io, Inc., USA (San Francisco) with a team in Norway (Oslo). Checked 2026-12-01 against the restricted-country list.
+connector: sanity
+version: 1
+title: Sanity
+description: Read content from a Sanity dataset with a GROQ query.
+base_url: https://{{ secret.project_id }}.api.sanity.io/v2021-06-07
+auth:
+  type: bearer
+  extra_fields:
+  - project_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  query:
+    title: Run a GROQ query
+    url: /data/query/{{ params.dataset }}
+    query:
+      query: '{{ params.groq }}'
+    params:
+      dataset:
+        type: string
+        default: production
+        url_encode: true
+      groq:
+        type: string
+        required: true
+        description: Like *[_type == "post"][0...10]
+    output: '{{ response.body.result }}'
+test:
+  title: Check the connection
+  url: /data/query/production
+  query:
+    query: count(*)
+help:
+- 'At sanity.io/manage: your project > API > Tokens > add a viewer token. project_id: the project id.'
+help_url: https://www.sanity.io/docs/http-query

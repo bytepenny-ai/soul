@@ -1,0 +1,44 @@
+# Provider: Twilio Inc. (Segment), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Segment Public API with a workspace token (Settings > Workspace settings > Access management > Tokens).
+connector: segment
+version: 1
+title: Segment
+description: "Sources, destinations and tracking plans of a Segment workspace (customer data platform)."
+base_url: https://api.segmentapis.com
+auth: {type: bearer, labels: {token: Public API token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_sources:
+    title: List the sources
+    returns: list
+    item_fields: {id: "the source's id", name: "its name", slug: "its slug", enabled: "on or off", writeKeys: "its write keys"}
+    url: /sources
+    query: {"pagination.count": "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.sources }}"
+  list_destinations:
+    title: List the destinations
+    returns: list
+    item_fields: {id: "the destination's id", name: "its name", enabled: "on or off", sourceId: "its source"}
+    url: /destinations
+    query: {"pagination.count": "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.destinations }}"
+  list_tracking_plans:
+    title: List the tracking plans
+    returns: list
+    item_fields: {id: "the plan's id", name: "its name", updatedAt: "last changed"}
+    url: /tracking-plans
+    query: {"pagination.count": "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.trackingPlans }}"
+test:
+  title: Check the connection
+  url: /
+  output: "Segment answered for {{ response.body.data.workspace.name }}"
+help:
+  - "In Segment: Settings > Workspace settings > Access Management > Tokens > Create token. Copy it."
+help_url: https://docs.segmentapis.com/tag/Getting-Started

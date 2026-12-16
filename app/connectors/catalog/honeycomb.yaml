@@ -1,0 +1,43 @@
+# Provider: Hound Technology, Inc. (Honeycomb), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Honeycomb API with a configuration or ingest API key (Environment settings > API keys).
+connector: honeycomb
+version: 1
+title: Honeycomb
+description: "Send events and markers to Honeycomb and list its datasets."
+base_url: https://api.honeycomb.io/1
+auth: {type: api_key, header: X-Honeycomb-Team, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_datasets:
+    title: List datasets
+    returns: list
+    item_fields: {name: "the dataset's name", slug: "its slug", last_written_at: "last data"}
+    url: /datasets
+    output: "{{ response.body }}"
+  send_event:
+    title: Send an event
+    method: POST
+    url: "/events/{{ params.dataset }}"
+    body: "{{ params.event }}"
+    params:
+      dataset: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      event: {type: object, required: true, description: 'Like {"service": "billing", "duration_ms": 120}'}
+    output: "Event sent"
+  add_marker:
+    title: Add a marker (like a deploy)
+    method: POST
+    url: "/markers/{{ params.dataset }}"
+    body: {message: "{{ params.message }}", type: "{{ params.type }}", url: "{{ params.url }}"}
+    params:
+      dataset: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$", description: "A dataset, or __all__"}
+      message: {type: string, required: true}
+      type: {type: string, default: deploy}
+      url: {type: string, default: ""}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /auth
+  output: "Honeycomb answered for {{ response.body.environment.name }}"
+help:
+  - "In Honeycomb: Environment settings > API Keys > Create API key (configuration key with datasets and markers, or an ingest key). Copy it."
+help_url: https://docs.honeycomb.io/get-started/configure/environments/manage-api-keys/

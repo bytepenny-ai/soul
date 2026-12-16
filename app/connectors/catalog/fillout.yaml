@@ -1,0 +1,34 @@
+# Provider: Fillout, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Fillout's REST API with an API key (Settings > Developer).
+connector: fillout
+version: 1
+title: Fillout
+description: "Forms and their submissions in Fillout."
+base_url: https://api.fillout.com/v1/api
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_forms:
+    title: List the forms
+    returns: list
+    item_fields: {formId: "the form's id", name: "its name"}
+    url: /forms
+    output: "{{ response.body }}"
+  list_submissions:
+    title: List a form's submissions
+    returns: list
+    item_fields: {submissionId: "the submission's id", submissionTime: "when", questions: "list: name, value", calculations: "list", urlParameters: "list"}
+    url: "/forms/{{ params.form_id }}/submissions"
+    query: {limit: "{{ params.limit }}", afterDate: "{{ params.since }}", sort: desc}
+    params:
+      form_id: {type: string, required: true, pattern: "^[A-Za-z0-9]{4,40}$"}
+      limit: {type: integer, default: 50, description: "Up to 150"}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.responses }}"
+test:
+  title: Check the connection
+  url: /forms
+  output: "Fillout answered"
+help:
+  - "In Fillout: Settings > Developer > Create API key. Copy it."
+help_url: https://build.fillout.com/home/settings/developer

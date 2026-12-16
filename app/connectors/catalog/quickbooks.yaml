@@ -1,0 +1,59 @@
+# QuickBooks Online: an app at developer.intuit.com (Keys & credentials, production), redirect URI = pAIring's.
+# realm_id: the company id (Settings > Additional info in QuickBooks, or shown after connecting).
+connector: quickbooks
+version: 1
+title: QuickBooks Online
+description: Customers, invoices and queries in QuickBooks Online.
+base_url: "https://quickbooks.api.intuit.com/v3/company/{{ secret.realm_id }}"
+auth:
+  type: oauth2
+  authorize_url: https://appcenter.intuit.com/connect/oauth2
+  token_url: https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer
+  scopes: [com.intuit.quickbooks.accounting]
+  client_auth: basic
+  extra_fields: [realm_id]
+rate_limit: {requests: 400, per_seconds: 60}
+actions:
+  query:
+    title: Run a query
+    url: /query
+    headers: {Accept: application/json}
+    query: {query: "{{ params.query }}", minorversion: 75}
+    params:
+      query: {type: string, required: true, description: "e.g. SELECT * FROM Invoice WHERE Balance > '0'"}
+    output: "{{ response.body.QueryResponse }}"
+  create_customer:
+    title: Create a customer
+    method: POST
+    url: /customer
+    headers: {Accept: application/json}
+    query: {minorversion: 75}
+    body:
+      DisplayName: "{{ params.name }}"
+      PrimaryEmailAddr: {Address: "{{ params.email }}"}
+    params:
+      name: {type: string, required: true}
+      email: {type: string, required: true}
+    output: {id: "{{ response.body.Customer.Id }}"}
+  create_invoice:
+    title: Create an invoice
+    method: POST
+    url: /invoice
+    headers: {Accept: application/json}
+    query: {minorversion: 75}
+    body: "{{ params.invoice }}"
+    params:
+      invoice: {type: object, required: true, description: "QuickBooks Invoice: {CustomerRef: {value}, Line: [...]}"}
+    output: {id: "{{ response.body.Invoice.Id }}", number: "{{ response.body.Invoice.DocNumber }}"}
+test:
+  title: Check the connection
+  url: /query
+  headers: {Accept: application/json}
+  query: {query: "SELECT CompanyName FROM CompanyInfo", minorversion: 75}
+  output: "{{ response.body.QueryResponse.CompanyInfo.0.CompanyName }}"
+help:
+  - "At developer.intuit.com, create an app (QuickBooks Online and Payments) with the Accounting scope."
+  - "Keys & credentials > Production (Intuit asks for an app assessment first): add the redirect URI {redirect_uri}"
+  - "Copy the client ID and client secret into the form."
+  - "realm_id: the company ID, in QuickBooks under Settings (gear) > Additional info, or Account and settings > Billing & subscription. Then Continue to sign in."
+help_url: https://developer.intuit.com/app/developer/dashboard

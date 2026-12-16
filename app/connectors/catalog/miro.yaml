@@ -1,0 +1,66 @@
+# Provider: Miro (RealtimeBoard, Inc.), USA (San Francisco) and Netherlands (Amsterdam). Checked 2026-12-01 against the restricted-country list.
+connector: miro
+version: 1
+title: Miro
+description: 'Boards in Miro: list them and add sticky notes.'
+base_url: https://api.miro.com/v2
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_boards:
+    title: List the boards
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      viewLink: link
+    url: /boards
+    query:
+      query: '{{ params.query }}'
+      limit: '{{ params.limit }}'
+    params:
+      query:
+        type: string
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.data }}'
+  add_sticky:
+    title: Add a sticky note
+    method: POST
+    url: /boards/{{ params.board_id }}/sticky_notes
+    body:
+      data:
+        content: '{{ params.text }}'
+      position:
+        x: '{{ params.x }}'
+        y: '{{ params.y }}'
+    params:
+      board_id:
+        pick: boards
+        type: string
+        required: true
+        url_encode: true
+      text:
+        type: string
+        required: true
+      x:
+        type: number
+        default: 0
+      y:
+        type: number
+        default: 0
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /boards
+  query:
+    limit: 1
+help:
+- 'At miro.com: Profile > Your apps > create an app and install it, then copy its access token.'
+help_url: https://developers.miro.com/reference/overview
+picks:
+  boards: {action: list_boards, value: id, label: name}

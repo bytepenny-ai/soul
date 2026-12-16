@@ -1,0 +1,61 @@
+# Provider: Twitch Interactive, Inc. (an Amazon company), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Twitch Helix API with an app's client id and secret (app access token; public data only).
+connector: twitch
+version: 1
+title: Twitch
+description: "Who is live on Twitch, channels and top games (public data)."
+base_url: https://api.twitch.tv/helix
+auth:
+  type: session
+  session:
+    url: https://id.twitch.tv/oauth2/token
+    method: POST
+    form: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 3600000
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  live_streams:
+    title: Check who is live
+    returns: list
+    item_fields: {user_login: "the channel", title: "the stream's title", game_name: "what they play", viewer_count: "viewers", started_at: "since when"}
+    url: /streams
+    headers: {Client-Id: "{{ secret.client_id }}"}
+    query: {user_login: "{{ params.channels }}", first: "{{ params.limit }}"}
+    params:
+      channels: {type: string, description: "A channel's login name (empty: the top live streams)"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  search_channels:
+    title: Search channels
+    returns: list
+    item_fields: {broadcaster_login: "the channel", display_name: "its name", is_live: "true when live", game_name: "category", title: "its title"}
+    url: /search/channels
+    headers: {Client-Id: "{{ secret.client_id }}"}
+    query: {query: "{{ params.query }}", live_only: "{{ params.live_only }}", first: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      live_only: {type: boolean, default: false}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+  top_games:
+    title: List the top games now
+    returns: list
+    item_fields: {id: "the game's id", name: "its name"}
+    url: /games/top
+    headers: {Client-Id: "{{ secret.client_id }}"}
+    query: {first: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /games/top
+  headers: {Client-Id: "{{ secret.client_id }}"}
+  query: {first: 1}
+  ok_when: "{{ response.body.data }}"
+  output: "Twitch answered"
+help:
+  - "At dev.twitch.tv/console: Register Your Application (category: other). Copy the Client ID and make a New Secret."
+help_url: https://dev.twitch.tv/console/apps

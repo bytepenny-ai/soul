@@ -1,0 +1,49 @@
+# Provider: OpenCage GmbH, Germany (registered in Berlin; older sources say Hannover). Checked 2026-12-01 against the restricted-country list.
+connector: opencage
+version: 1
+title: OpenCage
+description: Turn addresses into coordinates and back with OpenCage.
+base_url: https://api.opencagedata.com/geocode/v1
+auth:
+  type: api_key
+  query_param: key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  geocode:
+    title: Find a place from an address
+    returns: list
+    item_fields:
+      formatted: the address
+      geometry: 'object: lat and lng'
+      confidence: 1 to 10
+    url: /json
+    query:
+      q: '{{ params.q }}'
+      limit: '{{ params.limit }}'
+      countrycode: '{{ params.countrycode }}'
+      language: '{{ params.language }}'
+    params:
+      q:
+        type: string
+        required: true
+        description: An address, or latitude,longitude
+      limit:
+        type: integer
+        default: 5
+      countrycode:
+        type: string
+      language:
+        type: string
+        default: en
+    output: '{{ response.body.results }}'
+help:
+- 'At opencagedata.com: your dashboard > copy the API key.'
+help_url: https://opencagedata.com/api
+test:
+  title: Check the connection
+  url: /json
+  query:
+    q: Tel Aviv
+    limit: 1

@@ -1,0 +1,73 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: google_analytics
+version: 1
+title: Google Analytics
+description: Website and app traffic reports from Google Analytics 4.
+base_url: https://analyticsdata.googleapis.com/v1beta
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/analytics.readonly
+  authorize_params:
+    access_type: offline
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_properties:
+    title: List my accounts and properties
+    returns: list
+    item_fields:
+      account: the account's path
+      displayName: its name
+      propertySummaries: 'list: the properties'
+    url: https://analyticsadmin.googleapis.com/v1beta/accountSummaries
+    output: '{{ response.body.accountSummaries }}'
+  run_report:
+    title: Run a report
+    method: POST
+    url: /properties/{{ params.property_id }}:runReport
+    body:
+      dateRanges:
+      - startDate: '{{ params.start }}'
+        endDate: '{{ params.end }}'
+      dimensions: '{{ params.dimensions }}'
+      metrics: '{{ params.metrics }}'
+      limit: '{{ params.limit }}'
+    params:
+      property_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      start:
+        type: string
+        default: 7daysAgo
+        description: Like 2026-11-01 or 7daysAgo
+      end:
+        type: string
+        default: today
+      dimensions:
+        type: array
+        default:
+        - name: sessionDefaultChannelGroup
+        description: 'Like [{"name": "date"}]'
+      metrics:
+        type: array
+        default:
+        - name: sessions
+        - name: conversions
+        description: 'Like [{"name": "sessions"}]'
+      limit:
+        type: integer
+        default: 100
+    output: '{{ response.body }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the Google Analytics Data API and the Admin API.'
+help_url: https://developers.google.com/analytics/devguides/reporting/data/v1
+test:
+  title: Check the connection
+  url: https://analyticsadmin.googleapis.com/v1beta/accountSummaries

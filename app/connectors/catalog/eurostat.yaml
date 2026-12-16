@@ -1,0 +1,29 @@
+# Provider: European Commission (Eurostat), Luxembourg. Checked 2026-12-03 against the restricted-country list.
+# Eurostat's own statistics may be reused for any purpose if the source is acknowledged (Commission reuse decision 2011/833/EU).
+connector: eurostat
+version: 1
+title: Eurostat
+description: "European statistics (inflation, jobs, growth, trade and more) for the EU and its countries."
+base_url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0
+auth: {type: none}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  dataset:
+    title: A statistics table
+    description: Rows of one table, filtered by its dimensions. Source - Eurostat.
+    returns: list
+    read_as: jsonstat
+    item_fields: {date: "the period", value: "the number", geo: "the country or area code, like EA or DE"}
+    url: "/data/{{ params.dataset }}"
+    query: "{{ params.filters }}"
+    params:
+      dataset: {type: string, required: true, url_encode: true, pattern: "[a-z0-9_]{3,30}", description: "The table's code, like prc_hicp_manr (inflation), une_rt_m (unemployment) or namq_10_gdp (GDP)"}
+      filters: {type: object, required: true, description: "Filters by dimension, like {\"geo\": \"EA\", \"coicop\": \"CP00\", \"lastTimePeriod\": \"12\"}. Always limit the size."}
+    output: "{{ response.body }}"
+test:
+  title: Check the service
+  url: /data/prc_hicp_manr
+  query: {geo: EA, coicop: CP00, lastTimePeriod: "1"}
+  output: "reachable"
+help:
+  - "No account or key is needed. Source of the data: Eurostat. Find a table's code and dimensions in Eurostat's Data Browser."

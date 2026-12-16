@@ -1,0 +1,56 @@
+# Provider: Box, Inc., USA (Redwood City, California). Checked 2026-12-05 against the restricted-country list.
+# Box Content API with OAuth sign-in (your own Box app, Custom App with User Authentication).
+connector: box
+version: 1
+title: Box
+description: "Find files and folders in Box and read their details."
+base_url: https://api.box.com/2.0
+auth:
+  type: oauth2
+  authorize_url: https://account.box.com/api/oauth2/authorize
+  token_url: https://api.box.com/oauth2/token
+rate_limit: {requests: 15, per_seconds: 1}
+actions:
+  list_folder:
+    title: List a folder's files and folders
+    returns: list
+    item_fields: {id: "the item's id", type: "file or folder", name: "its name"}
+    url: "/folders/{{ params.folder_id }}/items"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      folder_id: {type: string, default: "0", pattern: "^[0-9]+$", description: "0 is the top folder"}
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.entries }}"
+  search:
+    title: Search files and folders
+    returns: list
+    item_fields: {id: "the item's id", type: "file or folder", name: "its name", modified_at: "last changed"}
+    url: /search
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 30}
+    output: "{{ response.body.entries }}"
+  file_info:
+    title: Read a file's details
+    url: "/files/{{ params.file_id }}"
+    params:
+      file_id: {type: string, required: true, pattern: "^[0-9]+$"}
+    output: "{{ response.body }}"
+  create_folder:
+    title: Create a folder
+    method: POST
+    url: /folders
+    body: {name: "{{ params.name }}", parent: {id: "{{ params.parent_id }}"}}
+    params:
+      name: {type: string, required: true}
+      parent_id: {type: string, default: "0"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "Box answered for {{ response.body.login }}"
+help:
+  - "In the Box Developer Console: Create New App > Custom App > User Authentication (OAuth 2.0)."
+  - "Add Soul's redirect address, then paste the client ID and secret here and click Sign in."
+help_url: https://app.box.com/developers/console

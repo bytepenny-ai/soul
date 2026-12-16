@@ -1,0 +1,35 @@
+# Provider: Coinbase Global, Inc., USA (remote-first; registered in Delaware). Checked 2026-12-05 against the restricted-country list.
+# Coinbase's public price data: no account needed. Prices are for information only.
+connector: coinbase
+version: 1
+title: Coinbase prices
+description: "Crypto spot prices and exchange rates from Coinbase's public data."
+base_url: https://api.coinbase.com/v2
+auth: {type: none}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  spot_price:
+    title: Read a spot price
+    url: "/prices/{{ params.pair }}/spot"
+    params:
+      pair: {type: string, required: true, pattern: "^[A-Z0-9]{2,10}-[A-Z]{3}$", description: "Like BTC-USD or ETH-EUR"}
+    output: "{{ response.body.data }}"
+  exchange_rates:
+    title: Read exchange rates for a currency
+    url: /exchange-rates
+    query: {currency: "{{ params.currency }}"}
+    params:
+      currency: {type: string, default: USD, description: "Like USD or BTC"}
+    output: "{{ response.body.data }}"
+  candles:
+    title: Read price candles (open, high, low, close)
+    url: "https://api.exchange.coinbase.com/products/{{ params.pair }}/candles"
+    headers: {User-Agent: "Soul (https://bytepenny.com)"}
+    query: {granularity: "{{ params.seconds }}"}
+    params:
+      pair: {type: string, required: true, pattern: "^[A-Z0-9]{2,10}-[A-Z]{3}$"}
+      seconds: {type: integer, default: 86400, description: "60, 300, 900, 3600, 21600 or 86400"}
+    output: "{{ response.body }}"
+help:
+  - "Nothing to connect: these are Coinbase's public prices. For information only, not trading advice."
+help_url: https://docs.cdp.coinbase.com/coinbase-app/api-reference/

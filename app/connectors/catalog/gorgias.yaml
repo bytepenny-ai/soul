@@ -1,0 +1,65 @@
+# Provider: Gorgias, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Gorgias REST API with the account's email as username and a REST API key as password.
+connector: gorgias
+version: 1
+title: Gorgias
+description: "Tickets and customers in Gorgias, the helpdesk for online shops."
+base_url: "https://{{ secret.domain }}.gorgias.com/api"
+auth: {type: basic, extra_fields: [domain], labels: {username: Your email, password: REST API key, domain: Account name}}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  list_tickets:
+    title: List recent tickets
+    returns: list
+    item_fields:
+      id: "the ticket's id"
+      subject: "the subject"
+      status: "open or closed"
+      channel: "email, chat..."
+      customer: "object: email, name"
+      created_datetime: "when"
+    url: /tickets
+    query: {limit: "{{ params.limit }}", order_by: "created_datetime:desc"}
+    params:
+      limit: {type: integer, default: 30}
+    output: "{{ response.body.data }}"
+  get_ticket:
+    title: Read a ticket with its messages
+    url: "/tickets/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  add_message:
+    title: Add an internal note to a ticket
+    method: POST
+    url: "/tickets/{{ params.id }}/messages"
+    body:
+      channel: internal-note
+      via: api
+      from_agent: true
+      body_text: "{{ params.text }}"
+      sender: {email: "{{ params.agent_email }}"}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+      agent_email: {type: string, required: true, description: "The Gorgias user the note is from"}
+    output: {id: "{{ response.body.id }}"}
+  list_customers:
+    title: Find customers
+    returns: list
+    item_fields: {id: "the customer's id", email: "their email", name: "their name"}
+    url: /customers
+    query: {email: "{{ params.email }}", limit: "{{ params.limit }}"}
+    params:
+      email: {type: string}
+      limit: {type: integer, default: 30}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /account
+  ok_when: "{{ response.body.domain }}"
+  output: "{{ response.body.domain }}"
+help:
+  - "In Gorgias: Settings > REST API. Copy the password (API key) and the username (your email)."
+  - "Account name: the part before .gorgias.com in your address."
+help_url: https://docs.gorgias.com/en-US/rest-api-208286

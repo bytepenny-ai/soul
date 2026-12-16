@@ -1,0 +1,38 @@
+# Provider: OpenCorporates Ltd, United Kingdom (London). Checked 2026-12-01 against the restricted-country list.
+# OpenCorporates (the open database of company registers) with an API token (opencorporates.com/api_accounts). Show its
+# data with attribution, as its licence says.
+connector: opencorporates
+version: 1
+title: OpenCorporates
+description: "Look up a company in the official registers of many countries: its status, address and officers."
+base_url: https://api.opencorporates.com/v0.4
+auth: {type: api_key, query_param: api_token}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  search_companies:
+    title: Search for companies by name
+    returns: list
+    item_fields:
+      company: "object: name, company_number, jurisdiction_code, current_status, registered_address_in_full, incorporation_date"
+    url: /companies/search
+    query: {q: "{{ params.name }}", jurisdiction_code: "{{ params.jurisdiction }}", current_status: "{{ params.status }}", per_page: "{{ params.limit }}"}
+    params:
+      name: {type: string, required: true}
+      jurisdiction: {type: string, description: "A code, like gb, il, us_de or de"}
+      status: {type: string, description: "Like Active"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results.companies }}"
+  get_company:
+    title: Read a company
+    url: "/companies/{{ params.jurisdiction }}/{{ params.number }}"
+    params:
+      jurisdiction: {type: string, required: true, url_encode: true}
+      number: {type: string, required: true, url_encode: true, description: "Its registration number"}
+    output: "{{ response.body.results.company }}"
+test:
+  title: Check the connection
+  url: /companies/search
+  query: {q: acme, per_page: 1}
+help:
+  - "At opencorporates.com/api_accounts: request an API account and copy its API token into token."
+help_url: https://api.opencorporates.com/documentation/API-Reference

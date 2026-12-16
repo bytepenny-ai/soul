@@ -1,0 +1,55 @@
+# Mailchimp Marketing API 3.0 with an API key (Profile > Extras > API keys). The key ends with its data center
+# (-us21): that's dc. Basic auth: any username, the key as the password.
+connector: mailchimp
+version: 1
+title: Mailchimp
+description: Audiences, adding or updating subscribers, and campaigns.
+base_url: "https://{{ secret.dc }}.api.mailchimp.com/3.0"
+auth: {type: basic, extra_fields: [dc]}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_audiences:
+    title: List audiences
+    returns: list
+    item_fields: {id: "the audience's id", name: "its name", stats: "object: member_count, unsubscribe_count"}
+    url: /lists
+    query: {count: 100, fields: "lists.id,lists.name,lists.stats.member_count,lists.stats.unsubscribe_count"}
+    output: "{{ response.body.lists }}"
+  add_subscriber:
+    title: Add or update a subscriber
+    description: "An address already in the audience is updated, not added twice."
+    method: POST
+    url: "/lists/{{ params.list_id }}"
+    body:
+      members: [{email_address: "{{ params.email }}", status: "{{ params.status }}", merge_fields: "{{ params.fields }}"}]
+      update_existing: true
+    params:
+      list_id: {type: string, required: true, pattern: "[0-9a-f]{10}", description: "From List audiences", pick: audiences}
+      email: {type: string, required: true}
+      status: {type: string, default: subscribed, pattern: "subscribed|pending", description: "subscribed, or pending to send a confirmation email first"}
+      fields: {type: object, default: {}, description: "Like {\"FNAME\": \"Dana\"}"}
+    output: {added: "{{ response.body.total_created }}", updated: "{{ response.body.total_updated }}", errors: "{{ response.body.errors }}"}
+  list_campaigns:
+    title: List campaigns
+    returns: list
+    item_fields: {id: "the campaign's id", status: "save, sent, sending...", settings: "object: subject_line, title", send_time: "when it was sent", report_summary: "object: opens, clicks, open_rate"}
+    url: /campaigns
+    query: {count: "{{ params.limit }}", sort_field: send_time, sort_dir: DESC}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.campaigns }}"
+test:
+  title: Check the connection
+  url: /ping
+  output: "{{ response.body.health_status }}"
+access:
+  - name: audiences
+    title: Audiences
+    actions: [list_audiences]
+    call: {title: Audiences, url: /lists, query: {count: 1}}
+help:
+  - "Mailchimp > your profile > Extras > API keys > Create A Key. Copy it into password; for username type any word, like soul."
+  - "dc is the part after the dash at the end of the key: for ...-us21, type us21."
+help_url: https://us1.admin.mailchimp.com/account/api/
+picks:
+  audiences: {action: list_audiences, value: id, label: name}

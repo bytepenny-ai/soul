@@ -1,0 +1,42 @@
+# Provider: Automattic Inc. (Tumblr), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Tumblr API v2 with OAuth 2 sign-in (your own app at tumblr.com/oauth/apps).
+connector: tumblr
+version: 1
+title: Tumblr
+description: "Post to a Tumblr blog and read its posts."
+base_url: https://api.tumblr.com/v2
+auth:
+  type: oauth2
+  authorize_url: https://www.tumblr.com/oauth2/authorize
+  token_url: https://api.tumblr.com/v2/oauth2/token
+  scopes: [basic, write, offline_access]
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  create_post:
+    title: Post text to a blog
+    method: POST
+    url: "/blog/{{ params.blog }}/posts"
+    body: {content: [{type: text, text: "{{ params.text }}"}], tags: "{{ params.tags }}"}
+    params:
+      blog: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$", description: "The blog's name, like acme or acme.tumblr.com"}
+      text: {type: string, required: true}
+      tags: {type: string, default: "", description: "Comma-separated"}
+    output: "{{ response.body.response }}"
+  blog_posts:
+    title: Read a blog's posts
+    returns: list
+    item_fields: {id_string: "the post's id", type: "its type", summary: "its summary", post_url: "its link", date: "when"}
+    url: "/blog/{{ params.blog }}/posts"
+    query: {npf: "true", limit: "{{ params.limit }}"}
+    params:
+      blog: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+$"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.response.posts }}"
+test:
+  title: Check the connection
+  url: /user/info
+  output: "Tumblr answered for {{ response.body.response.user.name }}"
+help:
+  - "At tumblr.com/oauth/apps: register an app and add Soul's redirect address as its OAuth2 redirect URL."
+  - "Paste the OAuth consumer key and secret here and click Sign in."
+help_url: https://www.tumblr.com/oauth/apps

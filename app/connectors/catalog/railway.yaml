@@ -1,0 +1,44 @@
+# Provider: Railway Corporation, USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Railway's public GraphQL API with an account or team token (Account Settings > Tokens).
+connector: railway
+version: 1
+title: Railway
+description: "Projects, services and deployments on Railway; redeploy a service."
+base_url: https://backboard.railway.com/graphql/v2
+auth: {type: bearer, labels: {token: Account or team token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_projects:
+    title: List the projects and their services
+    method: POST
+    body: {query: "query { projects { edges { node { id name services { edges { node { id name } } } environments { edges { node { id name } } } } } } }"}
+    output: "{{ response.body.data.projects.edges }}"
+  list_deployments:
+    title: List a service's recent deployments
+    method: POST
+    body:
+      query: "query($input: DeploymentListInput!, $first: Int) { deployments(input: $input, first: $first) { edges { node { id status createdAt staticUrl } } } }"
+      variables: {input: {projectId: "{{ params.project_id }}", serviceId: "{{ params.service_id }}"}, first: "{{ params.limit }}"}
+    params:
+      project_id: {type: string, required: true}
+      service_id: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data.deployments.edges }}"
+  redeploy:
+    title: Redeploy a deployment
+    method: POST
+    body:
+      query: "mutation($id: String!) { deploymentRedeploy(id: $id) { id status } }"
+      variables: {id: "{{ params.deployment_id }}"}
+    params:
+      deployment_id: {type: string, required: true}
+    output: "{{ response.body.data.deploymentRedeploy }}"
+test:
+  title: Check the connection
+  method: POST
+  body: {query: "query { me { name email } }"}
+  ok_when: "{{ response.body.data }}"
+  output: "Railway answered"
+help:
+  - "In Railway: Account Settings > Tokens > Create (an account token, or pick a team). Copy it."
+help_url: https://railway.com/account/tokens

@@ -1,0 +1,57 @@
+# Hetzner Cloud API with a project's API token (Cloud Console > the project > Security > API tokens).
+connector: hetzner
+version: 1
+title: Hetzner Cloud
+description: Servers (list, power on, off, reboot) and volumes of one Hetzner Cloud project.
+base_url: https://api.hetzner.cloud/v1
+auth: {type: bearer}
+rate_limit: {requests: 3600, per_seconds: 3600}
+actions:
+  list_servers:
+    title: List servers
+    returns: list
+    item_fields:
+      id: "the server's id"
+      name: "its name"
+      status: "running, off, starting, stopping..."
+      server_type: "object: name (like cx22), cores, memory, disk"
+      public_net: "object: ipv4 (ip), ipv6 (ip)"
+      datacenter: "object: name, location (city)"
+    url: /servers
+    query: {per_page: 50, name: "{{ params.name }}"}
+    params:
+      name: {type: string, description: "Only the server with this name"}
+    output: "{{ response.body.servers }}"
+  get_server:
+    title: Read a server
+    url: "/servers/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.server }}"
+  server_power:
+    title: Power on, off, shut down or reboot a server
+    method: POST
+    url: "/servers/{{ params.id }}/actions/{{ params.action }}"
+    params:
+      id: {type: integer, required: true}
+      action: {type: string, required: true, pattern: "poweron|poweroff|shutdown|reboot|reset", description: "poweron, poweroff, shutdown (gentle), reboot or reset"}
+    output: "{{ response.body.action }}"
+  list_volumes:
+    title: List volumes
+    returns: list
+    item_fields: {id: "the volume's id", name: "its name", size: "GB", server: "the server it's attached to"}
+    url: /volumes
+    output: "{{ response.body.volumes }}"
+test:
+  title: Check the connection
+  url: /servers
+  query: {per_page: 1}
+  output: "{{ response.body.meta.pagination.total_entries }} server(s)"
+access:
+  - name: servers
+    title: Servers
+    actions: [list_servers, get_server]
+    call: {title: Servers, url: /servers, query: {per_page: 1}}
+help:
+  - "Hetzner Cloud Console > your project > Security > API tokens > Generate API token. Read is enough to list; Read & Write to power servers. Copy it into token. A token covers one project."
+help_url: https://console.hetzner.cloud/projects

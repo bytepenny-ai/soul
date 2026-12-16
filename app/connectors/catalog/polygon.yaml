@@ -1,0 +1,50 @@
+# Provider: Polygon.io, Inc. (now Massive), USA (Atlanta, Georgia). Checked 2026-12-05 against the restricted-country list.
+# Polygon.io REST API with an API key (dashboard > API keys). Stock prices, company details and news.
+connector: polygon
+version: 1
+title: Polygon.io
+description: "Stock prices, company details and market news from Polygon.io (now Massive)."
+base_url: https://api.polygon.io
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 60}
+actions:
+  previous_close:
+    title: Read a stock's previous day
+    url: "/v2/aggs/ticker/{{ params.ticker }}/prev"
+    params:
+      ticker: {type: string, required: true, pattern: "^[A-Z0-9.:]{1,20}$", description: "Like AAPL"}
+    output: "{{ response.body.results }}"
+  daily_prices:
+    title: Read daily prices for a period
+    returns: list
+    item_fields: {t: "the day (ms)", o: "open", h: "high", l: "low", c: "close", v: "volume"}
+    url: "/v2/aggs/ticker/{{ params.ticker }}/range/1/day/{{ params.from_date }}/{{ params.to_date }}"
+    params:
+      ticker: {type: string, required: true, pattern: "^[A-Z0-9.:]{1,20}$"}
+      from_date: {type: string, required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+      to_date: {type: string, required: true, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+    output: "{{ response.body.results }}"
+  ticker_details:
+    title: Read a company's details
+    url: "/v3/reference/tickers/{{ params.ticker }}"
+    params:
+      ticker: {type: string, required: true, pattern: "^[A-Z0-9.:]{1,20}$"}
+    output: "{{ response.body.results }}"
+  news:
+    title: Read market news
+    returns: list
+    item_fields: {title: "the headline", publisher: "who published it", published_utc: "when", article_url: "its link", tickers: "stocks it mentions"}
+    url: /v2/reference/news
+    query: {ticker: "{{ params.ticker }}", limit: "{{ params.limit }}"}
+    params:
+      ticker: {type: string, description: "Only news about this stock (empty: all)"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /v3/reference/tickers
+  query: {limit: 1}
+  output: "Polygon.io answered"
+help:
+  - "In the Polygon.io (Massive) dashboard: API Keys. Copy your key."
+help_url: https://polygon.io/dashboard/keys

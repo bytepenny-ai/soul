@@ -1,0 +1,29 @@
+# Provider: Wikimedia Foundation, USA (San Francisco, California). Checked 2026-12-03 against the restricted-country list.
+# Pageview data is CC0. A User-Agent is required by Wikimedia's API policy.
+connector: wikimedia
+version: 1
+title: Wikipedia page views
+description: "How many people read an article each day, a measure of public attention. (Summaries and search are in the Wikipedia connector.)"
+base_url: https://wikimedia.org/api/rest_v1
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  pageviews:
+    title: Daily page views of an article
+    returns: list
+    item_fields: {timestamp: "the day, like 2026120100", views: "how many readers", article: "the article"}
+    url: "/metrics/pageviews/per-article/{{ params.project }}/all-access/user/{{ params.article }}/daily/{{ params.from }}/{{ params.to }}"
+    headers: {User-Agent: "Soul/1.0 (workflow engine; https://bytepenny.com)"}
+    params:
+      project: {type: string, default: en.wikipedia, pattern: "[a-z]{2,3}\\.wikipedia", description: "The language edition, like en.wikipedia or he.wikipedia"}
+      article: {type: string, required: true, url_encode: true, description: "The article's title with underscores, like Apple_Inc."}
+      from: {type: string, required: true, pattern: "\\d{8}", description: "First day, like 20261101"}
+      to: {type: string, required: true, pattern: "\\d{8}", description: "Last day, like 20261130"}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the service
+  url: /metrics/pageviews/per-article/en.wikipedia/all-access/user/Wikipedia/daily/20260101/20260102
+  headers: {User-Agent: "Soul/1.0 (workflow engine; https://bytepenny.com)"}
+  output: "reachable"
+help:
+  - "No account or key is needed. The data is free to reuse (CC0)."

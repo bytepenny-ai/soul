@@ -1,0 +1,43 @@
+# Provider: New Relic, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: newrelic
+version: 1
+title: New Relic
+description: Applications and alert policies in New Relic.
+base_url: https://api.newrelic.com/v2
+auth:
+  type: api_key
+  header: Api-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_applications:
+    title: List the applications
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      health_status: green, yellow, red
+      reporting: true if reporting
+    url: /applications.json
+    query:
+      filter[name]: '{{ params.name }}'
+    params:
+      name:
+        type: string
+    output: '{{ response.body.applications }}'
+  list_alert_policies:
+    title: List the alert policies
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      incident_preference: how incidents group
+    url: /alerts_policies.json
+    output: '{{ response.body.policies }}'
+test:
+  title: Check the connection
+  url: /applications.json
+help:
+- 'In New Relic: your name > API keys > create a User key.'
+help_url: https://docs.newrelic.com/docs/apis/rest-api-v2/get-started/introduction-new-relic-rest-api-v2/

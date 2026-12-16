@@ -1,0 +1,57 @@
+# Provider: Personio SE & Co. KG, Germany (Munich). Checked 2026-12-05 against the restricted-country list.
+# Personio API v2 with API credentials (Settings > Integrations > API credentials): client id and secret for a token.
+connector: personio
+version: 1
+title: Personio
+description: "Employees, absences and attendance in Personio, the HR software."
+base_url: https://api.personio.de/v2
+auth:
+  type: session
+  session:
+    url: https://api.personio.de/v2/auth/token
+    method: POST
+    form: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 3000
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_persons:
+    title: List employees
+    returns: list
+    item_fields: {id: "the person's id", first_name: "first name", last_name: "last name", email: "email", status: "their status"}
+    url: /persons
+    query: {limit: "{{ params.limit }}", email: "{{ params.email }}"}
+    params:
+      limit: {type: integer, default: 50}
+      email: {type: string, description: "Only this email (empty: all)"}
+    output: "{{ response.body._data }}"
+  list_absences:
+    title: List absences
+    returns: list
+    item_fields: {id: "the absence's id", person: "who", absence_type: "its type", starts_from: "from", ends_at: "until", approval: "its status"}
+    url: /absence-periods
+    query: {limit: "{{ params.limit }}", "starts_from.gte": "{{ params.from_date }}"}
+    params:
+      limit: {type: integer, default: 50}
+      from_date: {type: string, description: "Like 2026-12-01T00:00:00"}
+    output: "{{ response.body._data }}"
+  list_attendances:
+    title: List attendance periods
+    returns: list
+    item_fields: {id: "the period's id", person: "who", start: "from", end: "until", type: "WORK or BREAK"}
+    url: /attendance-periods
+    query: {limit: "{{ params.limit }}", "start.date_time.gte": "{{ params.from_date }}"}
+    params:
+      limit: {type: integer, default: 50}
+      from_date: {type: string, description: "Like 2026-12-01T00:00:00"}
+    output: "{{ response.body._data }}"
+test:
+  title: Check the connection
+  url: /persons
+  query: {limit: 1}
+  output: "Personio answered"
+help:
+  - "In Personio: Settings > Integrations > API credentials > Generate new credential, with read access to persons, absences and attendances."
+  - "Copy the client ID and secret."
+help_url: https://developer.personio.de/docs/getting-started-with-the-personio-api

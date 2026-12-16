@@ -1,0 +1,55 @@
+# Provider: urlscan GmbH, Germany. Checked 2026-12-01 against the restricted-country list.
+connector: urlscan
+version: 1
+title: urlscan
+description: Scan a web page for what it loads and search past scans.
+base_url: https://urlscan.io/api/v1
+auth:
+  type: api_key
+  header: API-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search:
+    title: Search past scans
+    returns: list
+    item_fields:
+      task: 'object: url, time'
+      page: 'object: domain, ip, country'
+      _id: the scan id
+    url: /search/
+    query:
+      q: '{{ params.q }}'
+      size: '{{ params.size }}'
+    params:
+      q:
+        type: string
+        required: true
+        description: Like domain:example.com
+      size:
+        type: integer
+        default: 20
+    output: '{{ response.body.results }}'
+  scan:
+    title: Scan a page
+    method: POST
+    url: /scan/
+    body:
+      url: '{{ params.url }}'
+      visibility: '{{ params.visibility }}'
+    params:
+      url:
+        type: string
+        required: true
+      visibility:
+        type: string
+        default: private
+        description: public, unlisted or private
+    output: '{{ response.body }}'
+help:
+- 'At urlscan.io: your profile > API keys > create a key.'
+help_url: https://urlscan.io/docs/api/
+test:
+  title: Check the connection
+  url: https://urlscan.io/user/quotas/

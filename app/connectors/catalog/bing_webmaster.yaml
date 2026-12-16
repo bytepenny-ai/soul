@@ -1,0 +1,40 @@
+# Provider: Microsoft Corporation (Bing), USA (Redmond, Washington). Checked 2026-12-01 against the restricted-country list.
+connector: bing_webmaster
+version: 1
+title: Bing Webmaster Tools
+description: 'How a website does in Bing search: its sites, queries and traffic.'
+base_url: https://ssl.bing.com/webmaster/api.svc/json
+auth:
+  type: api_key
+  query_param: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_sites:
+    title: List my sites
+    url: /GetUserSites
+    output: '{{ response.body.d }}'
+  query_stats:
+    title: Search queries of a site
+    returns: list
+    item_fields:
+      Query: the words
+      Impressions: impressions
+      Clicks: clicks
+      AvgImpressionPosition: position
+    url: /GetQueryStats
+    query:
+      siteUrl: '{{ params.siteUrl }}'
+    params:
+      siteUrl:
+        type: string
+        required: true
+        description: The site's address, like https://www.acme.com/
+    output: '{{ response.body.d }}'
+help:
+- 'At bing.com/webmasters: Settings > API access > API key.'
+help_url: https://learn.microsoft.com/en-us/bingwebmaster/
+test:
+  title: Check the connection
+  url: /GetUserSites

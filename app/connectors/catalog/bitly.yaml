@@ -1,0 +1,53 @@
+# Provider: Bitly, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: bitly
+version: 1
+title: Bitly
+description: Shorten links and see their clicks with Bitly.
+base_url: https://api-ssl.bitly.com/v4
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  shorten:
+    title: Shorten a link
+    method: POST
+    url: /shorten
+    body:
+      long_url: '{{ params.long_url }}'
+      domain: '{{ params.domain }}'
+    params:
+      long_url:
+        type: string
+        required: true
+      domain:
+        type: string
+        default: bit.ly
+    output: '{{ response.body }}'
+  clicks:
+    title: Clicks of a short link
+    url: /bitlinks/{{ params.bitlink }}/clicks/summary
+    query:
+      unit: '{{ params.unit }}'
+      units: '{{ params.units }}'
+    params:
+      bitlink:
+        type: string
+        required: true
+        description: Like bit.ly/abc123
+        url_encode: true
+      unit:
+        type: string
+        default: day
+      units:
+        type: integer
+        default: 30
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /user
+  output: '{{ response.body.login }}'
+help:
+- 'At app.bitly.com: Settings > API > generate an access token.'
+help_url: https://dev.bitly.com/

@@ -1,0 +1,48 @@
+# Provider: Chargebee, Inc., USA (Walnut, California); large team in India. Checked 2026-12-05 against the restricted-country list.
+# Chargebee API v2 with an API key as username and an empty password.
+connector: chargebee
+version: 1
+title: Chargebee
+description: "Subscriptions, customers and invoices in Chargebee billing."
+base_url: "https://{{ secret.site }}.chargebee.com/api/v2"
+auth: {type: basic, extra_fields: [site], labels: {username: API key, password: "Leave empty", site: Site name}}
+rate_limit: {requests: 150, per_seconds: 60}
+actions:
+  list_subscriptions:
+    title: List subscriptions
+    returns: list
+    item_fields: {subscription: "object: id, status (active, cancelled...), plan_amount, next_billing_at", customer: "object: id, email, company"}
+    url: /subscriptions
+    query: {limit: "{{ params.limit }}", "status[is]": "{{ params.status }}", "sort_by[desc]": created_at}
+    params:
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "active, in_trial, cancelled, non_renewing..."}
+    output: "{{ response.body.list }}"
+  find_customer:
+    title: Find a customer by email
+    returns: list
+    item_fields: {customer: "object: id, email, first_name, last_name, company"}
+    url: /customers
+    query: {"email[is]": "{{ params.email }}"}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body.list }}"
+  list_invoices:
+    title: List invoices
+    returns: list
+    item_fields: {invoice: "object: id, customer_id, status (paid, payment_due...), total (in cents), amount_due, date"}
+    url: /invoices
+    query: {limit: "{{ params.limit }}", "status[is]": "{{ params.status }}", "sort_by[desc]": date}
+    params:
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "paid, payment_due, not_paid..."}
+    output: "{{ response.body.list }}"
+test:
+  title: Check the connection
+  url: /subscriptions
+  query: {limit: 1}
+  output: "Chargebee answered"
+help:
+  - "In Chargebee: Settings > Configure Chargebee > API Keys > Add API Key (read-only is enough for these). Copy it into username; leave the password empty."
+  - "Site name: the part before .chargebee.com."
+help_url: https://www.chargebee.com/docs/2.0/api_keys.html

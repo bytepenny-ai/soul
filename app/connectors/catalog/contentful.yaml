@@ -1,0 +1,52 @@
+# Provider: Contentful GmbH, Germany (Berlin). Checked 2026-12-01 against the restricted-country list.
+connector: contentful
+version: 1
+title: Contentful
+description: Read entries and content types of a Contentful space.
+base_url: https://cdn.contentful.com/spaces/{{ secret.space_id }}/environments/master
+auth:
+  type: bearer
+  extra_fields:
+  - space_id
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_entries:
+    title: List the entries
+    returns: list
+    item_fields:
+      sys: 'object: id, type'
+      fields: 'object: the entry''s fields'
+    url: /entries
+    query:
+      content_type: '{{ params.content_type }}'
+      limit: '{{ params.limit }}'
+      query: '{{ params.query }}'
+    params:
+      content_type:
+        type: string
+        description: Only this content type's id
+      limit:
+        type: integer
+        default: 20
+      query:
+        type: string
+        description: Free text to search
+    output: '{{ response.body.items }}'
+  list_content_types:
+    title: List the content types
+    returns: list
+    item_fields:
+      sys: 'object: id'
+      name: its name
+    url: /content_types
+    output: '{{ response.body.items }}'
+test:
+  title: Check the connection
+  url: /content_types
+  query:
+    limit: 1
+help:
+- 'In Contentful: Settings > API keys > add key. token: the Content Delivery access token; space_id: the Space ID.'
+help_url: https://www.contentful.com/developers/docs/references/content-delivery-api/

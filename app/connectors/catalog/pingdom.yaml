@@ -1,0 +1,40 @@
+# Provider: SolarWinds Worldwide, LLC (Pingdom), USA (Austin, Texas). Checked 2026-12-05 against the restricted-country list.
+# Pingdom API 3.1 with an API token (My Pingdom > Settings > Pingdom API).
+connector: pingdom
+version: 1
+title: Pingdom
+description: "Uptime checks and their results from Pingdom website monitoring."
+base_url: https://api.pingdom.com/api/3.1
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_checks:
+    title: List uptime checks
+    returns: list
+    item_fields: {id: "the check's id", name: "its name", hostname: "what it watches", status: "up, down, paused...", lastresponsetime: "last response (ms)"}
+    url: /checks
+    output: "{{ response.body.checks }}"
+  get_check:
+    title: Read a check
+    url: "/checks/{{ params.check_id }}"
+    params:
+      check_id: {type: integer, required: true}
+    output: "{{ response.body.check }}"
+  results:
+    title: Read a check's recent results
+    returns: list
+    item_fields: {time: "when (Unix time)", status: "up or down", responsetime: "ms", statusdesc: "details"}
+    url: "/results/{{ params.check_id }}"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      check_id: {type: integer, required: true}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /checks
+  query: {limit: 1}
+  output: "Pingdom answered"
+help:
+  - "In My Pingdom: Settings > Pingdom API > Add API token (read access). Copy it."
+help_url: https://my.pingdom.com/app/api-tokens

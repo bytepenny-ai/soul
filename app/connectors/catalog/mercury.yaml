@@ -1,0 +1,50 @@
+# Provider: Mercury Technologies, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Mercury (business banking) with an API token (Settings > API tokens). A read-only token cannot move money; use one.
+connector: mercury
+version: 1
+title: Mercury
+description: "Read the accounts and transactions of a Mercury business bank account."
+base_url: https://api.mercury.com/api/v1
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_accounts:
+    title: List the accounts
+    returns: list
+    item_fields:
+      id: "the account's id"
+      name: "its name"
+      kind: "checking, savings..."
+      currentBalance: "the balance"
+      availableBalance: "what can be spent"
+      status: "active..."
+    url: /accounts
+    output: "{{ response.body.accounts }}"
+  list_transactions:
+    title: List an account's transactions
+    returns: list
+    item_fields:
+      id: "the transaction's id"
+      amount: "money in (positive) or out (negative)"
+      status: "pending, sent, cancelled, failed"
+      counterpartyName: "who it was with"
+      postedAt: "when it was posted"
+      note: "a note, if any"
+    url: "/account/{{ params.account_id }}/transactions"
+    query: {limit: "{{ params.limit }}", offset: "{{ params.offset }}", start: "{{ params.start }}", end: "{{ params.end }}", search: "{{ params.search }}"}
+    params:
+      account_id: {type: string, required: true, url_encode: true, pick: accounts}
+      limit: {type: integer, default: 50}
+      offset: {type: integer, default: 0}
+      start: {type: string, description: "Like 2026-12-01"}
+      end: {type: string}
+      search: {type: string, description: "A word in the description"}
+    output: "{{ response.body.transactions }}"
+test:
+  title: Check the connection
+  url: /accounts
+help:
+  - "In Mercury: Settings > API tokens > create a token. Choose Read only unless a workflow must send money."
+help_url: https://docs.mercury.com/reference/getting-started-with-your-api
+picks:
+  accounts: {action: list_accounts, value: id, label: name}

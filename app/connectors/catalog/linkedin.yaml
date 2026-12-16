@@ -1,0 +1,117 @@
+# Provider: LinkedIn Ireland Unlimited Company (Microsoft), Ireland (Dublin). Checked 2026-12-01 against the restricted-country list.
+connector: linkedin
+version: 1
+title: LinkedIn Pages
+description: Post to a LinkedIn company page and read its posts (needs LinkedIn's Community Management API approval).
+base_url: https://api.linkedin.com/rest
+auth:
+  type: oauth2
+  authorize_url: https://www.linkedin.com/oauth/v2/authorization
+  token_url: https://www.linkedin.com/oauth/v2/accessToken
+  scopes:
+  - r_organization_social
+  - w_organization_social
+  - rw_organization_admin
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_organizations:
+    title: List the pages I manage
+    returns: list
+    item_fields:
+      organization: the page's id, like urn:li:organization:123
+      role: my role
+      state: APPROVED...
+    url: /organizationAcls
+    headers: &id001
+      LinkedIn-Version: '202611'
+      X-Restli-Protocol-Version: 2.0.0
+    query:
+      q: roleAssignee
+      role: ADMINISTRATOR
+      state: APPROVED
+    output: '{{ response.body.elements }}'
+  create_post:
+    title: Post on a page
+    method: POST
+    url: /posts
+    headers: *id001
+    body:
+      author: '{{ params.organization }}'
+      commentary: '{{ params.text }}'
+      visibility: PUBLIC
+      distribution:
+        feedDistribution: MAIN_FEED
+        targetEntities: []
+        thirdPartyDistributionChannels: []
+      lifecycleState: PUBLISHED
+      isReshareDisabledByAuthor: false
+    params:
+      organization:
+        pick: organizations
+        type: string
+        required: true
+        description: The page's id, like urn:li:organization:123
+        pattern: '[A-Za-z0-9_:.-]+'
+      text:
+        type: string
+        required: true
+        description: 'The post''s text. LinkedIn reads ( ) [ ] { } < > @ | ~ _ * # \ as markup: put a backslash before them'
+    accept_status:
+    - 201
+  list_posts:
+    title: List a page's posts
+    returns: list
+    item_fields:
+      id: the post's id
+      commentary: its text
+      publishedAt: a Unix time in milliseconds
+      lifecycleState: PUBLISHED...
+    url: /posts
+    headers: *id001
+    query:
+      q: author
+      author: '{{ params.organization }}'
+      count: '{{ params.limit }}'
+    params:
+      organization:
+        pick: organizations
+        type: string
+        required: true
+        pattern: '[A-Za-z0-9_:.-]+'
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.elements }}'
+  delete_post:
+    title: Delete a post
+    method: DELETE
+    url: /posts/{{ params.post }}
+    headers: *id001
+    params:
+      post:
+        type: string
+        required: true
+        description: The post's id, like urn:li:share:123
+        url_encode: true
+    accept_status:
+    - 204
+help:
+- 'At linkedin.com/developers: create an app linked to your company page, and ask for the Community Management API product (LinkedIn must approve
+  it; it can take weeks).'
+- Add Soul's redirect address (shown on the connect form) under Auth > Authorized redirect URLs, then give the Client ID and Client Secret here.
+- LinkedIn-Version in the actions is a month (like 202611); LinkedIn retires old ones after about a year, so update it then.
+help_url: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api
+picks:
+  organizations: {action: list_organizations, value: organization}
+test:
+  title: Check the connection
+  url: /organizationAcls
+  headers:
+    LinkedIn-Version: '202611'
+    X-Restli-Protocol-Version: 2.0.0
+  query:
+    q: roleAssignee
+    role: ADMINISTRATOR
+    state: APPROVED

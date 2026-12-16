@@ -1,0 +1,47 @@
+# Provider: Fastly, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Fastly's API with an API token (Fastly-Key header).
+connector: fastly
+version: 1
+title: Fastly
+description: "CDN services on Fastly: list them, purge the cache, read traffic stats."
+base_url: https://api.fastly.com
+auth: {type: api_key, header: Fastly-Key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_services:
+    title: List the services
+    returns: list
+    item_fields: {id: "the service's id", name: "its name", type: "vcl or wasm", version: "active version", updated_at: "when"}
+    url: /service
+    output: "{{ response.body }}"
+  purge_url:
+    title: Purge one address from the cache
+    method: POST
+    url: "/purge/{{ params.url }}"
+    params:
+      url: {type: string, required: true, pattern: "^[A-Za-z0-9.-]+(/[^\\s]*)?$", description: "Without https://, like www.acme.com/pricing"}
+    output: "{{ response.body }}"
+  purge_all:
+    title: Purge a service's whole cache
+    method: POST
+    url: "/service/{{ params.service_id }}/purge_all"
+    params:
+      service_id: {type: string, required: true, pattern: "^[A-Za-z0-9]{10,40}$"}
+    output: "{{ response.body }}"
+  stats:
+    title: Read a service's traffic by day
+    url: "/stats/service/{{ params.service_id }}"
+    query: {from: "{{ params.from }}", to: "{{ params.to }}", by: day}
+    params:
+      service_id: {type: string, required: true, pattern: "^[A-Za-z0-9]{10,40}$"}
+      from: {type: string, default: "7 days ago"}
+      to: {type: string, default: now}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /current_user
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Fastly: Account > API tokens > Create Token, with the global or purge_all scope as needed. Copy it."
+help_url: https://manage.fastly.com/account/personal/tokens

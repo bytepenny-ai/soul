@@ -1,0 +1,46 @@
+# Provider: Cloudinary Ltd, Israel (Petah Tikva) and USA (Santa Clara). Checked 2026-11-29 against the restricted-country list.
+# Cloudinary (images and video) with an API key and secret (Settings > API Keys). username: the key, password: the
+# secret. cloud_name: your cloud's name, shown on the dashboard.
+connector: cloudinary
+version: 1
+title: Cloudinary
+description: "Images and videos stored in Cloudinary: list, search, and see usage."
+base_url: "https://api.cloudinary.com/v1_1/{{ secret.cloud_name }}"
+auth: {type: basic, extra_fields: [cloud_name]}
+rate_limit: {requests: 2000, per_seconds: 3600}
+actions:
+  list_images:
+    title: List images
+    returns: list
+    item_fields:
+      public_id: "the image's id"
+      format: "like jpg or png"
+      bytes: "its size"
+      width: "pixels"
+      height: "pixels"
+      created_at: "ISO time"
+      secure_url: "its address"
+    url: /resources/image
+    query: {max_results: "{{ params.limit }}", prefix: "{{ params.prefix }}", next_cursor: "{{ params.cursor }}"}
+    params:
+      limit: {type: integer, default: 25}
+      prefix: {type: string, description: "Only ids that start with this (a folder)"}
+      cursor: {type: string, description: "The next page's cursor from an earlier call"}
+    output: "{{ response.body.resources }}"
+  search:
+    title: Search assets
+    method: POST
+    url: /resources/search
+    body: {expression: "{{ params.expression }}", max_results: "{{ params.limit }}", sort_by: [{created_at: desc}]}
+    params:
+      expression: {type: string, required: true, description: "Like resource_type:image AND tags=sale"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.resources }}"
+test:
+  title: Check the connection
+  url: /usage
+  output: "{{ response.body.plan }}"
+help:
+  - "In Cloudinary: Settings > API Keys > Generate new API key."
+  - "Copy the key into username and the secret into password, and your cloud name into cloud_name."
+help_url: https://cloudinary.com/documentation/admin_api

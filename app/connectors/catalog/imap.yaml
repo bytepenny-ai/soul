@@ -1,0 +1,53 @@
+# Provider: none, open protocol (IMAP, an IETF standard; no company). Checked 2026-12-03 against the restricted-country list.
+# Soul calls the customer's own mail server. No company behind it, so the provider rule can't apply (as for sftp).
+# Talks IMAP directly (connectors/native/), not over HTTP. Always encrypted.
+connector: imap
+version: 1
+title: Email inbox (IMAP)
+description: Read emails from any mailbox that supports IMAP (a company mail server, Gmail or Outlook with an app password).
+driver: imap
+auth:
+  type: basic
+  extra_fields: [host, port, tls]
+  choices: {tls: [ssl, starttls]}
+  labels: {host: "IMAP server address", port: "Port (993 for ssl, 143 for starttls)", tls: "Encryption (ssl or starttls)", username: "Mailbox login", password: "Password or app password"}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  folders:
+    title: List folders
+    returns: list
+    item_fields: {name: "the folder's name, like INBOX"}
+    timeout_seconds: 30
+  list:
+    title: List the newest emails
+    description: The newest emails of a folder, newest first. Nothing is changed and nothing is marked as read.
+    returns: list
+    item_fields: {id: "the email's id in this folder", sender: "who sent it", subject: "the subject", date: "when it was sent", unread: "true if not read yet"}
+    params:
+      folder: {type: string, default: INBOX, description: "The folder (plain ASCII name)"}
+      limit: {type: integer, default: 20, description: "Up to 100"}
+      unread_only: {type: boolean, default: false}
+      since: {type: string, description: "Only emails from this day on, like 2026-12-01"}
+      from_contains: {type: string, description: "Keep emails whose sender has this text"}
+      subject_contains: {type: string, description: "Keep emails whose subject has this text"}
+    timeout_seconds: 60
+  read:
+    title: Read one email
+    description: The email's text (HTML turned into text), headers and a list of its attachments (names, not contents).
+    params:
+      id: {type: string, required: true, description: "An id from List the newest emails"}
+      folder: {type: string, default: INBOX}
+    timeout_seconds: 60
+  mark_seen:
+    title: Mark an email as read
+    params:
+      id: {type: string, required: true, description: "An id from List the newest emails"}
+      folder: {type: string, default: INBOX}
+    timeout_seconds: 30
+test:
+  title: Check the connection
+help:
+  - "Server address and port: from your mail provider (Gmail: imap.gmail.com, Microsoft 365: outlook.office365.com, both 993 with ssl)."
+  - "Gmail and Microsoft 365 usually need an app password (or OAuth), not the normal password. Create one in the account's security settings."
+  - "Use a mailbox made for the system (like support@yourcompany) rather than a person's own."
+  - "Soul only reads; it never deletes or moves emails. 'Mark as read' sets the read flag, nothing else."

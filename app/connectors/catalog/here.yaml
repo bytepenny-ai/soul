@@ -1,0 +1,51 @@
+# Provider: HERE Global B.V., Netherlands (Eindhoven). Checked 2026-12-05 against the restricted-country list.
+# HERE location services with an API key (apiKey in the address).
+connector: here
+version: 1
+title: HERE Maps
+description: "Addresses to coordinates, places nearby and driving routes, with HERE."
+base_url: https://geocode.search.hereapi.com/v1
+auth: {type: api_key, query_param: apiKey}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  geocode:
+    title: Find an address's location
+    returns: list
+    item_fields: {title: "the full address", position: "object: lat, lng", address: "object: city, postalCode, countryName", resultType: "houseNumber, street, locality..."}
+    url: /geocode
+    query: {q: "{{ params.address }}", limit: "{{ params.limit }}", lang: "{{ params.language }}"}
+    params:
+      address: {type: string, required: true}
+      limit: {type: integer, default: 3}
+      language: {type: string, description: "Like en or he"}
+    output: "{{ response.body.items }}"
+  discover:
+    title: Find places near a point
+    returns: list
+    item_fields: {title: "the place", position: "object: lat, lng", address: "object: label", distance: "meters away", categories: "list: name", contacts: "list: phone, www"}
+    url: https://discover.search.hereapi.com/v1/discover
+    query: {at: "{{ params.lat }},{{ params.lng }}", q: "{{ params.what }}", limit: "{{ params.limit }}"}
+    params:
+      lat: {type: number, required: true}
+      lng: {type: number, required: true}
+      what: {type: string, required: true, description: "Like pharmacy or Italian restaurant"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.items }}"
+  route:
+    title: Plan a route (time and distance)
+    url: https://router.hereapi.com/v8/routes
+    query: {transportMode: "{{ params.mode }}", origin: "{{ params.from }}", destination: "{{ params.to }}", return: summary}
+    params:
+      from: {type: string, required: true, description: "lat,lng like 32.08,34.78"}
+      to: {type: string, required: true, description: "lat,lng"}
+      mode: {type: string, default: car, description: "car, truck, pedestrian, bicycle, scooter"}
+    output: "{{ response.body.routes }}"
+test:
+  title: Check the connection
+  url: /geocode
+  query: {q: "Amsterdam", limit: 1}
+  ok_when: "{{ response.body.items }}"
+  output: "HERE answered"
+help:
+  - "At platform.here.com: Access Manager > Apps > Register new app > API Keys > Create API key. Copy it."
+help_url: https://platform.here.com/admin/apps

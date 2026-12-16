@@ -1,0 +1,58 @@
+# Provider: Lodgify, S.L., Spain (Barcelona). Checked 2026-11-29 against the restricted-country list.
+# Lodgify (vacation rental software and booking websites) with an API key (Settings > Public API). The API needs a plan
+# that includes it.
+connector: lodgify
+version: 1
+title: Lodgify
+description: "Bookings and properties of a vacation rental business in Lodgify."
+base_url: https://api.lodgify.com/v2
+auth: {type: api_key, header: X-ApiKey}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  list_bookings:
+    title: List bookings
+    returns: list
+    item_fields:
+      id: "the booking's id"
+      status: "Booked, Open, Declined, Tentative ..."
+      arrival: "date"
+      departure: "date"
+      property_id: "the property"
+      guest: "object: name, email, phone"
+      source: "the channel"
+      total_amount: "the total"
+    url: /reservations/bookings
+    query: {page: "{{ params.page }}", size: "{{ params.limit }}", stayFilter: "{{ params.stay }}"}
+    params:
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 25}
+      stay: {type: string, default: Upcoming, description: "Upcoming, Current, Historic or All"}
+    output: "{{ response.body.items }}"
+  get_booking:
+    title: Read a booking
+    url: "/reservations/bookings/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  list_properties:
+    title: List properties
+    returns: list
+    item_fields:
+      id: "the property's id"
+      name: "its name"
+      address: "its address"
+      max_guests: "number"
+    url: /properties
+    query: {page: "{{ params.page }}", size: "{{ params.limit }}"}
+    params:
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /properties
+  query: {page: 1, size: 1}
+help:
+  - "In Lodgify: Settings > Public API > generate the API key (it needs a plan that includes the API)."
+  - "Copy the key into token."
+help_url: https://docs.lodgify.com/

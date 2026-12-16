@@ -1,0 +1,35 @@
+# Provider: Lusha Systems Inc., Israel (Tel Aviv) and USA (New York). Checked 2026-11-29 against the restricted-country list.
+# Lusha (business contact and company data) with an API key (Settings > API). Each lookup uses credits.
+connector: lusha
+version: 1
+title: Lusha
+description: "Look up a person's or a company's business details to enrich a lead."
+base_url: https://api.lusha.com
+auth: {type: api_key, header: api_key}
+rate_limit: {requests: 25, per_seconds: 1}
+actions:
+  find_person:
+    title: Find a person
+    url: /v2/person
+    query: {email: "{{ params.email }}", firstName: "{{ params.first_name }}", lastName: "{{ params.last_name }}", company: "{{ params.company }}", linkedinUrl: "{{ params.linkedin_url }}"}
+    params:
+      email: {type: string, description: "Their work email"}
+      first_name: {type: string}
+      last_name: {type: string}
+      company: {type: string, description: "Their company's name, with the name"}
+      linkedin_url: {type: string}
+    output: "{{ response.body }}"
+  find_company:
+    title: Find a company
+    url: /v2/company
+    query: {domain: "{{ params.domain }}", company: "{{ params.name }}"}
+    params:
+      domain: {type: string, description: "Like acme.com"}
+      name: {type: string}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account/usage
+help:
+  - "In Lusha: Settings > API (or the Lusha API page) > copy your API key into token."
+help_url: https://docs.lusha.com/

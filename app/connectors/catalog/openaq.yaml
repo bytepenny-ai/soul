@@ -1,0 +1,37 @@
+# Provider: OpenAQ, Inc. (non-profit), USA (Washington, DC). Checked 2026-12-05 against the restricted-country list.
+# OpenAQ API v3 with an API key (explore.openaq.org > Account). Air quality measurements from stations worldwide.
+connector: openaq
+version: 1
+title: OpenAQ
+description: "Air quality measurements from monitoring stations worldwide, from OpenAQ."
+base_url: https://api.openaq.org/v3
+auth: {type: api_key, header: X-API-Key, labels: {token: API key}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  stations_near:
+    title: Find stations near a place
+    returns: list
+    item_fields: {id: "the station's id", name: "its name", locality: "the area", sensors: "what it measures"}
+    url: /locations
+    query: {coordinates: "{{ params.lat }},{{ params.lon }}", radius: "{{ params.radius }}", limit: "{{ params.limit }}"}
+    params:
+      lat: {type: number, required: true}
+      lon: {type: number, required: true}
+      radius: {type: integer, default: 10000, description: "Meters, up to 25000"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+  latest:
+    title: Read a station's latest readings
+    returns: list
+    item_fields: {sensorsId: "the sensor", value: "the reading", datetime: "when"}
+    url: "/locations/{{ params.station_id }}/latest"
+    params:
+      station_id: {type: integer, required: true}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /parameters
+  output: "OpenAQ answered"
+help:
+  - "At explore.openaq.org: sign up > Account (top right). Copy the API key."
+help_url: https://explore.openaq.org/account

@@ -1,0 +1,68 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: dv360
+version: 1
+title: Display & Video 360
+description: Advertisers and campaigns in Google Display & Video 360.
+base_url: https://displayvideo.googleapis.com/v4
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/display-video
+  authorize_params:
+    access_type: offline
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_advertisers:
+    title: List a partner's advertisers
+    returns: list
+    item_fields:
+      advertiserId: the id
+      displayName: its name
+      entityStatus: its state
+    url: /advertisers
+    query:
+      partnerId: '{{ params.partnerId }}'
+      pageSize: '{{ params.limit }}'
+    params:
+      partnerId:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      limit:
+        type: integer
+        default: 50
+    output: '{{ response.body.advertisers }}'
+  list_campaigns:
+    title: List an advertiser's campaigns
+    returns: list
+    item_fields:
+      campaignId: the id
+      displayName: its name
+      entityStatus: its state
+      campaignGoal: its goal
+    url: /advertisers/{{ params.advertiser_id }}/campaigns
+    query:
+      pageSize: '{{ params.limit }}'
+    params:
+      advertiser_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      limit:
+        type: integer
+        default: 50
+    output: '{{ response.body.campaigns }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the Display & Video 360 API.'
+help_url: https://developers.google.com/display-video/api/reference/rest/v4
+test:
+  title: Check the connection
+  url: /partners
+  query:
+    pageSize: 1

@@ -1,0 +1,44 @@
+# Provider: Elastic N.V., Netherlands (Amsterdam; headquarters in San Francisco, USA). Checked 2026-12-05 against the restricted-country list.
+# Elasticsearch REST API with an API key (Kibana > Stack Management > API keys). Elastic Cloud or your own cluster.
+connector: elasticsearch
+version: 1
+title: Elasticsearch
+description: "Search, add and list documents in Elasticsearch indexes."
+base_url: "https://{{ secret.host }}"
+auth: {type: api_key, header: Authorization, prefix: "ApiKey ", extra_fields: [host], labels: {token: API key (encoded), host: "Cluster address (like acme.es.us-east-1.aws.elastic.cloud)"}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  search:
+    title: Search an index
+    method: POST
+    url: "/{{ params.index }}/_search"
+    body: {query: "{{ params.query }}", size: "{{ params.size }}"}
+    params:
+      index: {type: string, required: true, pattern: "^[a-z0-9_.*,-]+$"}
+      query: {type: object, default: {match_all: {}}, description: 'Query DSL, like {"match": {"title": "refund"}}'}
+      size: {type: integer, default: 10}
+    output: "{{ response.body.hits.hits }}"
+  add_document:
+    title: Add a document
+    method: POST
+    url: "/{{ params.index }}/_doc"
+    body: "{{ params.document }}"
+    params:
+      index: {type: string, required: true, pattern: "^[a-z0-9_.-]+$"}
+      document: {type: object, required: true}
+    output: "{{ response.body }}"
+  list_indices:
+    title: List indexes
+    returns: list
+    item_fields: {index: "the index's name", health: "green, yellow or red", "docs.count": "documents", "store.size": "size"}
+    url: /_cat/indices
+    query: {format: json}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /
+  output: "Elasticsearch answered: {{ response.body.cluster_name }}"
+help:
+  - "In Kibana: Stack Management > Security > API keys > Create API key. Copy the encoded key."
+  - "Cluster address: the Elasticsearch endpoint without https://."
+help_url: https://www.elastic.co/guide/en/kibana/current/api-keys.html

@@ -1,0 +1,67 @@
+# Provider: Impact Tech, Inc. (impact.com), USA (Santa Barbara, California). Checked 2026-12-01 against the restricted-country list.
+connector: impact
+version: 1
+title: impact.com
+description: 'Partnership and affiliate programs in impact.com: campaigns and tracked actions (sales, leads).'
+base_url: https://api.impact.com/Advertisers/{{ secret.account_sid }}
+auth:
+  type: basic
+  extra_fields:
+  - account_sid
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      CampaignId: the id
+      CampaignName: its name
+      AdvertiserName: the brand
+    url: /Campaigns
+    headers: &id001
+      Accept: application/json
+    output: '{{ response.body.Campaigns }}'
+  list_actions:
+    title: List actions in a date range
+    returns: list
+    item_fields:
+      Id: the action's id
+      State: its status
+      Amount: sale amount
+      Payout: commission
+      EventDate: when
+      MediaPartnerName: the partner
+    url: /Actions
+    headers: *id001
+    query:
+      ActionDateStart: '{{ params.start }}'
+      ActionDateEnd: '{{ params.end }}'
+      PageSize: '{{ params.limit }}'
+      CampaignId: '{{ params.campaign_id }}'
+    params:
+      start:
+        type: string
+        required: true
+        description: ISO time, like 2026-11-01T00:00:00Z
+      end:
+        type: string
+        required: true
+        description: ISO time
+      limit:
+        type: integer
+        default: 100
+      campaign_id:
+        pick: campaigns
+        type: string
+    output: '{{ response.body.Actions }}'
+test:
+  title: Check the connection
+  url: /Campaigns
+  headers: *id001
+help:
+- 'In impact.com: your account > Settings > API. username: the Account SID; password: the Auth Token. account_sid: the same Account SID.'
+help_url: https://integrations.impact.com/
+picks:
+  campaigns: {action: list_campaigns, value: CampaignId, label: CampaignName}

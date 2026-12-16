@@ -1,0 +1,63 @@
+# Provider: Squarespace, Inc. (Acuity Scheduling), USA (New York). Checked 2026-11-29 against the restricted-country list.
+# Acuity Scheduling (online booking for services, classes and appointments) with your user id and API key (Integrations >
+# API). username: the user id, password: the API key.
+connector: acuity
+version: 1
+title: Acuity Scheduling
+description: "Appointments, calendars and appointment types of an Acuity booking page."
+base_url: https://acuityscheduling.com/api/v1
+auth: {type: basic}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_appointments:
+    title: List appointments
+    returns: list
+    item_fields:
+      id: "the appointment's id"
+      datetime: "ISO time"
+      type: "the appointment type's name"
+      firstName: "first name"
+      lastName: "last name"
+      email: "email"
+      phone: "phone"
+      canceled: "true or false"
+    url: /appointments
+    query: {minDate: "{{ params.from }}", maxDate: "{{ params.to }}", calendarID: "{{ params.calendar_id }}", max: "{{ params.limit }}", canceled: "{{ params.canceled }}"}
+    params:
+      from: {type: string, description: "A date, like 2026-12-01"}
+      to: {type: string, description: "A date"}
+      calendar_id: {type: integer}
+      limit: {type: integer, default: 50}
+      canceled: {type: boolean, default: false, description: "True: list the canceled ones"}
+    output: "{{ response.body }}"
+  get_appointment:
+    title: Read an appointment
+    url: "/appointments/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  list_appointment_types:
+    title: List appointment types
+    returns: list
+    item_fields:
+      id: "the type's id"
+      name: "its name"
+      duration: "minutes"
+      price: "its price"
+    url: /appointment-types
+    output: "{{ response.body }}"
+  cancel_appointment:
+    title: Cancel an appointment
+    method: PUT
+    url: "/appointments/{{ params.id }}/cancel"
+    body: {cancelNote: "{{ params.note }}"}
+    params:
+      id: {type: integer, required: true}
+      note: {type: string, default: ""}
+test:
+  title: Check the connection
+  url: /me
+  output: "{{ response.body.name }}"
+help:
+  - "In Acuity: Integrations > API. Copy your User ID into username and the API key into password."
+help_url: https://developers.acuityscheduling.com/reference/quick-start

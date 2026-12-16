@@ -1,0 +1,44 @@
+# Provider: Gumroad, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Gumroad's API with an application's access token (Settings > Advanced > Applications).
+connector: gumroad
+version: 1
+title: Gumroad
+description: "Products and sales in a Gumroad creator store."
+base_url: https://api.gumroad.com/v2
+auth: {type: api_key, query_param: access_token, labels: {token: Access token}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_products:
+    title: List the products
+    returns: list
+    item_fields: {id: "the product's id", name: "its name", formatted_price: "price", sales_count: "sales", published: "true when on sale", short_url: "its page"}
+    url: /products
+    output: "{{ response.body.products }}"
+  list_sales:
+    title: List sales
+    returns: list
+    item_fields: {id: "the sale's id", email: "the buyer", product_name: "what", formatted_display_price: "price", created_at: "when", refunded: "true if refunded"}
+    url: /sales
+    query: {after: "{{ params.since }}", email: "{{ params.email }}"}
+    params:
+      since: {type: string, description: "Like 2026-12-01"}
+      email: {type: string, description: "Only this buyer's"}
+    output: "{{ response.body.sales }}"
+  verify_license:
+    title: Check a license key
+    method: POST
+    url: /licenses/verify
+    body_format: form
+    body: {product_id: "{{ params.product_id }}", license_key: "{{ params.license_key }}", increment_uses_count: "false"}
+    params:
+      product_id: {type: string, required: true}
+      license_key: {type: string, required: true}
+    output: {success: "{{ response.body.success }}", uses: "{{ response.body.uses }}", purchase: "{{ response.body.purchase }}"}
+test:
+  title: Check the connection
+  url: /user
+  ok_when: "{{ response.body.success }}"
+  output: "{{ response.body.user.name }}"
+help:
+  - "In Gumroad: Settings > Advanced > Applications > Create application, then Generate access token. Copy it."
+help_url: https://app.gumroad.com/settings/advanced

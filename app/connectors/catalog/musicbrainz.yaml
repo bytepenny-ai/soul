@@ -1,0 +1,43 @@
+# Provider: MetaBrainz Foundation Inc. (non-profit), USA (San Luis Obispo, California). Checked 2026-12-05 against the restricted-country list.
+# MusicBrainz web service v2. Free and open: no sign-in (one request a second).
+connector: musicbrainz
+version: 1
+title: MusicBrainz
+description: "The open music encyclopedia: artists, albums and recordings from MusicBrainz."
+base_url: https://musicbrainz.org/ws/2
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search_artists:
+    title: Search artists
+    returns: list
+    item_fields: {id: "the artist's id", name: "their name", country: "country", type: "Person, Group...", life-span: "active years"}
+    url: /artist
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", fmt: json}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.artists }}"
+  search_recordings:
+    title: Search recordings (songs)
+    returns: list
+    item_fields: {id: "the recording's id", title: "its title", artist-credit: "by", first-release-date: "first released", length: "ms"}
+    url: /recording
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", fmt: json}
+    params:
+      query: {type: string, required: true, description: "Like recording:Yesterday AND artist:Beatles"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.recordings }}"
+  artist_albums:
+    title: List an artist's albums
+    returns: list
+    item_fields: {id: "the album's id", title: "its title", first-release-date: "first released", primary-type: "Album, Single, EP..."}
+    url: /release-group
+    query: {artist: "{{ params.artist_id }}", type: "album", limit: "{{ params.limit }}", fmt: json}
+    params:
+      artist_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.release-groups }}"
+help:
+  - "Nothing to connect: MusicBrainz is open to everyone."
+help_url: https://musicbrainz.org/doc/MusicBrainz_API

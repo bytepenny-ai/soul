@@ -1,0 +1,45 @@
+# Provider: FreeAgent Central Ltd (NatWest Group), UK (Edinburgh). Checked 2026-12-05 against the restricted-country list.
+# FreeAgent API v2 with OAuth sign-in (your own app at dev.freeagent.com).
+connector: freeagent
+version: 1
+title: FreeAgent
+description: "Invoices, contacts and bank accounts in FreeAgent, the accounting software for small businesses."
+base_url: https://api.freeagent.com/v2
+auth:
+  type: oauth2
+  authorize_url: https://api.freeagent.com/v2/approve_app
+  token_url: https://api.freeagent.com/v2/token_endpoint
+rate_limit: {requests: 120, per_seconds: 60}
+actions:
+  list_invoices:
+    title: List invoices
+    returns: list
+    item_fields: {url: "the invoice's address", reference: "its number", status: "Draft, Open, Overdue, Paid...", total_value: "total", contact: "the customer", dated_on: "date"}
+    url: /invoices
+    query: {view: "{{ params.view }}", per_page: "{{ params.limit }}"}
+    params:
+      view: {type: string, default: recent_open_or_overdue, description: "all, open, overdue, paid, recent_open_or_overdue..."}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.invoices }}"
+  list_contacts:
+    title: List contacts
+    returns: list
+    item_fields: {url: "the contact's address", organisation_name: "company", first_name: "first name", last_name: "last name", email: "email"}
+    url: /contacts
+    query: {view: active, per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.contacts }}"
+  bank_accounts:
+    title: List bank accounts and balances
+    returns: list
+    item_fields: {name: "the account's name", type: "its type", current_balance: "balance", currency: "currency"}
+    url: /bank_accounts
+    output: "{{ response.body.bank_accounts }}"
+test:
+  title: Check the connection
+  url: /company
+  output: "FreeAgent answered for {{ response.body.company.name }}"
+help:
+  - "At dev.freeagent.com: create an app, add Soul's redirect address, then paste its OAuth identifier and secret here and click Sign in."
+help_url: https://dev.freeagent.com/

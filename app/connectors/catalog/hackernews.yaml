@@ -1,0 +1,42 @@
+# Hacker News through Algolia's public search API (https://hn.algolia.com/api): no account, no key.
+connector: hackernews
+version: 1
+title: Hacker News
+description: Search Hacker News stories and comments, newest first, and read one with its comments.
+base_url: https://hn.algolia.com/api/v1
+rate_limit: {requests: 300, per_seconds: 60}
+actions:
+  search:
+    title: Search stories
+    returns: list
+    item_fields:
+      objectID: "the story's id (its page: https://news.ycombinator.com/item?id=<objectID>)"
+      title: "the story's title"
+      url: "the link it shares (empty for Ask HN)"
+      author: "who posted it"
+      points: "votes"
+      num_comments: "comments"
+      story_text: "its text, for Ask HN and Show HN (HTML)"
+      created_at: "when, ISO time"
+      created_at_i: "when, Unix time"
+    url: /search_by_date
+    query:
+      query: "{{ params.query }}"
+      tags: "{{ params.tags }}"
+      numericFilters: "{{ params.filters }}"
+      hitsPerPage: "{{ params.limit }}"
+    params:
+      query: {type: string, required: true, description: "Words to search, like LLM agents"}
+      tags: {type: string, default: story, description: "story, comment, ask_hn, show_hn"}
+      filters: {type: string, description: "Like points>50, or created_at_i>1763600000 for newer than a Unix time"}
+      limit: {type: integer, default: 20, description: "At most this many"}
+    output: "{{ response.body.hits }}"
+  get_story:
+    title: Read a story with its comments
+    url: "/items/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+", description: "The story's objectID"}
+    output: {title: "{{ response.body.title }}", url: "{{ response.body.url }}", author: "{{ response.body.author }}", points: "{{ response.body.points }}", comments: "{{ response.body.children }}"}
+help:
+  - "Nothing to connect: Hacker News search is public."
+help_url: https://hn.algolia.com/api

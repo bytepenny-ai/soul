@@ -1,0 +1,40 @@
+# Provider: Strava, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Strava API v3 with OAuth (an app from strava.com/settings/api). Reads the signed-in athlete's own data.
+connector: strava
+version: 1
+title: Strava
+description: "Your own activities and totals on Strava: runs, rides, swims."
+base_url: https://www.strava.com/api/v3
+auth:
+  type: oauth2
+  authorize_url: https://www.strava.com/oauth/authorize
+  token_url: https://www.strava.com/oauth/token
+  scopes: [read, activity:read_all]
+  scope_separator: ","
+  authorize_params: {approval_prompt: auto}
+rate_limit: {requests: 100, per_seconds: 900}
+actions:
+  list_activities:
+    title: List recent activities
+    returns: list
+    item_fields: {id: "the activity's id", name: "its name", sport_type: "Run, Ride, Swim...", distance: "meters", moving_time: "seconds", total_elevation_gain: "meters", start_date_local: "when", average_heartrate: "bpm, if recorded"}
+    url: /athlete/activities
+    query: {per_page: "{{ params.limit }}", after: "{{ params.since }}"}
+    params:
+      limit: {type: integer, default: 30}
+      since: {type: integer, description: "Only after this Unix time"}
+    output: "{{ response.body }}"
+  athlete_stats:
+    title: Read totals (recent, this year, all time)
+    url: "/athletes/{{ params.athlete_id }}/stats"
+    params:
+      athlete_id: {type: integer, required: true, description: "Your athlete id (from Test)"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /athlete
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.firstname }} {{ response.body.lastname }} ({{ response.body.id }})"
+help:
+  - "At strava.com/settings/api: create an app, with Soul's site as the Authorization Callback Domain. Copy the Client ID and Client Secret, then Sign in."
+help_url: https://www.strava.com/settings/api

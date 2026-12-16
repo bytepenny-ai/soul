@@ -1,0 +1,52 @@
+# Provider: Infobip Ltd, United Kingdom (London); headquarters in Vodnjan, Croatia. Checked 2026-12-05 against the restricted-country list.
+# Infobip's API with an API key ("App" key header) and the account's own base address (xxxxx.api.infobip.com).
+connector: infobip
+version: 1
+title: Infobip
+description: "Send SMS messages and read their delivery logs with Infobip."
+base_url: "https://{{ secret.subdomain }}.api.infobip.com"
+auth:
+  type: api_key
+  header: Authorization
+  prefix: "App "
+  extra_fields: [subdomain]
+  labels: {token: API key, subdomain: Base URL code}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /sms/2/text/advanced
+    body:
+      messages:
+        - destinations: [{to: "{{ params.to }}"}]
+          from: "{{ params.from }}"
+          text: "{{ params.text }}"
+    params:
+      to: {type: string, required: true, description: "The number with its country code, like 972501234567"}
+      from: {type: string, description: "A sender name or number your account may use"}
+      text: {type: string, required: true}
+    output: "{{ response.body.messages }}"
+  list_logs:
+    title: List sent messages and their status
+    returns: list
+    item_fields:
+      messageId: "the message's id"
+      to: "the number"
+      sentAt: "when"
+      status: "object: groupName (DELIVERED, PENDING...), description"
+      text: "the text"
+    url: /sms/1/logs
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /account/1/balance
+  ok_when: "{{ response.body.currency }}"
+  output: "{{ response.body.balance }} {{ response.body.currency }}"
+help:
+  - "In the Infobip portal, the home page shows your API key and Base URL (like abcd12.api.infobip.com)."
+  - "Base URL code: the part before .api.infobip.com (abcd12)."
+help_url: https://portal.infobip.com/

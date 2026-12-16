@@ -1,0 +1,43 @@
+# Provider: Clerk, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Clerk Backend API with a secret key (Dashboard > API keys).
+connector: clerk
+version: 1
+title: Clerk
+description: "Users and organizations of an app that signs people in with Clerk."
+base_url: https://api.clerk.com/v1
+auth: {type: bearer, labels: {token: Secret key}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_users:
+    title: Find users
+    returns: list
+    item_fields: {id: "the user's id", first_name: "first name", last_name: "last name", email_addresses: "emails", last_sign_in_at: "last sign-in (ms)"}
+    url: /users
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}", order_by: "-created_at"}
+    params:
+      query: {type: string, default: "", description: "Matches emails, names and more"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  get_user:
+    title: Read a user
+    url: "/users/{{ params.user_id }}"
+    params:
+      user_id: {type: string, required: true, pattern: "^[A-Za-z0-9_]+$"}
+    output: "{{ response.body }}"
+  list_organizations:
+    title: List organizations
+    returns: list
+    item_fields: {id: "the organization's id", name: "its name", members_count: "members"}
+    url: /organizations
+    query: {limit: "{{ params.limit }}", include_members_count: "true"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {limit: 1}
+  output: "Clerk answered"
+help:
+  - "In the Clerk Dashboard: Configure > API Keys. Copy the secret key (starts with sk_)."
+help_url: https://dashboard.clerk.com/last-active?path=api-keys

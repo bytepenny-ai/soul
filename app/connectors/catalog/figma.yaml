@@ -1,0 +1,62 @@
+# Provider: Figma, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: figma
+version: 1
+title: Figma
+description: Read Figma files, projects and comments.
+base_url: https://api.figma.com/v1
+auth:
+  type: api_key
+  header: X-Figma-Token
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  get_file:
+    title: Read a file
+    url: /files/{{ params.file_key }}
+    query:
+      depth: '{{ params.depth }}'
+    params:
+      file_key:
+        type: string
+        required: true
+        url_encode: true
+      depth:
+        type: integer
+        default: 1
+    output: '{{ response.body }}'
+  list_comments:
+    title: List a file's comments
+    returns: list
+    item_fields:
+      id: the id
+      message: the text
+      created_at: when
+      resolved_at: when resolved
+    url: /files/{{ params.file_key }}/comments
+    params:
+      file_key:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.comments }}'
+  list_projects:
+    title: List a team's projects
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /teams/{{ params.team_id }}/projects
+    params:
+      team_id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.projects }}'
+test:
+  title: Check the connection
+  url: /me
+  output: '{{ response.body.email }}'
+help:
+- 'In Figma: Settings > Security > Personal access tokens > generate.'
+help_url: https://www.figma.com/developers/api

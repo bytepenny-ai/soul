@@ -1,0 +1,41 @@
+# Provider: Monkey See Monkey Do SIA (Healthchecks.io), Latvia (Riga). Checked 2026-12-05 against the restricted-country list.
+# Healthchecks.io Management API v3 with a project's API key (Project > Settings > API access).
+connector: healthchecks
+version: 1
+title: Healthchecks.io
+description: "Cron job and scheduled task monitoring: list checks, pause them and read their history."
+base_url: https://healthchecks.io/api/v3
+auth: {type: api_key, header: X-Api-Key, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_checks:
+    title: List checks
+    returns: list
+    item_fields: {name: "the check's name", status: "up, down, grace, paused or new", last_ping: "last ping", next_ping: "expected next", ping_url: "its ping address"}
+    url: /checks/
+    query: {tag: "{{ params.tag }}"}
+    params:
+      tag: {type: string, description: "Only checks with this tag (empty: all)"}
+    output: "{{ response.body.checks }}"
+  pause:
+    title: Pause a check
+    method: POST
+    url: "/checks/{{ params.check_id }}/pause"
+    params:
+      check_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  flips:
+    title: Read when a check went up or down
+    returns: list
+    item_fields: {timestamp: "when", up: "1 up, 0 down"}
+    url: "/checks/{{ params.check_id }}/flips/"
+    params:
+      check_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /checks/
+  output: "Healthchecks.io answered"
+help:
+  - "In Healthchecks.io: your project > Settings > API Access > Create API key. Copy it."
+help_url: https://healthchecks.io/docs/api/

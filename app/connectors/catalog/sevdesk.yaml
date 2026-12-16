@@ -1,0 +1,60 @@
+# Provider: sevDesk GmbH, Germany (Offenburg). Checked 2026-12-01 against the restricted-country list.
+connector: sevdesk
+version: 1
+title: sevDesk
+description: Contacts and invoices in sevDesk accounting.
+base_url: https://my.sevdesk.de/api/v1
+auth:
+  type: api_key
+  header: Authorization
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      id: the id
+      name: company name
+      surename: first name
+      familyname: last name
+    url: /Contact
+    query:
+      limit: '{{ params.limit }}'
+      depth: '{{ params.depth }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+      depth:
+        type: integer
+        default: 0
+    output: '{{ response.body.objects }}'
+  list_invoices:
+    title: List the invoices
+    returns: list
+    item_fields:
+      id: the id
+      invoiceNumber: its number
+      sumGross: total
+      status: state
+      invoiceDate: date
+    url: /Invoice
+    query:
+      limit: '{{ params.limit }}'
+      status: '{{ params.status }}'
+    params:
+      limit: *id001
+      status:
+        type: string
+        description: 100 draft, 200 open, 1000 paid
+    output: '{{ response.body.objects }}'
+test:
+  title: Check the connection
+  url: /Contact
+  query:
+    limit: 1
+help:
+- 'In sevDesk: Settings > Users > your user > API token.'
+help_url: https://api.sevdesk.de/

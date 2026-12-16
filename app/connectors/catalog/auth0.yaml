@@ -1,0 +1,56 @@
+# Provider: Okta, Inc. (Auth0), USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Auth0 Management API v2 with a machine-to-machine app's client id and secret, for a token.
+connector: auth0
+version: 1
+title: Auth0
+description: "Users and sign-in logs of an Auth0 tenant."
+base_url: "https://{{ secret.host }}/api/v2"
+auth:
+  type: session
+  extra_fields: [host]
+  labels: {host: "Tenant domain (like acme.us.auth0.com)"}
+  session:
+    url: "https://{{ secret.host }}/oauth/token"
+    method: POST
+    body: {grant_type: client_credentials, client_id: "{{ secret.client_id }}", client_secret: "{{ secret.client_secret }}", audience: "https://{{ secret.host }}/api/v2/"}
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 80000
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  find_users:
+    title: Find users
+    returns: list
+    item_fields: {user_id: "the user's id", email: "email", name: "name", last_login: "last sign-in", logins_count: "sign-ins"}
+    url: /users
+    query: {q: "{{ params.query }}", search_engine: v3, per_page: "{{ params.limit }}"}
+    params:
+      query: {type: string, default: "", description: "Lucene query, like email:\"anna@acme.test\""}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  users_by_email:
+    title: Find users by email
+    url: /users-by-email
+    query: {email: "{{ params.email }}"}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body }}"
+  logs:
+    title: Read the latest log events
+    returns: list
+    item_fields: {date: "when", type: "the event code", description: "what happened", user_name: "who", ip: "from where"}
+    url: /logs
+    query: {q: "{{ params.query }}", per_page: "{{ params.limit }}", sort: "date:-1"}
+    params:
+      query: {type: string, default: "", description: "Like type:f (failed logins)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {per_page: 1}
+  output: "Auth0 answered"
+help:
+  - "In Auth0: Applications > Create Application > Machine to Machine, authorized for the Auth0 Management API with read:users and read:logs."
+  - "Copy the domain, client ID and client secret."
+help_url: https://auth0.com/docs/secure/tokens/access-tokens/management-api-access-tokens

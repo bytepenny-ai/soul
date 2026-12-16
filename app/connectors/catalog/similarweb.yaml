@@ -1,0 +1,28 @@
+# Provider: Similarweb Ltd, Israel (Tel Aviv). Checked 2026-11-29 against the restricted-country list.
+# Similarweb (website traffic data) with an API key (Account > API management). Reading costs data credits.
+connector: similarweb
+version: 1
+title: Similarweb
+description: "Estimated visits to any website: to watch a market, a competitor or a client's site."
+base_url: https://api.similarweb.com/v1
+auth: {type: api_key, query_param: api_key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  visits:
+    title: Visits to a website
+    url: "/website/{{ params.domain }}/total-traffic-and-engagement/visits"
+    query: {country: "{{ params.country }}", granularity: "{{ params.granularity }}", start_date: "{{ params.start }}", end_date: "{{ params.end }}", main_domain_only: false, format: json}
+    params:
+      domain: {type: string, required: true, pattern: "[A-Za-z0-9.\\-]+", description: "Like acme.com, without www or https"}
+      start: {type: string, required: true, description: "A month, like 2026-01"}
+      end: {type: string, required: true, description: "A month, like 2026-10"}
+      country: {type: string, default: world, description: "world, or an ISO code like us or il"}
+      granularity: {type: string, default: monthly, description: "daily, weekly or monthly"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: https://api.similarweb.com/user-capabilities  # not under /v1
+help:
+  - "In Similarweb: Account > API management, and copy the API key into token."
+  - "Reads use the data credits of your plan."
+help_url: https://developers.similarweb.com/reference

@@ -1,0 +1,49 @@
+# Provider: Moosend (a Sitecore company), Greece (Athens). Checked 2026-12-01 against the restricted-country list.
+connector: moosend
+version: 1
+title: Moosend
+description: Email lists and subscribers in Moosend.
+base_url: https://api.moosend.com/v3
+auth:
+  type: api_key
+  query_param: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_lists:
+    title: List the mailing lists
+    returns: list
+    item_fields:
+      ID: the id
+      Name: its name
+      ActiveMemberCount: subscribers
+    url: /lists.json
+    output: '{{ response.body.Context.MailingLists }}'
+  subscribe:
+    title: Add a subscriber to a list
+    method: POST
+    url: /subscribers/{{ params.list_id }}/subscribe.json
+    body:
+      Email: '{{ params.email }}'
+      Name: '{{ params.name }}'
+    params:
+      list_id:
+        pick: lists
+        type: string
+        required: true
+        url_encode: true
+      email:
+        type: string
+        required: true
+      name:
+        type: string
+    output: '{{ response.body.Context }}'
+test:
+  title: Check the connection
+  url: /lists.json
+help:
+- 'In Moosend: Settings > API key.'
+help_url: https://moosend.com/api-docs/
+picks:
+  lists: {action: list_lists, value: ID, label: Name}

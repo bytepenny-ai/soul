@@ -1,0 +1,64 @@
+# Provider: Strapi Solutions SAS, France (Paris); open source, so a customer's own server is common. Checked 2026-11-29 against the restricted-country list.
+# Strapi (a headless CMS over a database, cloud or self-hosted) with an API token (Settings > API Tokens). host: your
+# Strapi address without https://. collection: the API id (plural) of one collection, like articles: Test reads it.
+connector: strapi
+version: 1
+title: Strapi
+description: "Entries of Strapi collections: find, read, add, change, delete. For tickets, contacts or content."
+base_url: "https://{{ secret.host }}/api"
+auth: {type: bearer, extra_fields: [host, collection]}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_entries:
+    title: Find entries of a collection
+    returns: list
+    item_fields:
+      id: "the entry's id"
+      documentId: "its document id (Strapi 5)"
+      attributes: "object: the fields (Strapi 4; in Strapi 5 they sit beside id)"
+    url: "/{{ params.collection }}"
+    query: "{{ params.query }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The collection's API id, plural, like articles"}
+      query: {type: object, description: "Like {\"filters[status][$eq]\": \"open\", \"pagination[pageSize]\": 25, \"sort\": \"createdAt:desc\"}"}
+    output: "{{ response.body.data }}"
+  get_entry:
+    title: Read an entry
+    url: "/{{ params.collection }}/{{ params.id }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The id (Strapi 4) or document id (Strapi 5)"}
+    output: "{{ response.body.data }}"
+  create_entry:
+    title: Add an entry
+    method: POST
+    url: "/{{ params.collection }}"
+    body: {data: "{{ params.fields }}"}
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true}
+    output: "{{ response.body.data }}"
+  update_entry:
+    title: Change an entry
+    method: PUT
+    url: "/{{ params.collection }}/{{ params.id }}"
+    body: {data: "{{ params.fields }}"}
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true, description: "Only the fields to change"}
+    output: "{{ response.body.data }}"
+  delete_entry:
+    title: Delete an entry
+    method: DELETE
+    url: "/{{ params.collection }}/{{ params.id }}"
+    params:
+      collection: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+test:
+  title: Check the connection
+  url: "/{{ secret.collection }}?pagination[pageSize]=1"
+help:
+  - "In Strapi: Settings > API Tokens > Create new API Token (Full access, or Custom with the collections you need)."
+  - "Copy the token into token, your Strapi address into host, and one collection's API id (like articles) into collection."
+help_url: https://docs.strapi.io/dev-docs/api/rest

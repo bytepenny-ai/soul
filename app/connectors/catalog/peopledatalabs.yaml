@@ -1,0 +1,53 @@
+# Provider: People Data Labs, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# People Data Labs (people and company data) with an API key (dashboard.peopledatalabs.com > API keys). Each match
+# uses credits of your plan.
+connector: peopledatalabs
+version: 1
+title: People Data Labs
+description: "Fill in a person's or a company's details from an email, a name or a website."
+base_url: https://api.peopledatalabs.com/v5
+auth: {type: api_key, header: X-Api-Key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  enrich_person:
+    title: Read a person
+    url: /person/enrich
+    query: {email: "{{ params.email }}", name: "{{ params.name }}", company: "{{ params.company }}", profile: "{{ params.profile }}", min_likelihood: "{{ params.min_likelihood }}"}
+    params:
+      email: {type: string}
+      name: {type: string, description: "A full name (use with company)"}
+      company: {type: string}
+      profile: {type: string, description: "A profile address"}
+      min_likelihood: {type: integer, default: 6, description: "1 to 10: how sure the match must be"}
+    output: "{{ response.body.data }}"
+  enrich_company:
+    title: Read a company
+    url: /company/enrich
+    query: {website: "{{ params.website }}", name: "{{ params.name }}", min_likelihood: "{{ params.min_likelihood }}"}
+    params:
+      website: {type: string, description: "Like acme.com"}
+      name: {type: string}
+      min_likelihood: {type: integer, default: 6}
+    output: "{{ response.body }}"
+  search_people:
+    title: Search for people
+    returns: list
+    item_fields:
+      full_name: "their name"
+      job_title: "their title"
+      job_company_name: "their company"
+      linkedin_url: "their profile"
+    url: /person/search
+    query: {sql: "{{ params.sql }}", size: "{{ params.limit }}"}
+    params:
+      sql: {type: string, required: true, description: "A query, like SELECT * FROM person WHERE job_title_role='sales' AND location_country='israel'"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /company/enrich
+  query: {website: peopledatalabs.com}
+  accept_status: [402, 404]
+help:
+  - "At dashboard.peopledatalabs.com: API keys > copy your key into token."
+help_url: https://docs.peopledatalabs.com/docs/quickstart

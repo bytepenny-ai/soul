@@ -1,0 +1,55 @@
+# Provider: Gong.io, Inc., USA (San Francisco), main R&D in Israel (Ramat Gan). Checked 2026-11-29 against the restricted-country list.
+# Gong (sales calls) with an API key pair (Company settings > Ecosystem > API > Create). username: the access key,
+# password: its secret. Your Gong API address is on that page: most accounts use api.gong.io.
+connector: gong
+version: 1
+title: Gong
+description: "Recorded sales calls, who was on them and their transcripts."
+base_url: https://api.gong.io/v2
+auth: {type: basic}
+rate_limit: {requests: 3, per_seconds: 1}
+actions:
+  list_calls:
+    title: List calls
+    returns: list
+    item_fields:
+      id: "the call's id"
+      title: "its title"
+      started: "ISO time"
+      duration: "seconds"
+      direction: "Inbound or Outbound"
+      url: "its page in Gong"
+    url: /calls
+    query: {fromDateTime: "{{ params.from }}", toDateTime: "{{ params.to }}", cursor: "{{ params.cursor }}"}
+    params:
+      from: {type: string, description: "ISO time, like 2026-11-01T00:00:00Z"}
+      to: {type: string, description: "ISO time"}
+      cursor: {type: string, description: "The next page's cursor from an earlier call"}
+    output: "{{ response.body.calls }}"
+  get_transcripts:
+    title: Read the transcripts of calls
+    method: POST
+    url: /calls/transcript
+    body: {filter: {callIds: "{{ params.call_ids }}"}}
+    params:
+      call_ids: {type: array, required: true, description: "Call ids, like [\"7782342274025937895\"]"}
+    output: "{{ response.body.callTranscripts }}"
+  list_users:
+    title: List users
+    returns: list
+    item_fields:
+      id: "the user's id"
+      emailAddress: "email"
+      firstName: "first name"
+      lastName: "last name"
+      active: "true or false"
+    url: /users
+    output: "{{ response.body.users }}"
+test:
+  title: Check the connection
+  url: /users
+  query: {limit: 1}
+help:
+  - "In Gong (as a technical administrator): Company settings > Ecosystem > API > Create."
+  - "Copy the access key into username and its secret into password. The secret is shown only once."
+help_url: https://help.gong.io/apidocs

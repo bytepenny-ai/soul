@@ -1,0 +1,41 @@
+# Soul as a systemd service: starts at boot and comes back by itself after a crash.
+#
+# It runs as the `pairing` user, like pAIring and Matricxon: one user for every BytePenny service, so support
+# (SSH as `pairing`, no sudo) can update Soul and read its logs. Install to /opt/soul as that user:
+#
+#   sudo mkdir -p /opt/soul && sudo chown pairing: /opt/soul
+#   (copy the code into /opt/soul as pairing: the repo is private, so rsync it or use a read-only deploy key)
+#   sudo -iu pairing sh -c 'cd /opt/soul && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'
+#
+# A development machine: set User to your own user and the three paths to your code folder. Then:
+#
+#   sudo cp scripts/soul.service /etc/systemd/system/soul.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now soul
+#
+# Afterwards use systemctl, not scripts/start.sh / stop.sh (the two would start a second copy):
+#   systemctl status soul          # running?
+#   sudo systemctl restart soul    # after new code or a changed data/.env
+#   journalctl -u soul -f          # its output (data/logs/soul.log is used by scripts/start.sh only)
+#
+# Soul starts sealed unless auto-unseal is on (pAIring > Soul > Overview > Unseal automatically). On a customer's
+# server prefer the passphrase (pAIring's "unseal all") or Vault transit: the key file (data/unseal.key) unlocks the
+# vault for anyone who can read it, and that includes anything running as `pairing`.
+
+[Unit]
+Description=Soul: agents, AI gateway and integrations
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pairing
+WorkingDirectory=/opt/soul
+ExecStart=/opt/soul/.venv/bin/python /opt/soul/run.py
+Restart=on-failure
+RestartSec=5
+# Gives the worker time to finish bookkeeping on stop.
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,97 @@
+# Shipped wording of each system's emails, in English. {words} in braces are filled in when the email is sent.
+helpdesk:
+  confirmation:
+    subject: "We received your request ({ticket})"
+    text: |
+      Hello {name},
+
+      Thank you for contacting us. Your request "{subject}" is ticket {ticket}. We will answer by email.
+
+      {from_name}
+  reply:
+    subject: "Re: {subject} ({ticket})"
+    text: |
+      {reply}
+
+      {from_name}
+      Ticket {ticket}
+  resolved:
+    subject: "Your request is resolved ({ticket})"
+    text: |
+      Hello,
+
+      Your request "{subject}" ({ticket}) is marked as resolved. If you still need help, answer this email and we will look again.
+
+      {from_name}
+crm:
+  lead_received:
+    subject: "Thank you for contacting us"
+    text: |
+      Hello {name},
+
+      Thank you for your message. We have received it and will get back to you soon.
+
+      {from_name}
+  team_alert:
+    subject: "New lead: {name}"
+    text: |
+      A new lead has arrived.
+
+      Name: {name}
+      Email: {email}
+      Phone: {phone}
+      Company: {company}
+      Source: {source}
+
+      Message:
+      {message}
+
+      It is in your CRM as a new deal.
+  follow_up:
+    subject: "{subject}"
+    text: |
+      Hello {name},
+
+      {text}
+
+      {from_name}
+  sequence_1:
+    subject: "Following up: {subject}"
+    text: |
+      Hello {name},
+
+      I wanted to follow up on my last email. Is this something {company} would like to look at? A short answer is enough, and I'm happy to send more details.
+
+      {from_name}
+
+      If you'd rather not get these emails, reply STOP and you won't hear from us again.
+  sequence_2:
+    subject: "Any thoughts? {subject}"
+    text: |
+      Hello {name},
+
+      I know things get busy, so here is a quick nudge. If now isn't the right time, just tell me and I'll check back later.
+
+      {from_name}
+
+      If you'd rather not get these emails, reply STOP and you won't hear from us again.
+  sequence_3:
+    subject: "Last note: {subject}"
+    text: |
+      Hello {name},
+
+      This is my last follow-up for now. If it becomes useful later, simply answer this email and I'll pick it up from there.
+
+      {from_name}
+
+      If you'd rather not get these emails, reply STOP and you won't hear from us again.
+  digest:
+    subject: "Follow-ups due: {count}"
+    text: |
+      These deals need a follow-up today or are overdue:
+
+      {list}
+
+      Open the CRM dashboard to work through them.
+
+      {from_name}

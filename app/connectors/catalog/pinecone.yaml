@@ -1,0 +1,60 @@
+# Provider: Pinecone Systems, Inc., USA (New York). Checked 2026-12-01 against the restricted-country list.
+connector: pinecone
+version: 1
+title: Pinecone
+description: Search a Pinecone vector index by meaning.
+base_url: https://{{ secret.host }}
+auth:
+  type: api_key
+  header: Api-Key
+  extra_fields:
+  - host
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  query:
+    title: Find the nearest vectors
+    returns: list
+    item_fields:
+      id: the record's id
+      score: how close
+      metadata: object
+    method: POST
+    url: /query
+    headers:
+      X-Pinecone-API-Version: 2024-07
+    body:
+      vector: '{{ params.vector }}'
+      topK: '{{ params.top_k }}'
+      includeMetadata: true
+      namespace: '{{ params.namespace }}'
+    params:
+      vector:
+        type: array
+        required: true
+        description: The numbers of the question's embedding
+      top_k:
+        type: integer
+        default: 5
+      namespace:
+        type: string
+    output: '{{ response.body.matches }}'
+  stats:
+    title: Index statistics
+    method: POST
+    url: /describe_index_stats
+    headers:
+      X-Pinecone-API-Version: 2024-07
+    body: {}
+    output: '{{ response.body }}'
+help:
+- 'At app.pinecone.io: API keys > copy a key into token. host: your index''s host (shown on the index page), without https://.'
+help_url: https://docs.pinecone.io/reference/api/introduction
+test:
+  title: Check the connection
+  method: POST
+  url: /describe_index_stats
+  headers:
+    X-Pinecone-API-Version: 2024-07
+  body: {}

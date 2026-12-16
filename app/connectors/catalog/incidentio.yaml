@@ -1,0 +1,45 @@
+# Provider: Incident Industries Ltd (incident.io), United Kingdom (London). Checked 2026-12-05 against the restricted-country list.
+# incident.io's API with an API key (Settings > API keys).
+connector: incidentio
+version: 1
+title: incident.io
+description: "Declare and follow incidents in incident.io."
+base_url: https://api.incident.io
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 1200, per_seconds: 60}
+actions:
+  list_incidents:
+    title: List incidents
+    returns: list
+    item_fields: {id: "the incident's id", reference: "like INC-123", name: "its title", incident_status: "object: name, category", severity: "object: name", created_at: "when", permalink: "link"}
+    url: /v2/incidents
+    query: {page_size: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.incidents }}"
+  declare:
+    title: Declare an incident
+    method: POST
+    url: /v2/incidents
+    body: {idempotency_key: "{{ params.key }}", name: "{{ params.title }}", summary: "{{ params.summary }}", severity_id: "{{ params.severity_id }}", visibility: public, mode: "{{ params.mode }}"}
+    params:
+      key: {type: string, required: true, description: "A unique text, so a retry doesn't declare it twice"}
+      title: {type: string, required: true}
+      summary: {type: string}
+      severity_id: {type: string, required: true, description: "From List severities"}
+      mode: {type: string, default: standard, description: "standard, or test to try it out"}
+    output: {id: "{{ response.body.incident.id }}", permalink: "{{ response.body.incident.permalink }}"}
+  list_severities:
+    title: List severities
+    returns: list
+    item_fields: {id: "the severity's id", name: "its name", rank: "its order"}
+    url: /v1/severities
+    output: "{{ response.body.severities }}"
+test:
+  title: Check the connection
+  url: /v1/identity
+  ok_when: "{{ response.body.identity }}"
+  output: "{{ response.body.identity.name }}"
+help:
+  - "In incident.io: Settings > API keys > Add new, with the permissions you need (view and create incidents). Copy the key."
+help_url: https://app.incident.io/settings/api-keys

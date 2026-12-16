@@ -1,0 +1,41 @@
+# Provider: Civo Ltd, UK (London). Checked 2026-12-05 against the restricted-country list.
+# Civo API v2 with an API key (Settings > Profile > Security).
+connector: civo
+version: 1
+title: Civo
+description: "Instances and Kubernetes clusters on Civo, the cloud provider."
+base_url: https://api.civo.com/v2
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_instances:
+    title: List instances
+    returns: list
+    item_fields: {id: "the instance's id", hostname: "its name", status: "ACTIVE, SHUTOFF...", size: "its size", public_ip: "its address"}
+    url: /instances
+    query: {region: "{{ params.region }}"}
+    params:
+      region: {type: string, default: LON1, description: "LON1, NYC1, FRA1, PHX1..."}
+    output: "{{ response.body.items }}"
+  list_kubernetes:
+    title: List Kubernetes clusters
+    returns: list
+    item_fields: {id: "the cluster's id", name: "its name", status: "its status", kubernetes_version: "version", ready: "true when ready"}
+    url: /kubernetes/clusters
+    query: {region: "{{ params.region }}"}
+    params:
+      region: {type: string, default: LON1}
+    output: "{{ response.body.items }}"
+  regions:
+    title: List regions
+    returns: list
+    item_fields: {code: "the region's code", name: "its name", country: "its country"}
+    url: /regions
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /quota
+  output: "Civo answered"
+help:
+  - "In the Civo dashboard: Settings > Profile > Security. Copy the API key."
+help_url: https://dashboard.civo.com/security

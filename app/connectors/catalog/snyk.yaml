@@ -1,0 +1,47 @@
+# Provider: Snyk Limited, United Kingdom (London) and USA (Boston). Checked 2026-12-01 against the restricted-country list.
+connector: snyk
+version: 1
+title: Snyk
+description: Security projects and issues in Snyk.
+base_url: https://api.snyk.io/v1
+auth:
+  type: api_key
+  header: Authorization
+  prefix: 'token '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_orgs:
+    title: List the organizations
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      slug: slug
+    url: /orgs
+    output: '{{ response.body.orgs }}'
+  list_projects:
+    title: List an organization's projects
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      type: its kind
+      issueCountBySeverity: 'object: counts'
+    method: POST
+    url: /org/{{ params.org_id }}/projects
+    body: {}
+    params:
+      org_id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.projects }}'
+test:
+  title: Check the connection
+  url: /user/me
+  output: '{{ response.body.username }}'
+help:
+- 'At app.snyk.io: Account settings > General > API token.'
+help_url: https://docs.snyk.io/snyk-api

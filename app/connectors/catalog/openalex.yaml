@@ -1,0 +1,63 @@
+# Provider: OurResearch (OpenAlex), USA (non-profit). Checked 2026-12-01 against the restricted-country list.
+connector: openalex
+version: 1
+title: OpenAlex
+description: Search scholarly papers, authors and institutions in OpenAlex.
+base_url: https://api.openalex.org
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  search_works:
+    title: Search papers
+    returns: list
+    item_fields:
+      id: its id
+      title: its title
+      publication_year: year
+      cited_by_count: citations
+      doi: its DOI
+    url: /works
+    headers: &id001
+      User-Agent: Soul (https://bytepenny.com)
+    query:
+      search: '{{ params.search }}'
+      per-page: '{{ params.limit }}'
+      filter: '{{ params.filter }}'
+    params:
+      search:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+      filter:
+        type: string
+        description: Like from_publication_date:2025-01-01
+    output: '{{ response.body.results }}'
+  search_authors:
+    title: Search authors
+    returns: list
+    item_fields:
+      id: its id
+      display_name: their name
+      works_count: papers
+      cited_by_count: citations
+    url: /authors
+    headers: *id001
+    query:
+      search: '{{ params.search }}'
+      per-page: '{{ params.limit }}'
+    params:
+      search:
+        type: string
+        required: true
+      limit:
+        type: integer
+        default: 10
+    output: '{{ response.body.results }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://docs.openalex.org/

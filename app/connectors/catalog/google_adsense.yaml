@@ -1,0 +1,65 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: google_adsense
+version: 1
+title: Google AdSense
+description: Earnings and performance reports of a publisher's AdSense account.
+base_url: https://adsense.googleapis.com/v2
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/adsense.readonly
+  authorize_params:
+    access_type: offline
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List the accounts
+    returns: list
+    item_fields:
+      name: like accounts/pub-123
+      displayName: its name
+    url: /accounts
+    output: '{{ response.body.accounts }}'
+  report:
+    title: An earnings report
+    url: /{{ params.account }}/reports:generate
+    query:
+      dateRange: '{{ params.date_range }}'
+      metrics: '{{ params.metrics }}'
+      dimensions: '{{ params.dimensions }}'
+    params:
+      account:
+        pick: accounts
+        type: string
+        required: true
+        description: Like accounts/pub-1234567890
+        pattern: accounts/pub-[0-9]+
+      date_range:
+        type: string
+        default: LAST_7_DAYS
+        description: TODAY, YESTERDAY, LAST_7_DAYS, MONTH_TO_DATE...
+      metrics:
+        type: array
+        default:
+        - ESTIMATED_EARNINGS
+        - IMPRESSIONS
+        - CLICKS
+      dimensions:
+        type: array
+        default:
+        - DATE
+    output: '{{ response.body }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the AdSense Management API.'
+help_url: https://developers.google.com/adsense/management/reference/rest/v2/accounts.reports/generate
+picks:
+  accounts: {action: list_accounts, value: name, label: displayName}
+test:
+  title: Check the connection
+  url: /accounts

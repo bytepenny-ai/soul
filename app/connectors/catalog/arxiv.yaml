@@ -1,0 +1,25 @@
+# Provider: Cornell University (arXiv), USA (Ithaca, New York). Checked 2026-12-05 against the restricted-country list.
+# arXiv's public API (an Atom feed): no account needed. arXiv asks for at most one call every three seconds.
+connector: arxiv
+version: 1
+title: arXiv
+description: "Search research papers (preprints) on arXiv."
+base_url: https://export.arxiv.org/api
+auth: {type: none}
+rate_limit: {requests: 1, per_seconds: 3}
+actions:
+  search:
+    title: Search papers
+    returns: list
+    item_fields: {title: "the title", link: "its page", summary: "the abstract", published: "when", author: "the authors"}
+    url: /query
+    read_as: feed
+    query: {search_query: "{{ params.query }}", max_results: "{{ params.limit }}", sortBy: "{{ params.sort }}", sortOrder: descending}
+    params:
+      query: {type: string, required: true, description: "Like all:\"large language model\" or cat:cs.CL AND ti:retrieval"}
+      limit: {type: integer, default: 10}
+      sort: {type: string, default: submittedDate, description: "relevance, lastUpdatedDate or submittedDate"}
+    output: "{{ response.body }}"
+help:
+  - "Nothing to connect: arXiv is public. Thank you to arXiv for use of its open access interoperability."
+help_url: https://info.arxiv.org/help/api/

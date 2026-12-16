@@ -1,0 +1,60 @@
+# Provider: Elastic Inc. (doing business as Close), USA (remote-first; registered in Delaware). Checked 2026-12-05 against the restricted-country list.
+# Close's API with an API key as username and an empty password (Settings > Developer > API Keys).
+connector: close
+version: 1
+title: Close
+description: "Leads, contacts, opportunities and activities in Close CRM."
+base_url: https://api.close.com/api/v1
+auth: {type: basic, labels: {username: API key, password: "Leave empty"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_leads:
+    title: Find leads
+    returns: list
+    item_fields: {id: "the lead's id", display_name: "the company", status_label: "its status", contacts: "list: name, emails, phones", date_updated: "when"}
+    url: /lead/
+    query: {query: "{{ params.query }}", _limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, description: "Close's search, like email:dana@acme.com or name:Acme"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  create_lead:
+    title: Add a lead with a contact
+    method: POST
+    url: /lead/
+    body:
+      name: "{{ params.company }}"
+      contacts: [{name: "{{ params.name }}", emails: [{email: "{{ params.email }}"}], phones: [{phone: "{{ params.phone }}"}]}]
+    params:
+      company: {type: string, required: true}
+      name: {type: string}
+      email: {type: string}
+      phone: {type: string}
+    output: {id: "{{ response.body.id }}"}
+  add_note:
+    title: Add a note to a lead
+    method: POST
+    url: /activity/note/
+    body: {lead_id: "{{ params.lead_id }}", note: "{{ params.text }}"}
+    params:
+      lead_id: {type: string, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.id }}"}
+  list_opportunities:
+    title: List opportunities
+    returns: list
+    item_fields: {id: "the opportunity's id", lead_name: "the lead", status_label: "Active, Won, Lost...", value: "in cents", date_won: "date"}
+    url: /opportunity/
+    query: {status_type: "{{ params.status }}", _limit: "{{ params.limit }}"}
+    params:
+      status: {type: string, description: "active, won or lost"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /me/
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.first_name }} {{ response.body.last_name }}"
+help:
+  - "In Close: Settings > Developer > API Keys > + New API Key. Copy it into username; leave the password empty."
+help_url: https://app.close.com/settings/developer/api-keys/

@@ -1,0 +1,51 @@
+# Provider: Vercel Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Vercel (website hosting) with an access token (Account settings > Tokens).
+connector: vercel
+version: 1
+title: Vercel
+description: "Projects and deployments on Vercel: see what is live and what failed."
+base_url: https://api.vercel.com
+auth: {type: bearer}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_projects:
+    title: List projects
+    returns: list
+    item_fields:
+      id: "the project's id"
+      name: "its name"
+      framework: "like nextjs"
+      updatedAt: "Unix time in milliseconds"
+    url: /v9/projects
+    query: {limit: "{{ params.limit }}", teamId: "{{ params.team_id }}"}
+    params:
+      limit: {type: integer, default: 25}
+      team_id: {type: string, description: "A team's id, when the project belongs to a team"}
+    output: "{{ response.body.projects }}"
+  list_deployments:
+    title: List deployments
+    returns: list
+    item_fields:
+      uid: "the deployment's id"
+      name: "the project"
+      url: "its address"
+      state: "READY, ERROR, BUILDING, QUEUED, CANCELED"
+      created: "Unix time in milliseconds"
+    url: /v6/deployments
+    query: {projectId: "{{ params.project_id }}", state: "{{ params.state }}", limit: "{{ params.limit }}", teamId: "{{ params.team_id }}"}
+    params:
+      project_id: {type: string, description: "Only this project's", pick: projects}
+      state: {type: string, description: "Like ERROR or READY"}
+      limit: {type: integer, default: 20}
+      team_id: {type: string}
+    output: "{{ response.body.deployments }}"
+test:
+  title: Check the connection
+  url: /v2/user
+  output: "{{ response.body.user.username }}"
+help:
+  - "In Vercel: your picture > Settings > Tokens > Create."
+  - "Copy the token into token."
+help_url: https://vercel.com/docs/rest-api
+picks:
+  projects: {action: list_projects, value: id, label: name}

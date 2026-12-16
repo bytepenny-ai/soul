@@ -1,0 +1,56 @@
+# Provider: Bird B.V. (SparkPost), Netherlands (Amsterdam). Checked 2026-12-01 against the restricted-country list.
+connector: sparkpost
+version: 1
+title: SparkPost
+description: Send email and list templates with SparkPost (Bird), for transactional mail.
+base_url: https://api.sparkpost.com/api/v1
+auth:
+  type: api_key
+  header: Authorization
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /transmissions
+    body:
+      recipients:
+      - address: '{{ params.to }}'
+      content:
+        from: '{{ params.from }}'
+        subject: '{{ params.subject }}'
+        text: '{{ params.text }}'
+    params:
+      to:
+        type: string
+        required: true
+      from:
+        type: string
+        required: true
+        description: A sender on a verified domain
+      subject:
+        type: string
+        required: true
+      text:
+        type: string
+        required: true
+    output: '{{ response.body.results }}'
+  list_templates:
+    title: List the templates
+    returns: list
+    item_fields:
+      id: the template's id
+      name: its name
+      last_update_time: when it changed
+    url: /templates
+    output: '{{ response.body.results }}'
+test:
+  title: Check the connection
+  url: /account
+  output: '{{ response.body.results.company_name }}'
+help:
+- 'In SparkPost: Account > API keys > create a key with Transmissions and Templates access. EU accounts use api.eu.sparkpost.com (ask us to change
+  the address).'
+help_url: https://developers.sparkpost.com/api/

@@ -1,0 +1,55 @@
+# Provider: Unity Technologies (Unity Ads), USA (San Francisco, California). Checked 2026-12-01 against the restricted-country list.
+connector: unity_ads
+version: 1
+title: Unity Ads
+description: Earnings and ad performance of games in Unity Ads (monetization stats).
+base_url: https://monetization.api.unity.com
+auth:
+  type: api_key
+  query_param: apikey
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  stats:
+    title: Monetization stats
+    url: /stats/v1/operate/organizations/{{ params.organization_id }}
+    query:
+      fields: '{{ params.fields }}'
+      scale: '{{ params.scale }}'
+      start: '{{ params.start }}'
+      end: '{{ params.end }}'
+      groupBy: '{{ params.group_by }}'
+    params:
+      organization_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      fields:
+        type: string
+        default: adrequest_count,start_count,view_count,revenue_sum
+      scale:
+        type: string
+        default: day
+      start:
+        type: string
+        required: true
+        description: ISO time, like 2026-11-01T00:00:00Z
+      end:
+        type: string
+        required: true
+        description: ISO time
+      group_by:
+        type: string
+        default: game
+    output: '{{ response.body }}'
+help:
+- 'In the Unity Dashboard: Monetization > Settings > API management > create an API key. organization_id: your Unity organization''s id.'
+help_url: https://services.docs.unity.com/
+test:
+  title: Check the connection
+  url: /stats/v1/operate/organizations/0
+  accept_status:
+  - 400
+  - 403
+  - 404

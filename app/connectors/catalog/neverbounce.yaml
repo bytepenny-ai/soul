@@ -1,0 +1,24 @@
+# Provider: NeverBounce (a ZoomInfo company), USA (St. Louis, Missouri). Checked 2026-12-01 against the restricted-country list.
+# NeverBounce (email verification) with an API key (app.neverbounce.com > Apps > API). Each check uses a credit.
+connector: neverbounce
+version: 1
+title: NeverBounce
+description: "Check that an email address is valid and safe to send to."
+base_url: https://api.neverbounce.com/v4
+auth: {type: api_key, query_param: key}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  check_email:
+    title: Check an email address
+    url: /single/check
+    query: {email: "{{ params.email }}", address_info: "1", credits_info: "1"}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account/info
+  output: "{{ response.body.credits_info.paid_credits_remaining }} credits"
+help:
+  - "At app.neverbounce.com: Apps > Custom Integration (API) > create an app and copy its key into token."
+help_url: https://developers.neverbounce.com/docs/getting-started

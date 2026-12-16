@@ -1,0 +1,49 @@
+# Provider: Klarna Bank AB (publ), Sweden (Stockholm). Checked 2026-12-05 against the restricted-country list.
+# Klarna's order management API with API credentials (username and password from the Merchant portal).
+connector: klarna
+version: 1
+title: Klarna
+description: "Read, capture and refund Klarna orders."
+base_url: "https://{{ secret.region_host }}"
+auth:
+  type: basic
+  extra_fields: [region_host]
+  choices: {region_host: [api.klarna.com, api-na.klarna.com, api-oc.klarna.com, api.playground.klarna.com, api-na.playground.klarna.com]}
+  labels: {username: API username, password: API password, region_host: "Region (Europe: api.klarna.com)"}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  get_order:
+    title: Read an order
+    url: "/ordermanagement/v1/orders/{{ params.order_id }}"
+    params:
+      order_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: {status: "{{ response.body.status }}", order_amount: "{{ response.body.order_amount }}", captured_amount: "{{ response.body.captured_amount }}", refunded_amount: "{{ response.body.refunded_amount }}", merchant_reference1: "{{ response.body.merchant_reference1 }}"}
+  capture:
+    title: Capture an order (charge it)
+    method: POST
+    url: "/ordermanagement/v1/orders/{{ params.order_id }}/captures"
+    body: {captured_amount: "{{ params.amount_minor }}", description: "{{ params.description }}"}
+    params:
+      order_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      amount_minor: {type: integer, required: true, description: "In the smallest unit, like 1050 for 10.50"}
+      description: {type: string}
+    output: "Captured"
+  refund:
+    title: Refund an order
+    method: POST
+    url: "/ordermanagement/v1/orders/{{ params.order_id }}/refunds"
+    body: {refunded_amount: "{{ params.amount_minor }}", description: "{{ params.description }}"}
+    params:
+      order_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      amount_minor: {type: integer, required: true}
+      description: {type: string}
+    output: "Refunded"
+test:
+  title: Check the connection
+  url: /ordermanagement/v1/orders/00000000-0000-0000-0000-000000000000
+  accept_status: [404]
+  output: "Klarna accepted the login"
+help:
+  - "In the Klarna Merchant portal: Settings > Klarna API keys > Generate new Klarna API key. Copy the username (UID) and password."
+  - "Region: Europe api.klarna.com, North America api-na, Oceania api-oc; playground addresses for tests."
+help_url: https://portal.klarna.com/

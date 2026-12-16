@@ -1,0 +1,49 @@
+# Provider: AssemblyAI, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: assemblyai
+version: 1
+title: AssemblyAI
+description: Turn a recording at a web address into text with AssemblyAI.
+base_url: https://api.assemblyai.com/v2
+auth:
+  type: api_key
+  header: authorization
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  create_transcript:
+    title: Start a transcription
+    method: POST
+    url: /transcript
+    body:
+      audio_url: '{{ params.audio_url }}'
+      language_code: '{{ params.language_code }}'
+      speaker_labels: '{{ params.speaker_labels }}'
+    params:
+      audio_url:
+        type: string
+        required: true
+      language_code:
+        type: string
+        default: en
+      speaker_labels:
+        type: boolean
+        default: false
+    output: '{{ response.body }}'
+  get_transcript:
+    title: Read a transcription
+    url: /transcript/{{ params.id }}
+    params:
+      id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+help:
+- 'At assemblyai.com/dashboard: copy your API key into token.'
+help_url: https://www.assemblyai.com/docs/api-reference
+test:
+  title: Check the connection
+  url: /transcript
+  query:
+    limit: 1

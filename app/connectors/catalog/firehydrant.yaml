@@ -1,0 +1,46 @@
+# Provider: FireHydrant, Inc., USA (New York, New York). Checked 2026-12-05 against the restricted-country list.
+# FireHydrant API with a bot token (Settings > API keys).
+connector: firehydrant
+version: 1
+title: FireHydrant
+description: "Open and read incidents in FireHydrant, the incident management platform."
+base_url: https://api.firehydrant.io/v1
+auth: {type: bearer, labels: {token: API key (bot token)}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_incidents:
+    title: List incidents
+    returns: list
+    item_fields: {id: "the incident's id", name: "its name", current_milestone: "its stage", severity: "its severity", created_at: "when"}
+    url: /incidents
+    query: {per_page: "{{ params.limit }}", status: "{{ params.status }}"}
+    params:
+      limit: {type: integer, default: 20}
+      status: {type: string, description: "open or closed (empty: all)"}
+    output: "{{ response.body.data }}"
+  create_incident:
+    title: Declare an incident
+    method: POST
+    url: /incidents
+    body: {name: "{{ params.name }}", summary: "{{ params.summary }}", severity: "{{ params.severity }}"}
+    params:
+      name: {type: string, required: true}
+      summary: {type: string, default: ""}
+      severity: {type: string, default: SEV3, description: "Like SEV1, SEV2, SEV3"}
+    output: "{{ response.body }}"
+  add_note:
+    title: Add a note to an incident
+    method: POST
+    url: "/incidents/{{ params.incident_id }}/notes"
+    body: {body: "{{ params.text }}"}
+    params:
+      incident_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      text: {type: string, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /ping
+  output: "FireHydrant answered"
+help:
+  - "In FireHydrant: Settings > API Keys > Create new key. Copy it."
+help_url: https://app.firehydrant.io/organizations/bots

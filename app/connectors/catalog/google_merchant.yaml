@@ -1,0 +1,53 @@
+# Provider: Google LLC, USA (Mountain View, California). Checked 2026-12-01 against the restricted-country list.
+connector: google_merchant
+version: 1
+title: Google Merchant Center
+description: Accounts and product listings in Google Merchant Center (for Shopping ads).
+base_url: https://merchantapi.googleapis.com
+auth:
+  type: oauth2
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scopes:
+  - https://www.googleapis.com/auth/content
+  authorize_params:
+    access_type: offline
+    prompt: consent
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List the accounts
+    returns: list
+    item_fields:
+      name: like accounts/123
+      accountName: its name
+    url: /accounts/v1/accounts
+    output: '{{ response.body.accounts }}'
+  list_products:
+    title: List an account's products
+    returns: list
+    item_fields:
+      name: its path
+      offerId: your id for it
+      productAttributes: 'object: title, price, link'
+    url: /products/v1/accounts/{{ params.account_id }}/products
+    query:
+      pageSize: '{{ params.limit }}'
+    params:
+      account_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      limit:
+        type: integer
+        default: 20
+    output: '{{ response.body.products }}'
+help:
+- 'In Google Cloud console (APIs & Services): enable the API, create an OAuth client (Web application) with Soul''s redirect address, then give
+  its Client ID and Secret here. Enable the Merchant API.'
+help_url: https://developers.google.com/merchant/api/reference/rest
+test:
+  title: Check the connection
+  url: /accounts/v1/accounts

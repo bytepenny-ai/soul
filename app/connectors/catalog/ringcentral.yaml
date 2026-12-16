@@ -1,0 +1,52 @@
+# Provider: RingCentral, Inc., USA (Belmont, California). Checked 2026-12-05 against the restricted-country list.
+# RingCentral REST API with OAuth sign-in (authorization code with PKCE). Texts and the call log of the signed-in user.
+connector: ringcentral
+version: 1
+title: RingCentral
+description: "Send texts and read the call log from RingCentral's business phone system."
+base_url: https://platform.ringcentral.com/restapi/v1.0
+auth:
+  type: oauth2
+  authorize_url: https://platform.ringcentral.com/restapi/oauth/authorize
+  token_url: https://platform.ringcentral.com/restapi/oauth/token
+  client_auth: basic
+rate_limit: {requests: 40, per_seconds: 60}
+actions:
+  send_sms:
+    title: Send a text message
+    method: POST
+    url: /account/~/extension/~/sms
+    body: {from: {phoneNumber: "{{ params.from }}"}, to: [{phoneNumber: "{{ params.to }}"}], text: "{{ params.text }}"}
+    params:
+      from: {type: string, required: true, description: "Your RingCentral number, like +16505550100"}
+      to: {type: string, required: true}
+      text: {type: string, required: true}
+    output: "{{ response.body }}"
+  call_log:
+    title: Read the call log
+    returns: list
+    item_fields: {startTime: "when", direction: "Inbound or Outbound", result: "how it ended", duration: "seconds", from: "the caller", to: "who was called"}
+    url: /account/~/extension/~/call-log
+    query: {dateFrom: "{{ params.from_date }}", perPage: "{{ params.limit }}"}
+    params:
+      from_date: {type: string, description: "Like 2026-12-01T00:00:00Z (empty: the last day)"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.records }}"
+  list_messages:
+    title: Read recent messages
+    returns: list
+    item_fields: {id: "the message's id", type: "SMS, Fax, VoiceMail...", direction: "Inbound or Outbound", subject: "its text", creationTime: "when"}
+    url: /account/~/extension/~/message-store
+    query: {messageType: "{{ params.type }}", perPage: "{{ params.limit }}"}
+    params:
+      type: {type: string, default: SMS}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.records }}"
+test:
+  title: Check the connection
+  url: /account/~/extension/~
+  output: "RingCentral answered for {{ response.body.name }}"
+help:
+  - "In the RingCentral Developer Console: create a REST API app with 3-legged OAuth, permissions SMS, Read Call Log and Read Messages."
+  - "Add Soul's redirect address to the app, then paste its client ID and secret here and click Sign in."
+help_url: https://developers.ringcentral.com/console

@@ -1,0 +1,63 @@
+# Provider: Yelp Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+# Yelp Fusion API with an API key (yelp.com/developers > Create app). Yelp shows at most three review excerpts per
+# business and asks for attribution.
+connector: yelp
+version: 1
+title: Yelp
+description: "Find businesses (restaurants, hotels, services) on Yelp and read their rating and review excerpts."
+base_url: https://api.yelp.com/v3
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search_businesses:
+    title: Search for businesses
+    returns: list
+    item_fields:
+      id: "the business's id"
+      name: "its name"
+      rating: "stars, 1 to 5"
+      review_count: "how many reviews"
+      price: "$ to $$$$"
+      location: "object: address, city"
+      phone: "its phone number"
+      url: "its Yelp page"
+    url: /businesses/search
+    query: {term: "{{ params.term }}", location: "{{ params.location }}", categories: "{{ params.categories }}", sort_by: "{{ params.sort }}", limit: "{{ params.limit }}", open_now: "{{ params.open_now }}"}
+    params:
+      term: {type: string, description: "What to look for, like hotel or vegan"}
+      location: {type: string, required: true, description: "A place, like Tel Aviv or 10 Main St, Austin"}
+      categories: {type: string, description: "Yelp categories, comma-separated, like hotels,bnb"}
+      sort: {type: string, description: "best_match, rating, review_count or distance"}
+      limit: {type: integer, default: 20}
+      open_now: {type: boolean}
+    output: "{{ response.body.businesses }}"
+  get_business:
+    title: Read a business
+    url: "/businesses/{{ params.id }}"
+    params:
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body }}"
+  list_reviews:
+    title: Read a business's review excerpts
+    returns: list
+    item_fields:
+      id: "the review's id"
+      rating: "1 to 5"
+      text: "an excerpt"
+      time_created: "when"
+      user: "object: name"
+    url: "/businesses/{{ params.id }}/reviews"
+    query: {limit: "{{ params.limit }}", sort_by: "{{ params.sort }}"}
+    params:
+      id: {type: string, required: true, url_encode: true}
+      limit: {type: integer, default: 3}
+      sort: {type: string, description: "yelp_sort or newest"}
+    output: "{{ response.body.reviews }}"
+test:
+  title: Check the connection
+  url: /businesses/search
+  query: {location: "New York", limit: 1}
+  output: "{{ response.body.total }} businesses"
+help:
+  - "At yelp.com/developers: Manage App > Create new app, then copy its API Key into token."
+help_url: https://docs.developer.yelp.com/docs/fusion-authentication

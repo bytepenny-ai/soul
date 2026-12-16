@@ -1,0 +1,44 @@
+# Provider: LevelBlue (formerly AT&T Cybersecurity; AlienVault OTX), USA (Dallas, Texas). Checked 2026-12-05 against the restricted-country list.
+# AlienVault Open Threat Exchange API with an OTX key (otx.alienvault.com > Settings).
+connector: otx
+version: 1
+title: AlienVault OTX
+description: "Threat intelligence on IP addresses, domains and files from the AlienVault Open Threat Exchange."
+base_url: https://otx.alienvault.com/api/v1
+auth: {type: api_key, header: X-OTX-API-KEY, labels: {token: OTX key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  check_ip:
+    title: Check an IP address
+    url: "/indicators/IPv4/{{ params.ip }}/general"
+    params:
+      ip: {type: string, required: true, pattern: "^[0-9.]+$"}
+    output: "{{ response.body }}"
+  check_domain:
+    title: Check a domain
+    url: "/indicators/domain/{{ params.domain }}/general"
+    params:
+      domain: {type: string, required: true, pattern: "^[a-z0-9.-]+\\.[a-z]{2,}$"}
+    output: "{{ response.body }}"
+  check_file:
+    title: Check a file hash
+    url: "/indicators/file/{{ params.hash }}/general"
+    params:
+      hash: {type: string, required: true, pattern: "^[0-9a-fA-F]{32,64}$"}
+    output: "{{ response.body }}"
+  subscribed_pulses:
+    title: Read the latest threat reports you follow
+    returns: list
+    item_fields: {id: "the pulse's id", name: "its title", description: "what it is about", created: "when", tags: "tags"}
+    url: /pulses/subscribed
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.results }}"
+test:
+  title: Check the connection
+  url: /users/me
+  output: "OTX answered for {{ response.body.username }}"
+help:
+  - "At otx.alienvault.com: Settings > OTX Key. Copy it."
+help_url: https://otx.alienvault.com/settings

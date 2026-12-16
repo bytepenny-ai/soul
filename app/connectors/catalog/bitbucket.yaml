@@ -1,0 +1,79 @@
+# Provider: Atlassian Pty Ltd (Bitbucket), Australia (Sydney) and USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: bitbucket
+version: 1
+title: Bitbucket
+description: Repositories and pull requests in Bitbucket Cloud.
+base_url: https://api.bitbucket.org/2.0
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_workspaces:
+    title: List my workspaces
+    returns: list
+    item_fields:
+      slug: "its name in addresses"
+      name: "its name"
+    url: /workspaces
+    query: {pagelen: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.values }}"
+  list_repos:
+    title: List a workspace's repositories
+    returns: list
+    item_fields:
+      slug: its name in addresses
+      full_name: workspace/repo
+      is_private: true if private
+    url: /repositories/{{ params.workspace }}
+    query:
+      pagelen: '{{ params.limit }}'
+    params:
+      workspace:
+        pick: workspaces
+        type: string
+        required: true
+        url_encode: true
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.values }}'
+  list_pull_requests:
+    title: List a repository's pull requests
+    returns: list
+    item_fields:
+      id: its number
+      title: its title
+      state: its state
+      author: 'object: display_name'
+    url: /repositories/{{ params.workspace }}/{{ params.repo }}/pullrequests
+    query:
+      state: '{{ params.state }}'
+      pagelen: '{{ params.limit }}'
+    params:
+      workspace:
+        pick: workspaces
+        type: string
+        required: true
+        url_encode: true
+      repo:
+        type: string
+        required: true
+        url_encode: true
+      state:
+        type: string
+        default: OPEN
+      limit: *id001
+    output: '{{ response.body.values }}'
+test:
+  title: Check the connection
+  url: /user
+  output: '{{ response.body.display_name }}'
+help:
+- 'In Bitbucket: Personal settings > App passwords > create one (read access). username: your Bitbucket username; password: the app password.'
+help_url: https://developer.atlassian.com/cloud/bitbucket/rest/
+picks:
+  workspaces: {action: list_workspaces, value: slug, label: name}

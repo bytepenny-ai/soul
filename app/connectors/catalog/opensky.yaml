@@ -1,0 +1,64 @@
+# Provider: OpenSky Network (association), Switzerland (Bern). Checked 2026-12-01 against the restricted-country list.
+connector: opensky
+version: 1
+title: OpenSky
+description: Live aircraft positions and airport arrivals from the OpenSky Network.
+base_url: https://opensky-network.org/api
+auth:
+  type: none
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  states:
+    title: Aircraft in an area
+    url: /states/all
+    query:
+      lamin: '{{ params.lamin }}'
+      lomin: '{{ params.lomin }}'
+      lamax: '{{ params.lamax }}'
+      lomax: '{{ params.lomax }}'
+    params:
+      lamin:
+        type: number
+        required: true
+      lomin:
+        type: number
+        required: true
+      lamax:
+        type: number
+        required: true
+      lomax:
+        type: number
+        required: true
+    output: '{{ response.body }}'
+  arrivals:
+    title: Arrivals at an airport
+    returns: list
+    item_fields:
+      icao24: the aircraft
+      callsign: its flight
+      estDepartureAirport: from
+      lastSeen: a Unix time
+    url: /flights/arrival
+    query:
+      airport: '{{ params.airport }}'
+      begin: '{{ params.begin }}'
+      end: '{{ params.end }}'
+    params:
+      airport:
+        type: string
+        required: true
+        description: An ICAO code, like LLBG
+      begin:
+        type: integer
+        required: true
+        description: A Unix time
+      end:
+        type: integer
+        required: true
+        description: Up to 2 days after begin
+    output: '{{ response.body }}'
+help:
+  - "No account is needed: add a step and use it. The service is public and free, so keep the number of requests modest."
+help_url: https://openskynetwork.github.io/opensky-api/rest.html

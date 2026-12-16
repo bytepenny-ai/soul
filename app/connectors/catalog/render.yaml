@@ -1,0 +1,49 @@
+# Provider: Render Services, Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Render (app hosting) with an API key (Account settings > API keys).
+connector: render
+version: 1
+title: Render
+description: "Services and deploys on Render: see what is running, and start a deploy."
+base_url: https://api.render.com/v1
+auth: {type: bearer}
+rate_limit: {requests: 30, per_seconds: 60}
+actions:
+  list_services:
+    title: List services
+    returns: list
+    item_fields:
+      service: "object: id, name, type, suspended, serviceDetails (its address)"
+      cursor: "to read the next page"
+    url: /services
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+  list_deploys:
+    title: List a service's deploys
+    returns: list
+    item_fields:
+      deploy: "object: id, status, createdAt, finishedAt, commit"
+    url: "/services/{{ params.service_id }}/deploys"
+    query: {limit: "{{ params.limit }}"}
+    params:
+      service_id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "Like srv-abc123"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body }}"
+  deploy:
+    title: Start a deploy
+    method: POST
+    url: "/services/{{ params.service_id }}/deploys"
+    body: {clearCache: "{{ params.clear_cache }}"}
+    params:
+      service_id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      clear_cache: {type: string, default: do_not_clear, description: "clear or do_not_clear"}
+    output: {id: "{{ response.body.id }}", status: "{{ response.body.status }}"}
+test:
+  title: Check the connection
+  url: /owners
+  query: {limit: 1}
+help:
+  - "In Render: Account settings > API Keys > Create API Key."
+  - "Copy the key into token."
+help_url: https://render.com/docs/api

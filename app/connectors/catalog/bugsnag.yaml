@@ -1,0 +1,41 @@
+# Provider: SmartBear Software Inc. (BugSnag), USA (Somerville, Massachusetts). Checked 2026-12-05 against the restricted-country list.
+# BugSnag Data Access API with a personal auth token (Settings > My account > Personal auth tokens).
+connector: bugsnag
+version: 1
+title: BugSnag
+description: "Projects and errors from BugSnag error monitoring."
+base_url: https://api.bugsnag.com
+auth: {type: api_key, header: Authorization, prefix: "token ", labels: {token: Personal auth token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_organizations:
+    title: List your organizations
+    returns: list
+    item_fields: {id: "the organization's id", name: "its name"}
+    url: /user/organizations
+    output: "{{ response.body }}"
+  list_projects:
+    title: List an organization's projects
+    returns: list
+    item_fields: {id: "the project's id", name: "its name", open_error_count: "open errors", type: "its platform"}
+    url: "/organizations/{{ params.organization_id }}/projects"
+    params:
+      organization_id: {type: string, required: true, pattern: "^[0-9a-f]{24}$"}
+    output: "{{ response.body }}"
+  list_errors:
+    title: List a project's errors
+    returns: list
+    item_fields: {id: "the error's id", error_class: "its class", message: "its message", events: "times seen", last_seen: "last seen", status: "open, fixed..."}
+    url: "/projects/{{ params.project_id }}/errors"
+    query: {sort: last_seen, per_page: "{{ params.limit }}"}
+    params:
+      project_id: {type: string, required: true, pattern: "^[0-9a-f]{24}$"}
+      limit: {type: integer, default: 30}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /user
+  output: "BugSnag answered for {{ response.body.email }}"
+help:
+  - "In BugSnag: Settings > My Account > Personal auth tokens > Generate new token. Copy it."
+help_url: https://app.bugsnag.com/settings/my-account

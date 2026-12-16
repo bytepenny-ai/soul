@@ -1,0 +1,60 @@
+# Provider: Freshworks Inc., USA (San Mateo, California); large team in India. Checked 2026-12-05 against the restricted-country list.
+# Freshservice API v2 with an agent's API key as username and X as password.
+connector: freshservice
+version: 1
+title: Freshservice
+description: "IT service desk tickets and requesters in Freshservice."
+base_url: "https://{{ secret.domain }}.freshservice.com/api/v2"
+auth: {type: basic, extra_fields: [domain], labels: {username: API key, password: "X (any letter)", domain: Account name}}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_tickets:
+    title: List recent tickets
+    returns: list
+    item_fields:
+      id: "the ticket's id"
+      subject: "the subject"
+      status: "2 open, 3 pending, 4 resolved, 5 closed"
+      priority: "1 low to 4 urgent"
+      requester_id: "who asked"
+      created_at: "when"
+    url: /tickets
+    query: {per_page: "{{ params.limit }}", order_type: desc}
+    params:
+      limit: {type: integer, default: 30}
+    output: "{{ response.body.tickets }}"
+  get_ticket:
+    title: Read a ticket
+    url: "/tickets/{{ params.id }}"
+    params:
+      id: {type: integer, required: true}
+    output: "{{ response.body.ticket }}"
+  create_ticket:
+    title: Open a ticket
+    method: POST
+    url: /tickets
+    body: {subject: "{{ params.subject }}", description: "{{ params.text }}", email: "{{ params.email }}", priority: "{{ params.priority }}", status: 2}
+    params:
+      subject: {type: string, required: true}
+      text: {type: string, required: true, description: "HTML is allowed"}
+      email: {type: string, required: true, description: "The requester's email"}
+      priority: {type: integer, default: 1, description: "1 low, 2 medium, 3 high, 4 urgent"}
+    output: {id: "{{ response.body.ticket.id }}"}
+  add_note:
+    title: Add a private note to a ticket
+    method: POST
+    url: "/tickets/{{ params.id }}/notes"
+    body: {body: "{{ params.text }}", private: true}
+    params:
+      id: {type: integer, required: true}
+      text: {type: string, required: true}
+    output: {id: "{{ response.body.conversation.id }}"}
+test:
+  title: Check the connection
+  url: /tickets
+  query: {per_page: 1}
+  output: "Freshservice answered"
+help:
+  - "In Freshservice: your profile picture > Profile Settings. Copy Your API Key into username and type X as password."
+  - "Account name: the part before .freshservice.com."
+help_url: https://support.freshservice.com/support/solutions/articles/50000000306

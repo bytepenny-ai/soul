@@ -1,0 +1,48 @@
+# Provider: Buildkite Pty Ltd, Australia (Melbourne). Checked 2026-12-05 against the restricted-country list.
+# Buildkite REST API v2 with an API access token.
+connector: buildkite
+version: 1
+title: Buildkite
+description: "Pipelines and builds on Buildkite CI; start a build."
+base_url: "https://api.buildkite.com/v2/organizations/{{ secret.organization }}"
+auth: {type: bearer, extra_fields: [organization], labels: {token: API access token, organization: Organization slug}}
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  list_builds:
+    title: List recent builds
+    returns: list
+    item_fields: {number: "build number", state: "passed, failed, running...", branch: "branch", message: "the commit message", web_url: "link", pipeline: "object: name", created_at: "when"}
+    url: /builds
+    query: {per_page: "{{ params.limit }}", state: "{{ params.state }}", branch: "{{ params.branch }}"}
+    params:
+      limit: {type: integer, default: 20}
+      state: {type: string, description: "running, passed, failed..."}
+      branch: {type: string}
+    output: "{{ response.body }}"
+  start_build:
+    title: Start a build
+    method: POST
+    url: "/pipelines/{{ params.pipeline }}/builds"
+    body: {commit: "{{ params.commit }}", branch: "{{ params.branch }}", message: "{{ params.message }}"}
+    params:
+      pipeline: {type: string, required: true, pattern: "^[a-z0-9-]{1,100}$", description: "The pipeline's slug"}
+      branch: {type: string, default: main}
+      commit: {type: string, default: HEAD}
+      message: {type: string, default: "Started from Soul"}
+    output: {number: "{{ response.body.number }}", web_url: "{{ response.body.web_url }}"}
+  list_pipelines:
+    title: List the pipelines
+    returns: list
+    item_fields: {slug: "its slug", name: "its name", repository: "the repository", default_branch: "branch"}
+    url: /pipelines
+    query: {per_page: 100}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: https://api.buildkite.com/v2/access-token
+  ok_when: "{{ response.body.uuid }}"
+  output: "Buildkite answered"
+help:
+  - "In Buildkite: Personal Settings > API Access Tokens > New API Access Token, with read_builds, write_builds and read_pipelines. Copy it."
+  - "Organization slug: the part after buildkite.com/ in your address."
+help_url: https://buildkite.com/user/api-access-tokens

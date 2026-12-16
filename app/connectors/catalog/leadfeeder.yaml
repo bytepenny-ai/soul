@@ -1,0 +1,55 @@
+# Provider: Dealfront Group GmbH (Leadfeeder), Germany (Karlsruhe). Checked 2026-12-01 against the restricted-country list.
+connector: leadfeeder
+version: 1
+title: Leadfeeder
+description: Companies that visited your website (and from which ad), from Leadfeeder.
+base_url: https://api.leadfeeder.com
+auth:
+  type: api_key
+  header: Authorization
+  prefix: Token token=
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List my accounts
+    returns: list
+    item_fields:
+      id: the id to use below
+      attributes: 'object: name'
+    url: /accounts
+    output: '{{ response.body.data }}'
+  list_leads:
+    title: List the visiting companies
+    returns: list
+    item_fields:
+      id: the id
+      attributes: 'object: name, first_visit_date, last_visit_date, visits'
+    url: /accounts/{{ params.account_id }}/leads
+    query:
+      start_date: '{{ params.start_date }}'
+      end_date: '{{ params.end_date }}'
+    params:
+      account_id:
+        pick: accounts
+        type: string
+        required: true
+        url_encode: true
+      start_date:
+        type: string
+        required: true
+        description: Like 2026-11-01
+      end_date:
+        type: string
+        required: true
+        description: Like 2026-11-01
+    output: '{{ response.body.data }}'
+test:
+  title: Check the connection
+  url: /accounts
+help:
+- 'In Leadfeeder: Settings > Personal > API tokens > create a token.'
+help_url: https://www.leadfeeder.com/contact/
+picks:
+  accounts: {action: list_accounts, value: id, label: attributes.name}

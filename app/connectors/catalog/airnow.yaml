@@ -1,0 +1,48 @@
+# Provider: U.S. Environmental Protection Agency (AirNow), USA (Washington, D.C.). Checked 2026-12-01 against the restricted-country list.
+# AirNow, US air quality, with a free API key (docs.airnowapi.org > Log in > Request an AirNow API Account).
+connector: airnow
+version: 1
+title: AirNow
+description: "Current air quality in a US place by zip code, for health and outdoor-activity advice."
+base_url: https://www.airnowapi.org/aq
+auth: {type: api_key, query_param: API_KEY}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  current_by_zip:
+    title: Current air quality by zip code
+    returns: list
+    item_fields:
+      ParameterName: "what is measured, like PM2.5 or O3"
+      AQI: "the index (0 to 500)"
+      Category: "object: Name, like Good or Unhealthy"
+      ReportingArea: "the place"
+    url: /observation/zipCode/current/
+    query: {format: "application/json", zipCode: "{{ params.zip }}", distance: "{{ params.distance }}"}
+    params:
+      zip: {type: string, required: true, pattern: "[0-9]+"}
+      distance: {type: integer, default: 25, description: "Miles to look around"}
+    output: "{{ response.body }}"
+  forecast_by_zip:
+    title: Air quality forecast by zip code
+    returns: list
+    item_fields:
+      DateForecast: "the day"
+      ParameterName: "what is measured"
+      AQI: "the expected index"
+      Category: "object: Name"
+    url: /forecast/zipCode/
+    query: {format: "application/json", zipCode: "{{ params.zip }}", distance: "{{ params.distance }}"}
+    params:
+      zip: {type: string, required: true, pattern: "[0-9]+"}
+      distance: {type: integer, default: 25}
+    output: "{{ response.body }}"
+help:
+  - "At docs.airnowapi.org: request an AirNow API account, confirm the email and copy the key into token."
+help_url: https://docs.airnowapi.org/
+test:
+  title: Check the connection
+  url: /observation/zipCode/current/
+  query:
+    format: application/json
+    zipCode: '10001'
+    distance: 25

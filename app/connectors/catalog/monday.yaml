@@ -1,0 +1,46 @@
+# monday.com with a personal API token (Avatar > Developers > My access tokens). Its API is GraphQL.
+connector: monday
+version: 1
+title: monday.com
+description: Boards and items in monday.com.
+base_url: https://api.monday.com/v2
+auth: {type: api_key}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  create_item:
+    title: Create an item
+    method: POST
+    url: ""
+    headers: {API-Version: "2025-04"}
+    body:
+      query: "mutation ($board: ID!, $name: String!, $values: JSON) { create_item (board_id: $board, item_name: $name, column_values: $values) { id } }"
+      variables:
+        board: "{{ params.board_id }}"
+        name: "{{ params.name }}"
+        values: {$json: "{{ params.columns }}"}
+    params:
+      board_id: {type: string, required: true}
+      name: {type: string, required: true}
+      columns: {type: object, default: {}, description: "Column values by column id"}
+    ok_when: "{{ response.body.data }}"
+    output: {id: "{{ response.body.data.create_item.id }}"}
+  graphql:
+    title: Run a GraphQL query
+    method: POST
+    url: ""
+    headers: {API-Version: "2025-04"}
+    body: {query: "{{ params.query }}", variables: "{{ params.variables }}"}
+    params:
+      query: {type: string, required: true}
+      variables: {type: object, default: {}}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  method: POST
+  url: ""
+  headers: {API-Version: "2025-04"}
+  body: {query: "{ me { name } }"}
+  output: "{{ response.body.data.me.name }}"
+help:
+  - "In monday.com: your profile picture > Developers > My access tokens > Show."
+  - "Copy the token into token. It acts as you and sees the boards you can see."

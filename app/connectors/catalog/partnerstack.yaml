@@ -1,0 +1,58 @@
+# Provider: PartnerStack Inc., Canada (Toronto). Checked 2026-12-01 against the restricted-country list.
+connector: partnerstack
+version: 1
+title: PartnerStack
+description: Partnerships and transactions of a partner program in PartnerStack.
+base_url: https://api.partnerstack.com/api
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_partnerships:
+    title: List the partnerships
+    returns: list
+    item_fields:
+      key: its key
+      company: object
+      status: its state
+      created_at: when
+    url: /v2/partnerships
+    query:
+      limit: '{{ params.limit }}'
+      starting_after: '{{ params.starting_after }}'
+    params:
+      limit:
+        type: integer
+        default: 50
+      starting_after:
+        type: string
+    output: '{{ response.body.data.items }}'
+  list_transactions:
+    title: List the transactions
+    returns: list
+    item_fields:
+      key: its key
+      amount: amount
+      currency: currency
+      created_at: when
+    url: /v2/transactions
+    query:
+      limit: '{{ params.limit }}'
+      starting_after: '{{ params.starting_after }}'
+    params:
+      limit:
+        type: integer
+        default: 50
+      starting_after:
+        type: string
+    output: '{{ response.body.data.items }}'
+test:
+  title: Check the connection
+  url: /v2/partnerships
+  query:
+    limit: 1
+help:
+- 'In PartnerStack: Settings > Integrations > API keys. username: the public key; password: the secret key.'
+help_url: https://docs.partnerstack.com/

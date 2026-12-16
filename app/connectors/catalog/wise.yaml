@@ -1,0 +1,53 @@
+# Provider: Wise Payments Ltd (Wise plc), United Kingdom (London). Checked 2026-12-01 against the restricted-country list.
+# Wise (international business accounts and transfers) with a personal API token (Settings > Integrations and tools >
+# API tokens). Personal tokens read balances and rates; they cannot send transfers.
+connector: wise
+version: 1
+title: Wise
+description: "Read a Wise account's balances and live exchange rates."
+base_url: https://api.wise.com
+auth: {type: bearer}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_profiles:
+    title: List the profiles (personal and business)
+    returns: list
+    item_fields:
+      id: "the profile's id, to use in the other actions"
+      type: "PERSONAL or BUSINESS"
+    url: /v2/profiles
+    output: "{{ response.body }}"
+  list_balances:
+    title: List a profile's balances
+    returns: list
+    item_fields:
+      id: "the balance's id"
+      currency: "its currency"
+      amount: "object: value and currency"
+    url: "/v4/profiles/{{ params.profile_id }}/balances"
+    query: {types: STANDARD}
+    params:
+      profile_id: {type: integer, required: true, pick: profiles}
+    output: "{{ response.body }}"
+  exchange_rate:
+    title: The exchange rate between two currencies
+    returns: list
+    item_fields:
+      source: "the currency you have"
+      target: "the currency you want"
+      rate: "how many of the target for one of the source"
+      time: "when"
+    url: /v1/rates
+    query: {source: "{{ params.source }}", target: "{{ params.target }}"}
+    params:
+      source: {type: string, required: true, description: "A currency code, like EUR"}
+      target: {type: string, required: true, description: "Like ILS"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /v2/profiles
+help:
+  - "In Wise: Settings > Integrations and tools > API tokens > create a token (read only)."
+help_url: https://docs.wise.com/api-docs/api-reference
+picks:
+  profiles: {action: list_profiles, value: id, label: type}

@@ -1,0 +1,43 @@
+# Pipedrive with your API token (Personal preferences > API).
+connector: pipedrive
+version: 1
+title: Pipedrive
+description: People and deals in Pipedrive.
+base_url: https://api.pipedrive.com/v1
+auth: {type: api_key, query_param: api_token}
+rate_limit: {requests: 80, per_seconds: 2}
+actions:
+  create_person:
+    title: Create a person
+    method: POST
+    url: /persons
+    body: {name: "{{ params.name }}", email: "{{ params.email }}", phone: "{{ params.phone }}"}
+    params:
+      name: {type: string, required: true}
+      email: {type: string}
+      phone: {type: string}
+    output: {id: "{{ response.body.data.id }}"}
+  find_persons:
+    title: Find people
+    url: /persons/search
+    query: {term: "{{ params.term }}"}
+    params:
+      term: {type: string, required: true}
+    output: "{{ response.body.data.items }}"
+  create_deal:
+    title: Create a deal
+    method: POST
+    url: /deals
+    body: {title: "{{ params.title }}", value: "{{ params.value }}", person_id: "{{ params.person_id }}"}
+    params:
+      title: {type: string, required: true}
+      value: {type: number}
+      person_id: {type: integer}
+    output: {id: "{{ response.body.data.id }}"}
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.data.name }}"
+help:
+  - "In Pipedrive: your profile picture > Personal preferences > API."
+  - "Copy your personal API token into token. It acts as you."

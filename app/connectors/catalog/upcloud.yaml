@@ -1,0 +1,54 @@
+# Provider: UpCloud Ltd, Finland (Helsinki). Checked 2026-12-01 against the restricted-country list.
+connector: upcloud
+version: 1
+title: UpCloud
+description: 'Servers in an UpCloud account: list, start and stop.'
+base_url: https://api.upcloud.com/1.3
+auth:
+  type: basic
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_servers:
+    title: List the servers
+    returns: list
+    item_fields:
+      uuid: the id
+      title: its name
+      state: started, stopped...
+      plan: its size
+      zone: where
+    url: /server
+    output: '{{ response.body.servers.server }}'
+  start_server:
+    title: Start a server
+    method: POST
+    url: /server/{{ params.uuid }}/start
+    params:
+      uuid:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+  stop_server:
+    title: Stop a server
+    method: POST
+    url: /server/{{ params.uuid }}/stop
+    body:
+      stop_server:
+        stop_type: soft
+        timeout: '60'
+    params:
+      uuid:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /account
+  output: '{{ response.body.account.username }}'
+help:
+- 'In the UpCloud panel: People > create a subuser with API access. username and password: its login.'
+help_url: https://developers.upcloud.com/1.3/

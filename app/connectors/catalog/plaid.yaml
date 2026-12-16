@@ -1,0 +1,53 @@
+# Provider: Plaid Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Plaid with a client id and secret (two headers). Each bank connection made with Plaid Link has its own access_token,
+# which steps take as a value.
+connector: plaid
+version: 1
+title: Plaid
+description: "Bank balances and transactions through Plaid, for bank accounts already linked with Plaid Link."
+base_url: "https://{{ secret.environment }}.plaid.com"
+auth:
+  type: api_key
+  header: PLAID-SECRET
+  extra_fields: [client_id, environment]
+  choices: {environment: [sandbox, production]}
+  labels: {token: Secret, client_id: Client id}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  get_balances:
+    title: Read account balances
+    returns: list
+    item_fields: {account_id: "the account's id", name: "its name", mask: "last digits", type: "depository, credit...", balances: "object: available, current, iso_currency_code"}
+    method: POST
+    url: /accounts/balance/get
+    headers: {PLAID-CLIENT-ID: "{{ secret.client_id }}"}
+    body: {access_token: "{{ params.access_token }}"}
+    params:
+      access_token: {type: string, required: true, description: "The bank connection's access token (from Plaid Link)"}
+    output: "{{ response.body.accounts }}"
+  get_transactions:
+    title: List transactions
+    returns: list
+    item_fields: {transaction_id: "the transaction's id", date: "date", name: "description", merchant_name: "the merchant", amount: "positive is money out", iso_currency_code: "currency", account_id: "which account", pending: "true or false"}
+    method: POST
+    url: /transactions/get
+    headers: {PLAID-CLIENT-ID: "{{ secret.client_id }}"}
+    body: {access_token: "{{ params.access_token }}", start_date: "{{ params.from }}", end_date: "{{ params.to }}", options: {count: "{{ params.limit }}"}}
+    params:
+      access_token: {type: string, required: true}
+      from: {type: string, required: true, description: "Like 2026-11-01"}
+      to: {type: string, required: true, description: "Like 2026-11-30"}
+      limit: {type: integer, default: 100}
+    output: "{{ response.body.transactions }}"
+test:
+  title: Check the connection
+  method: POST
+  url: /institutions/get
+  headers: {PLAID-CLIENT-ID: "{{ secret.client_id }}"}
+  body: {count: 1, offset: 0, country_codes: [US]}
+  ok_when: "{{ response.body.institutions }}"
+  output: "Plaid answered"
+help:
+  - "In the Plaid dashboard: Developers > Keys. Copy the client_id and the secret for the environment you use."
+  - "Bank accounts are linked by your own app with Plaid Link; each link gives an access_token to use in the steps."
+help_url: https://dashboard.plaid.com/developers/keys

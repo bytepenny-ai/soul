@@ -1,0 +1,33 @@
+# Provider: BuiltWith Pty Ltd, Australia (Sydney). Checked 2026-12-01 against the restricted-country list.
+# BuiltWith (what technology a website uses) with an API key (api.builtwith.com > your key). Useful to qualify a lead
+# by the shop, CRM or booking system its website runs on.
+connector: builtwith
+version: 1
+title: BuiltWith
+description: "See what technologies a website uses (shop, booking, CRM, analytics) to qualify a lead."
+base_url: https://api.builtwith.com
+auth: {type: api_key, query_param: KEY}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  lookup_site:
+    title: List a website's technologies
+    url: /v21/api.json
+    query: {LOOKUP: "{{ params.domain }}", NOMETA: "yes", NOATTR: "yes"}
+    params:
+      domain: {type: string, required: true, description: "Like acme.com"}
+    output: "{{ response.body }}"
+  free_summary:
+    title: A quick summary of a website's technology groups
+    url: /free1/api.json
+    query: {LOOKUP: "{{ params.domain }}"}
+    params:
+      domain: {type: string, required: true}
+    output: "{{ response.body }}"
+help:
+  - "At api.builtwith.com: sign in > copy your API key into token."
+help_url: https://api.builtwith.com/
+test:
+  title: Check the connection
+  url: /free1/api.json
+  query:
+    LOOKUP: builtwith.com

@@ -1,0 +1,66 @@
+# Provider: Mailjet SAS (part of Sinch), France (Paris). Checked 2026-11-29 against the restricted-country list.
+# Mailjet (email sending and marketing) with an API key and secret (Account settings > REST API). username: the API
+# key, password: its secret key.
+connector: mailjet
+version: 1
+title: Mailjet
+description: "Send email from your own domain, and read contacts and sent messages."
+base_url: https://api.mailjet.com
+auth: {type: basic}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /v3.1/send
+    body:
+      Messages:
+        - From: {Email: "{{ params.from_email }}", Name: "{{ params.from_name }}"}
+          To: [{Email: "{{ params.to }}"}]
+          Subject: "{{ params.subject }}"
+          TextPart: "{{ params.text }}"
+          HTMLPart: "{{ params.html }}"
+    params:
+      from_email: {type: string, required: true, description: "A verified sender"}
+      from_name: {type: string, default: ""}
+      to: {type: string, required: true, description: "One address"}
+      subject: {type: string, required: true}
+      text: {type: string}
+      html: {type: string}
+    output: {status: "{{ response.body.Messages.0.Status }}", id: "{{ response.body.Messages.0.To.0.MessageID }}"}
+  list_contacts:
+    title: List contacts
+    returns: list
+    item_fields:
+      ID: "the contact's id"
+      Email: "email"
+      Name: "name"
+      IsExcludedFromCampaigns: "true if unsubscribed"
+    url: /v3/REST/contact
+    query: {Limit: "{{ params.limit }}", Offset: "{{ params.offset }}"}
+    params:
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body.Data }}"
+  list_messages:
+    title: List sent messages
+    returns: list
+    item_fields:
+      ID: "the message's id"
+      Status: "sent, opened, clicked, bounced ..."
+      ArrivedAt: "ISO time"
+      ContactID: "who got it"
+    url: /v3/REST/message
+    query: {Limit: "{{ params.limit }}", FromTS: "{{ params.since }}"}
+    params:
+      limit: {type: integer, default: 25}
+      since: {type: string, description: "ISO time: only messages from then"}
+    output: "{{ response.body.Data }}"
+test:
+  title: Check the connection
+  url: /v3/REST/apikey
+  output: "{{ response.body.Data.0.Name }}"
+help:
+  - "In Mailjet: Account settings > REST API > API Key Management."
+  - "Copy the API key into username and the secret key into password. Verify a sender or domain before sending."
+help_url: https://dev.mailjet.com/email/guides/

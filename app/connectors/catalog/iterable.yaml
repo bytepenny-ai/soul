@@ -1,0 +1,54 @@
+# Provider: Iterable, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: iterable
+version: 1
+title: Iterable
+description: Lists, users and campaigns in Iterable cross-channel marketing.
+base_url: https://api.iterable.com/api
+auth:
+  type: api_key
+  header: Api-Key
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_lists:
+    title: List the lists
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      createdAt: a Unix time
+      listType: Standard...
+    url: /lists
+    output: '{{ response.body.lists }}'
+  update_user:
+    title: Add or change a user
+    method: POST
+    url: /users/update
+    body:
+      email: '{{ params.email }}'
+      dataFields: '{{ params.data }}'
+    params:
+      email:
+        type: string
+        required: true
+      data:
+        type: object
+        description: 'Fields like {"firstName": "Dana"}'
+    output: '{{ response.body }}'
+  list_campaigns:
+    title: List the campaigns
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      type: Blast or Triggered
+      campaignState: its state
+    url: /campaigns
+    output: '{{ response.body.campaigns }}'
+test:
+  title: Check the connection
+  url: /lists
+help:
+- 'In Iterable: Integrations > API keys > create a Server-side key.'
+help_url: https://api.iterable.com/api/docs

@@ -1,0 +1,44 @@
+# Provider: Conva Ventures Inc. (Fathom Analytics), Canada (British Columbia). Checked 2026-12-05 against the restricted-country list.
+# Fathom Analytics API with an API token (Settings > API).
+connector: fathom
+version: 1
+title: Fathom Analytics
+description: "Visitors and page views from Fathom, the privacy-first website analytics."
+base_url: https://api.usefathom.com/v1
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 10, per_seconds: 60}
+actions:
+  list_sites:
+    title: List the sites
+    returns: list
+    item_fields: {id: "the site's id", name: "its name"}
+    url: /sites
+    headers: {Accept: application/json}
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  pageviews:
+    title: Count visits and page views
+    returns: list
+    item_fields: {date: "the day (if grouped)", pathname: "the page (if grouped)", visits: "visits", pageviews: "page views", uniques: "people"}
+    url: /aggregations
+    headers: {Accept: application/json}
+    query: {entity: pageview, entity_id: "{{ params.site_id }}", aggregates: "visits,uniques,pageviews", date_grouping: "{{ params.date_grouping }}", field_grouping: "{{ params.group_by }}", date_from: "{{ params.from }}", date_to: "{{ params.to }}", sort_by: "pageviews:desc", limit: "{{ params.limit }}"}
+    params:
+      site_id: {type: string, required: true}
+      from: {type: string, description: "Like 2026-12-01 00:00:00"}
+      to: {type: string}
+      date_grouping: {type: string, description: "day, month... (empty: one total)"}
+      group_by: {type: string, description: "pathname, referrer_hostname, country_code... (empty: none)"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account
+  headers: {Accept: application/json}  # without it, Fathom sends a wrong login to its sign-in page
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.name }}"
+help:
+  - "In Fathom: Settings > API > Create new. Copy the token."
+help_url: https://app.usefathom.com/api

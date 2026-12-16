@@ -1,0 +1,32 @@
+# Provider: National Highway Traffic Safety Administration, USA (Washington, DC). Checked 2026-12-05 against the restricted-country list.
+# NHTSA vPIC (vehicle details from a VIN) and recalls APIs. Free and open: no sign-in.
+connector: nhtsa
+version: 1
+title: NHTSA Vehicles
+description: "Decode a VIN and look up vehicle recalls, from the US National Highway Traffic Safety Administration."
+base_url: https://vpic.nhtsa.dot.gov/api/vehicles
+auth: {type: none}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  decode_vin:
+    title: Decode a VIN
+    url: "/DecodeVinValues/{{ params.vin }}"
+    query: {format: json, modelyear: "{{ params.year }}"}
+    params:
+      vin: {type: string, required: true, pattern: "^[A-HJ-NPR-Z0-9]{11,17}$"}
+      year: {type: integer, description: "The model year, if known"}
+    output: "{{ response.body.Results }}"
+  recalls:
+    title: Find recalls for a vehicle
+    returns: list
+    item_fields: {NHTSACampaignNumber: "the recall's number", Component: "the part", Summary: "what is wrong", Remedy: "the fix", ReportReceivedDate: "when"}
+    url: https://api.nhtsa.gov/recalls/recallsByVehicle
+    query: {make: "{{ params.make }}", model: "{{ params.model }}", modelYear: "{{ params.year }}"}
+    params:
+      make: {type: string, required: true}
+      model: {type: string, required: true}
+      year: {type: integer, required: true}
+    output: "{{ response.body.results }}"
+help:
+  - "Nothing to connect: NHTSA's vehicle APIs are open to everyone."
+help_url: https://vpic.nhtsa.dot.gov/api/

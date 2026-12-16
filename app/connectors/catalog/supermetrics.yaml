@@ -1,0 +1,34 @@
+# Provider: Supermetrics Oy, Finland (Helsinki). Checked 2026-12-01 against the restricted-country list.
+connector: supermetrics
+version: 1
+title: Supermetrics
+description: Pull marketing numbers from many ad platforms through one query with Supermetrics.
+base_url: https://api.supermetrics.com
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  query:
+    title: Run a data query
+    url: /enterprise/v2/query/data/json
+    query:
+      json: '{{ params.json }}'
+    params:
+      json:
+        type: string
+        required: true
+        description: 'The query as JSON text, like {"ds_id": "FA", "ds_accounts": ["123"], "date_range_type": "last_week", "fields": ["Date",
+          "Spend"]}'
+    output: '{{ response.body }}'
+help:
+- 'In Supermetrics Hub: your team > API keys > create a key. Copy it into token.'
+help_url: https://docs.supermetrics.com/docs/about-supermetrics-api
+test:
+  title: Check the connection
+  url: /enterprise/v2/query/data/json
+  query:
+    json: '{"ds_id": "FA"}'
+  accept_status:
+  - 400

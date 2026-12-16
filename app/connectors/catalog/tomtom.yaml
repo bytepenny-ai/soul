@@ -1,0 +1,48 @@
+# Provider: TomTom N.V., Netherlands (Amsterdam). Checked 2026-12-05 against the restricted-country list.
+# TomTom's Maps APIs with an API key (key in the address).
+connector: tomtom
+version: 1
+title: TomTom
+description: "Place search, routes with live traffic and traffic incidents from TomTom."
+base_url: https://api.tomtom.com
+auth: {type: api_key, query_param: key}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Find a place or address
+    returns: list
+    item_fields: {type: "POI, Street, Geography...", poi: "object: name, phone, categories", address: "object: freeformAddress, countryCode", position: "object: lat, lon", dist: "meters from lat/lon, if given"}
+    url: "/search/2/search/{{ params.query }}.json"
+    query: {limit: "{{ params.limit }}", lat: "{{ params.lat }}", lon: "{{ params.lon }}", language: "{{ params.language }}"}
+    params:
+      query: {type: string, required: true, url_encode: true, description: "Like pizza Tel Aviv, or an address"}
+      limit: {type: integer, default: 5}
+      lat: {type: number, description: "Search near here (with lon)"}
+      lon: {type: number}
+      language: {type: string, description: "Like en-GB"}
+    output: "{{ response.body.results }}"
+  route:
+    title: Plan a route with live traffic
+    url: "/routing/1/calculateRoute/{{ params.from }}:{{ params.to }}/json"
+    query: {traffic: "true", travelMode: "{{ params.mode }}"}
+    params:
+      from: {type: string, required: true, pattern: "^-?[0-9.]+,-?[0-9.]+$", description: "lat,lon like 32.08,34.78"}
+      to: {type: string, required: true, pattern: "^-?[0-9.]+,-?[0-9.]+$"}
+      mode: {type: string, default: car, description: "car, truck, pedestrian, bicycle"}
+    output: "{{ response.body.routes.0.summary }}"
+  incidents:
+    title: List traffic incidents in an area
+    url: /traffic/services/5/incidentDetails
+    query: {bbox: "{{ params.bbox }}", fields: "{incidents{type,properties{iconCategory,magnitudeOfDelay,events{description},from,to,delay}}}", language: en-GB}
+    params:
+      bbox: {type: string, required: true, description: "minLon,minLat,maxLon,maxLat like 34.7,32.0,34.9,32.2"}
+    output: "{{ response.body.incidents }}"
+test:
+  title: Check the connection
+  url: /search/2/search/Amsterdam.json
+  query: {limit: 1}
+  ok_when: "{{ response.body.results }}"
+  output: "TomTom answered"
+help:
+  - "At developer.tomtom.com: Dashboard > Keys > Create a key, with Search, Routing and Traffic. Copy it."
+help_url: https://developer.tomtom.com/user/me/apps

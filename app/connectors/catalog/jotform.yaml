@@ -1,0 +1,55 @@
+# Provider: Jotform Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: jotform
+version: 1
+title: Jotform
+description: Forms and their submissions in Jotform.
+base_url: https://api.jotform.com
+auth:
+  type: api_key
+  header: APIKEY
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_forms:
+    title: List the forms
+    returns: list
+    item_fields:
+      id: the id
+      title: its name
+      count: submissions
+    url: /user/forms
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      limit: &id001
+        type: integer
+        default: 20
+    output: '{{ response.body.content }}'
+  list_submissions:
+    title: List a form's submissions
+    returns: list
+    item_fields:
+      id: the id
+      created_at: when
+      answers: 'object: the answers'
+    url: /form/{{ params.form_id }}/submissions
+    query:
+      limit: '{{ params.limit }}'
+    params:
+      form_id:
+        pick: forms
+        type: string
+        required: true
+        url_encode: true
+      limit: *id001
+    output: '{{ response.body.content }}'
+test:
+  title: Check the connection
+  url: /user
+  output: '{{ response.body.content.username }}'
+help:
+- 'At jotform.com: Settings > API > create a key. EU accounts: ask us to change the address.'
+help_url: https://api.jotform.com/docs/
+picks:
+  forms: {action: list_forms, value: id, label: title}

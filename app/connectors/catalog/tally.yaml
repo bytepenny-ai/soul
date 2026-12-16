@@ -1,0 +1,40 @@
+# Provider: Tally BV, Belgium. Checked 2026-11-29 against the restricted-country list.
+# Tally (forms) with an API key (Settings > API keys).
+connector: tally
+version: 1
+title: Tally
+description: "Forms and what people submitted: surveys, feedback, requests, sign-ups."
+base_url: https://api.tally.so
+auth: {type: bearer}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_forms:
+    title: List forms
+    returns: list
+    item_fields:
+      id: "the form's id"
+      name: "its name"
+      status: "PUBLISHED or DRAFT"
+      numberOfSubmissions: "how many"
+    url: /forms
+    query: {page: "{{ params.page }}"}
+    params:
+      page: {type: integer, default: 1}
+    output: "{{ response.body.items }}"
+  list_submissions:
+    title: Read a form's submissions
+    url: "/forms/{{ params.form }}/submissions"
+    query: {page: "{{ params.page }}", filter: "{{ params.filter }}"}
+    params:
+      form: {type: string, required: true, pattern: "[A-Za-z0-9]+", description: "The form's id"}
+      page: {type: integer, default: 1}
+      filter: {type: string, description: "all, completed or partial"}
+    output: {submissions: "{{ response.body.submissions }}", questions: "{{ response.body.questions }}"}
+test:
+  title: Check the connection
+  url: /users/me
+  output: "{{ response.body.email }}"
+help:
+  - "In Tally: Settings > API keys > Create API key."
+  - "Copy it into token. A form's id is in its address."
+help_url: https://developers.tally.so/

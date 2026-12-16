@@ -1,0 +1,65 @@
+# Provider: Functional Software, Inc. (Sentry), USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Sentry (error tracking, cloud or self-hosted) with an auth token (Settings > Developer Settings > Internal
+# Integration, or User settings > Personal tokens). host: sentry.io, de.sentry.io or your own server.
+connector: sentry
+version: 1
+title: Sentry
+description: "Errors and issues in your software: find, read, resolve."
+base_url: "https://{{ secret.host }}/api/0"
+auth: {type: bearer, extra_fields: [host]}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  list_issues:
+    title: Find issues of a project
+    returns: list
+    item_fields:
+      id: "the issue's id"
+      title: "what went wrong"
+      culprit: "where"
+      status: "unresolved, resolved or ignored"
+      count: "how many times"
+      userCount: "how many people"
+      lastSeen: "ISO time"
+      permalink: "its page"
+    url: "/projects/{{ params.organization }}/{{ params.project }}/issues/"
+    query: {query: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      organization: {type: string, required: true, pattern: "[a-z0-9_\\-]+", description: "The organization's slug"}
+      project: {type: string, required: true, pattern: "[a-z0-9_\\-]+", description: "The project's slug", pick: projects}
+      query: {type: string, default: "is:unresolved", description: "Sentry search, like is:unresolved level:error"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body }}"
+  get_issue:
+    title: Read an issue
+    url: "/issues/{{ params.id }}/"
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+"}
+    output: "{{ response.body }}"
+  update_issue:
+    title: Resolve, ignore or reopen an issue
+    method: PUT
+    url: "/issues/{{ params.id }}/"
+    body: {status: "{{ params.status }}"}
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+"}
+      status: {type: string, required: true, description: "resolved, unresolved or ignored"}
+    output: {status: "{{ response.body.status }}"}
+  list_projects:
+    title: List projects
+    returns: list
+    item_fields:
+      slug: "the project's slug"
+      name: "its name"
+      platform: "like python or javascript"
+    url: /projects/
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /organizations/
+  output: "{{ response.body.0.name }}"
+help:
+  - "In Sentry: Settings > Developer Settings > Internal Integrations > New (give it read, and write on Issues to resolve them)."
+  - "Copy its token into token, and your Sentry address (sentry.io, or de.sentry.io for the EU) into host."
+help_url: https://docs.sentry.io/api/auth/
+picks:
+  projects: {action: list_projects, value: slug, label: name}

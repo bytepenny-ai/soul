@@ -1,0 +1,56 @@
+# Provider: Twenty.com PBC, USA (Delaware; team in Paris, France). Checked 2026-12-05 against the restricted-country list.
+# Twenty's REST API with an API key (Settings > APIs & Webhooks). Twenty is an open-source CRM; the cloud or your own server.
+connector: twenty
+version: 1
+title: Twenty
+description: "People, companies and opportunities in Twenty, the open-source CRM."
+base_url: "https://{{ secret.host }}/rest"
+auth: {type: bearer, extra_fields: [host], labels: {token: API key, host: "Server (api.twenty.com, or your own)"}}
+rate_limit: {requests: 100, per_seconds: 60}
+actions:
+  list_people:
+    title: List people
+    returns: list
+    item_fields: {id: "the person's id", name: "first and last name", emails: "emails", phones: "phones", companyId: "their company"}
+    url: /people
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.people }}"
+  create_person:
+    title: Add a person
+    method: POST
+    url: /people
+    body: {name: {firstName: "{{ params.first_name }}", lastName: "{{ params.last_name }}"}, emails: {primaryEmail: "{{ params.email }}"}}
+    params:
+      first_name: {type: string, required: true}
+      last_name: {type: string, default: ""}
+      email: {type: string, default: ""}
+    output: "{{ response.body.data }}"
+  list_companies:
+    title: List companies
+    returns: list
+    item_fields: {id: "the company's id", name: "its name", domainName: "its website", employees: "how many people"}
+    url: /companies
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.companies }}"
+  list_opportunities:
+    title: List opportunities
+    returns: list
+    item_fields: {id: "the opportunity's id", name: "its name", stage: "its stage", amount: "its amount", closeDate: "expected close"}
+    url: /opportunities
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data.opportunities }}"
+test:
+  title: Check the connection
+  url: /people
+  query: {limit: 1}
+  output: "Twenty answered"
+help:
+  - "In Twenty: Settings > APIs & Webhooks > Create API key. Copy it."
+  - "Server: api.twenty.com for Twenty's cloud, or your own server's address."
+help_url: https://twenty.com/developers

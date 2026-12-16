@@ -1,0 +1,46 @@
+# Provider: Dialpad, Inc., USA (San Ramon, California). Checked 2026-12-05 against the restricted-country list.
+# Dialpad API v2 with a company API key (Dialpad Admin > My company > Authentication > API keys).
+connector: dialpad
+version: 1
+title: Dialpad
+description: "Send texts, list users and read call records in Dialpad, the AI business phone system."
+base_url: https://dialpad.com/api/v2
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send a text message
+    method: POST
+    url: /sms
+    body: {to_numbers: ["{{ params.to }}"], text: "{{ params.text }}", user_id: "{{ params.user_id }}"}
+    params:
+      to: {type: string, required: true, description: "Like +15551234567"}
+      text: {type: string, required: true}
+      user_id: {type: string, required: true, description: "The Dialpad user who sends it (List users)"}
+    output: "{{ response.body }}"
+  list_users:
+    title: List users
+    returns: list
+    item_fields: {id: "the user's id", display_name: "their name", emails: "their email", phone_numbers: "their numbers"}
+    url: /users
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+  list_calls:
+    title: List recent calls
+    returns: list
+    item_fields: {call_id: "the call's id", direction: "inbound or outbound", state: "how it ended", date_started: "when (ms)", duration: "ms", external_number: "the other number"}
+    url: /call
+    query: {started_after: "{{ params.started_after_ms }}", limit: "{{ params.limit }}"}
+    params:
+      started_after_ms: {type: integer, description: "Unix time in milliseconds"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.items }}"
+test:
+  title: Check the connection
+  url: /company
+  output: "Dialpad answered for {{ response.body.name }}"
+help:
+  - "In Dialpad Admin Settings: My Company > Authentication > API keys > Add a key. Copy it."
+help_url: https://developers.dialpad.com/docs/api-keys

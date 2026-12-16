@@ -1,0 +1,63 @@
+# Provider: Tripadvisor LLC, USA (Needham, Massachusetts). Checked 2026-11-29 against the restricted-country list.
+# Tripadvisor Content API with an API key (Tripadvisor Developer Portal > your key). Content may only be shown with
+# Tripadvisor's attribution; read its terms. The key may be limited to some website addresses.
+connector: tripadvisor
+version: 1
+title: Tripadvisor
+description: "Find hotels, restaurants and attractions on Tripadvisor, and read their ratings and reviews."
+base_url: https://api.content.tripadvisor.com/api/v1
+auth: {type: api_key, query_param: key}
+rate_limit: {requests: 20, per_seconds: 1}
+actions:
+  search_locations:
+    title: Find a place by name
+    returns: list
+    item_fields:
+      location_id: "the place's id, to use in the other actions"
+      name: "its name"
+      address_obj: "object: street, city, country"
+    url: /location/search
+    headers: {accept: application/json}
+    query: {searchQuery: "{{ params.query }}", category: "{{ params.category }}", language: "{{ params.language }}"}
+    params:
+      query: {type: string, required: true, description: "A name, like Hotel Dan Tel Aviv"}
+      category: {type: string, description: "hotels, attractions, restaurants or geos"}
+      language: {type: string, default: en}
+    output: "{{ response.body.data }}"
+  place_details:
+    title: Read a place's details and rating
+    url: "/location/{{ params.location_id }}/details"
+    headers: {accept: application/json}
+    query: {language: "{{ params.language }}", currency: "{{ params.currency }}"}
+    params:
+      location_id: {type: string, required: true, pattern: "[0-9]+"}
+      language: {type: string, default: en}
+      currency: {type: string, default: USD}
+    output: "{{ response.body }}"
+  place_reviews:
+    title: Read a place's latest reviews
+    returns: list
+    item_fields:
+      id: "the review's id"
+      rating: "1 to 5"
+      title: "its title"
+      text: "its text"
+      published_date: "ISO time"
+      trip_type: "like Couples, Family"
+    url: "/location/{{ params.location_id }}/reviews"
+    headers: {accept: application/json}
+    query: {language: "{{ params.language }}", limit: "{{ params.limit }}"}
+    params:
+      location_id: {type: string, required: true, pattern: "[0-9]+"}
+      language: {type: string, default: en}
+      limit: {type: integer, default: 5, description: "Up to 5 per call"}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /location/search
+  headers: {accept: application/json}
+  query: {searchQuery: hotel}
+help:
+  - "At tripadvisor.com/developers: sign in > create a Content API key."
+  - "Copy the key into token. If you limited it to certain addresses, Soul's address must be allowed."
+help_url: https://tripadvisor-content-api.readme.io/reference/overview

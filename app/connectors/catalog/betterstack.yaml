@@ -1,0 +1,54 @@
+# Provider: Better Stack, Inc., USA (Delaware), team in Czechia and elsewhere. Checked 2026-11-29 against the restricted-country list.
+# Better Stack Uptime (monitoring and incidents) with an API token (Settings > API tokens > Uptime API).
+connector: betterstack
+version: 1
+title: Better Stack Uptime
+description: "Monitors and incidents: see what is up or down, acknowledge and resolve incidents."
+base_url: https://uptime.betterstack.com/api/v2
+auth: {type: bearer}
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  list_monitors:
+    title: List monitors
+    returns: list
+    item_fields:
+      id: "the monitor's id"
+      attributes: "object: url, pronounceable_name, status (up, down, paused ...), last_checked_at"
+    url: /monitors
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_incidents:
+    title: List incidents
+    returns: list
+    item_fields:
+      id: "the incident's id"
+      attributes: "object: name, status, cause, started_at, resolved_at"
+    url: /incidents
+    query: {from: "{{ params.from }}", to: "{{ params.to }}", per_page: "{{ params.limit }}"}
+    params:
+      from: {type: string, description: "A date, like 2026-11-01"}
+      to: {type: string, description: "A date"}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  acknowledge_incident:
+    title: Acknowledge an incident
+    method: POST
+    url: "/incidents/{{ params.id }}/acknowledge"
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+"}
+  resolve_incident:
+    title: Resolve an incident
+    method: POST
+    url: "/incidents/{{ params.id }}/resolve"
+    params:
+      id: {type: string, required: true, pattern: "[0-9]+"}
+test:
+  title: Check the connection
+  url: /monitors
+  query: {per_page: 1}
+help:
+  - "In Better Stack: Settings > API tokens > Uptime API > Create."
+  - "Copy the token into token."
+help_url: https://betterstack.com/docs/uptime/api/getting-started-with-better-uptime-api/

@@ -1,0 +1,40 @@
+# Provider: Zink Media, LLC (Discogs), USA (Portland, Oregon). Checked 2026-12-05 against the restricted-country list.
+# Discogs API with a personal access token (Settings > Developers).
+connector: discogs
+version: 1
+title: Discogs
+description: "Search Discogs' music database and marketplace prices, and read your record collection."
+base_url: https://api.discogs.com
+auth: {type: api_key, header: Authorization, prefix: "Discogs token=", labels: {token: Personal access token}}
+rate_limit: {requests: 1, per_seconds: 1}
+actions:
+  search:
+    title: Search releases, artists or labels
+    returns: list
+    item_fields: {id: "the item's id", title: "its title", type: "release, master, artist or label", year: "year", format: "formats", uri: "its page"}
+    url: /database/search
+    query: {q: "{{ params.query }}", type: "{{ params.type }}", per_page: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      type: {type: string, default: release}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.results }}"
+  release:
+    title: Read a release
+    url: "/releases/{{ params.release_id }}"
+    params:
+      release_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+  price_suggestions:
+    title: Read suggested prices for a release
+    url: "/marketplace/price_suggestions/{{ params.release_id }}"
+    params:
+      release_id: {type: integer, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /oauth/identity
+  output: "Discogs answered for {{ response.body.username }}"
+help:
+  - "On discogs.com: Settings > Developers > Generate new token. Copy it."
+help_url: https://www.discogs.com/settings/developers

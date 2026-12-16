@@ -1,0 +1,62 @@
+# Provider: OpenWeather Ltd, United Kingdom (London). Checked 2026-12-01 against the restricted-country list.
+# OpenWeather with an API key (openweathermap.org > your name > My API keys). The free plan allows the current weather
+# and the 5-day forecast.
+connector: openweather
+version: 1
+title: OpenWeather
+description: "Current weather and a 5-day forecast for any place: for guests' arrival messages, events and trips."
+base_url: https://api.openweathermap.org
+auth: {type: api_key, query_param: appid}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  current_weather:
+    title: Current weather
+    url: /data/2.5/weather
+    query: {q: "{{ params.place }}", lat: "{{ params.lat }}", lon: "{{ params.lon }}", units: "{{ params.units }}", lang: "{{ params.language }}"}
+    params:
+      place: {type: string, description: "A city, like Eilat,IL (or give lat and lon)"}
+      lat: {type: number}
+      lon: {type: number}
+      units: {type: string, default: metric, description: "metric (Celsius), imperial or standard"}
+      language: {type: string, default: en}
+    output: "{{ response.body }}"
+  forecast:
+    title: Forecast for 5 days (every 3 hours)
+    returns: list
+    item_fields:
+      dt_txt: "the time, like 2026-12-20 12:00:00"
+      main: "object: temp, feels_like, humidity"
+      weather: "list: description and icon"
+      wind: "object: speed"
+      pop: "chance of rain, 0 to 1"
+    url: /data/2.5/forecast
+    query: {q: "{{ params.place }}", lat: "{{ params.lat }}", lon: "{{ params.lon }}", units: "{{ params.units }}", lang: "{{ params.language }}"}
+    params:
+      place: {type: string}
+      lat: {type: number}
+      lon: {type: number}
+      units: {type: string, default: metric}
+      language: {type: string, default: en}
+    output: "{{ response.body.list }}"
+  find_place:
+    title: Find a place's coordinates
+    returns: list
+    item_fields:
+      name: "the place's name"
+      lat: "latitude"
+      lon: "longitude"
+      country: "its country code"
+    url: /geo/1.0/direct
+    query: {q: "{{ params.place }}", limit: "{{ params.limit }}"}
+    params:
+      place: {type: string, required: true, description: "Like Tel Aviv,IL"}
+      limit: {type: integer, default: 5}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /data/2.5/weather
+  query: {q: London}
+  output: "{{ response.body.name }}"
+help:
+  - "At openweathermap.org: sign in > your name > My API keys > copy the key (a new key can take a few hours to start working)."
+help_url: https://openweathermap.org/appid

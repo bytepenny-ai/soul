@@ -1,0 +1,22 @@
+# Send a webhook: one JSON message to any address (Slack, Discord and Teams incoming webhooks, Zapier, Make, n8n, your own
+# service). Nothing to connect: the address is the key. To receive a webhook, use a Webhook trigger (Triggers).
+connector: webhook
+version: 1
+title: Webhook
+description: Send a JSON message to a webhook address, to start something in another service.
+rate_limit: {requests: 60, per_seconds: 60}
+actions:
+  send:
+    title: Send a webhook
+    method: "{{ params.method }}"
+    url: "{{ params.url }}"
+    headers: {Content-Type: application/json}
+    body: "{{ params.body }}"
+    params:
+      url: {type: string, required: true, pattern: "https?://\\S+", description: "The webhook's address, like https://hooks.slack.com/services/..."}
+      body: {type: object, default: {}, description: "The message, sent as JSON, like {\"text\": \"Report ready\"}"}
+      method: {type: string, default: POST, description: "POST for almost every webhook; PUT is the other you may need"}
+help:
+  - "Nothing to connect: the webhook's address is all it needs. Treat the address like a password, it lets anyone send to that service."
+  - "The result is {{ steps.<id>.output.status }} (the service's HTTP answer, 200 to 299 is success) and {{ steps.<id>.output.body }}."
+  - "To receive webhooks instead, add a Webhook trigger in Triggers: another service posts to Soul and the workflow starts."

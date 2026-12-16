@@ -1,0 +1,41 @@
+# Provider: Mux, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Mux Video API with an access token id as username and its secret as password.
+connector: mux
+version: 1
+title: Mux
+description: "Video assets and live streams on Mux; add a video from an address."
+base_url: https://api.mux.com
+auth: {type: basic, labels: {username: Access token ID, password: Secret key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_assets:
+    title: List video assets
+    returns: list
+    item_fields: {id: "the asset's id", status: "preparing, ready, errored", duration: "seconds", playback_ids: "list: id, policy", created_at: "Unix time"}
+    url: /video/v1/assets
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data }}"
+  create_asset:
+    title: Add a video from an address
+    method: POST
+    url: /video/v1/assets
+    body: {inputs: [{url: "{{ params.url }}"}], playback_policies: [public], video_quality: basic}
+    params:
+      url: {type: string, required: true, description: "A public address of the video file"}
+    output: {id: "{{ response.body.data.id }}", status: "{{ response.body.data.status }}"}
+  list_live_streams:
+    title: List live streams
+    returns: list
+    item_fields: {id: "the stream's id", status: "idle, active, disabled", playback_ids: "list: id", created_at: "Unix time"}
+    url: /video/v1/live-streams
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /video/v1/assets
+  query: {limit: 1}
+  output: "Mux answered"
+help:
+  - "In the Mux dashboard: Settings > Access Tokens > Generate new token, with Mux Video read and write. Copy the Access Token ID and Secret Key."
+help_url: https://dashboard.mux.com/settings/access-tokens

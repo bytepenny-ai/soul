@@ -1,0 +1,65 @@
+# Provider: Eventbrite, Inc., USA (San Francisco). Checked 2026-12-01 against the restricted-country list.
+connector: eventbrite
+version: 1
+title: Eventbrite
+description: Events and attendees of an Eventbrite organization.
+base_url: https://www.eventbriteapi.com/v3
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_organizations:
+    title: List my organizations
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+    url: /users/me/organizations
+    output: '{{ response.body.organizations }}'
+  list_events:
+    title: List an organization's events
+    returns: list
+    item_fields:
+      id: the id
+      name: 'object: text'
+      start: 'object: local time'
+      url: its page
+    url: /organizations/{{ params.org_id }}/events
+    query:
+      status: '{{ params.status }}'
+    params:
+      org_id:
+        pick: organizations
+        type: string
+        required: true
+        url_encode: true
+      status:
+        type: string
+        default: live
+        description: live, draft, ended...
+    output: '{{ response.body.events }}'
+  list_attendees:
+    title: List an event's attendees
+    returns: list
+    item_fields:
+      id: the id
+      profile: 'object: name and email'
+      status: state
+    url: /events/{{ params.event_id }}/attendees
+    params:
+      event_id:
+        type: string
+        required: true
+        url_encode: true
+    output: '{{ response.body.attendees }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.name }}'
+help:
+- 'At eventbrite.com/platform: Account settings > Developer links > API keys > copy the private token.'
+help_url: https://www.eventbrite.com/platform/api
+picks:
+  organizations: {action: list_organizations, value: id, label: name}

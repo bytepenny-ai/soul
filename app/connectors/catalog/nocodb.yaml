@@ -1,0 +1,70 @@
+# Provider: NocoDB (Xgenecloud), USA (sources also list the UK); team partly in India. Checked 2026-11-29 against the restricted-country list.
+# NocoDB (cloud or self-hosted) with an API token (Team & Settings > API Tokens). host: the part after https://, like
+# app.nocodb.com or nocodb.acme.com. A table's id is in its address or in its Details > API Snippets.
+connector: nocodb
+version: 1
+title: NocoDB
+description: "Records in NocoDB tables: a database for tickets, contacts or any list. Find, read, add, change, delete."
+base_url: "https://{{ secret.host }}/api/v2"
+auth: {type: api_key, header: xc-token, extra_fields: [host]}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_records:
+    title: Find records in a table
+    returns: list
+    item_fields:
+      Id: "the record's id"
+      CreatedAt: "when it was added, ISO time"
+      UpdatedAt: "last change, ISO time"
+    url: "/tables/{{ params.table }}/records"
+    query: {where: "{{ params.where }}", sort: "{{ params.sort }}", limit: "{{ params.limit }}", offset: "{{ params.offset }}"}
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+", description: "The table's id"}
+      where: {type: string, description: "A filter, like (Status,eq,open)~and(Priority,gt,2)"}
+      sort: {type: string, description: "A column to sort by; a leading - sorts backwards"}
+      limit: {type: integer, default: 25}
+      offset: {type: integer, default: 0}
+    output: "{{ response.body.list }}"
+  get_record:
+    title: Read a record
+    url: "/tables/{{ params.table }}/records/{{ params.id }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: integer, required: true, description: "The record's Id"}
+    output: "{{ response.body }}"
+  create_record:
+    title: Add a record
+    method: POST
+    url: "/tables/{{ params.table }}/records"
+    body: "{{ params.fields }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true, description: "Column names and values, like {Title: Hello, Status: open}"}
+    output: "{{ response.body }}"
+  update_record:
+    title: Change a record
+    method: PATCH
+    url: "/tables/{{ params.table }}/records"
+    body: "{{ params.fields }}"
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      fields: {type: object, required: true, description: "Must include the record's Id, like {Id: 4, Status: closed}"}
+    output: "{{ response.body }}"
+  delete_record:
+    title: Delete a record
+    method: DELETE
+    url: "/tables/{{ params.table }}/records"
+    body: {Id: "{{ params.id }}"}
+    params:
+      table: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+      id: {type: integer, required: true}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /meta/bases
+  output: "{{ response.body.pageInfo.totalRows }} bases"
+help:
+  - "In NocoDB: your account menu > Account settings > Tokens (or Team & Settings > API Tokens), then Add new token."
+  - "Copy the token into token, and your NocoDB address (like app.nocodb.com) into host."
+  - "A table's id is in its address after /table/, or under Details > API Snippets."
+help_url: https://docs.nocodb.com/account-settings/api-tokens

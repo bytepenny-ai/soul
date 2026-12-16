@@ -1,0 +1,37 @@
+# Provider: Resend Inc., USA (San Francisco). Checked 2026-11-29 against the restricted-country list.
+# Resend (email sending) with an API key (API Keys > Create). Send from an address on a domain you verified at Resend.
+connector: resend
+version: 1
+title: Resend
+description: "Send email from your own domain: replies, notices, receipts."
+base_url: https://api.resend.com
+auth: {type: bearer}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  send_email:
+    title: Send an email
+    method: POST
+    url: /emails
+    body: {from: "{{ params.from }}", to: "{{ params.to }}", subject: "{{ params.subject }}", text: "{{ params.text }}", html: "{{ params.html }}", reply_to: "{{ params.reply_to }}"}
+    params:
+      from: {type: string, required: true, description: "Like Support <help@acme.com>, on a verified domain"}
+      to: {type: string, required: true, description: "One address"}
+      subject: {type: string, required: true}
+      text: {type: string, description: "Plain text body"}
+      html: {type: string, description: "HTML body, instead of or beside the text"}
+      reply_to: {type: string}
+    output: {id: "{{ response.body.id }}"}
+  get_email:
+    title: Check a sent email
+    url: "/emails/{{ params.id }}"
+    params:
+      id: {type: string, required: true, pattern: "[A-Za-z0-9_\\-]+"}
+    output: {status: "{{ response.body.last_event }}", to: "{{ response.body.to }}", subject: "{{ response.body.subject }}"}
+test:
+  title: Check the connection
+  url: /domains
+  output: "{{ response.body.data.0.name }}"
+help:
+  - "In Resend: API Keys > Create API Key. Sending access is enough."
+  - "Copy the key (re_...) into token. Verify your domain under Domains before sending from it."
+help_url: https://resend.com/docs/api-reference/introduction

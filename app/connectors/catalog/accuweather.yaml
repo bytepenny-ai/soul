@@ -1,0 +1,42 @@
+# Provider: AccuWeather, Inc., USA (State College, Pennsylvania). Checked 2026-12-05 against the restricted-country list.
+# AccuWeather APIs with an API key (developer.accuweather.com > My apps). Places are found by a location key first.
+connector: accuweather
+version: 1
+title: AccuWeather
+description: "Current weather and 5-day forecasts from AccuWeather."
+base_url: https://dataservice.accuweather.com
+auth: {type: api_key, query_param: apikey, labels: {token: API key}}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  find_city:
+    title: Find a city's location key
+    returns: list
+    item_fields: {Key: "the location key", LocalizedName: "the city", Country: "its country", AdministrativeArea: "its region"}
+    url: /locations/v1/cities/search
+    query: {q: "{{ params.city }}"}
+    params:
+      city: {type: string, required: true}
+    output: "{{ response.body }}"
+  current:
+    title: Read the current weather
+    url: "/currentconditions/v1/{{ params.location_key }}"
+    query: {details: "true"}
+    params:
+      location_key: {type: string, required: true, pattern: "^[0-9_]+$"}
+    output: "{{ response.body }}"
+  forecast:
+    title: Read the 5-day forecast
+    url: "/forecasts/v1/daily/5day/{{ params.location_key }}"
+    query: {metric: "{{ params.metric }}"}
+    params:
+      location_key: {type: string, required: true, pattern: "^[0-9_]+$"}
+      metric: {type: boolean, default: true}
+    output: "{{ response.body.DailyForecasts }}"
+test:
+  title: Check the connection
+  url: /locations/v1/cities/search
+  query: {q: London}
+  output: "AccuWeather answered"
+help:
+  - "At developer.accuweather.com: My Apps > Add a new App. Copy its API key."
+help_url: https://developer.accuweather.com/user/me/apps

@@ -1,0 +1,73 @@
+# Intercom REST API 2.11 with an access token (Developer Hub > your app > Authentication).
+connector: intercom
+version: 1
+title: Intercom
+description: Conversations (read, reply) and contacts (find, create).
+base_url: https://api.intercom.io
+auth: {type: bearer}
+rate_limit: {requests: 160, per_seconds: 10}
+actions:
+  list_conversations:
+    title: List conversations
+    returns: list
+    item_fields: {id: "the conversation's id", state: "open, closed, snoozed", source: "object: subject, body, author (email, name)", updated_at: "seconds since 1970"}
+    url: /conversations
+    headers: {Intercom-Version: "2.11"}
+    query: {per_page: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20, description: "At most 150"}
+    output: "{{ response.body.conversations }}"
+  get_conversation:
+    title: Read a conversation
+    url: "/conversations/{{ params.id }}"
+    headers: {Intercom-Version: "2.11"}
+    params:
+      id: {type: string, required: true, pattern: "\\d+"}
+  reply:
+    title: Reply to a conversation
+    method: POST
+    url: "/conversations/{{ params.id }}/reply"
+    headers: {Intercom-Version: "2.11"}
+    body: {message_type: "{{ params.kind }}", type: admin, admin_id: "{{ params.admin_id }}", body: "{{ params.text }}"}
+    params:
+      id: {type: string, required: true, pattern: "\\d+"}
+      admin_id: {type: string, required: true, pattern: "\\d+", description: "The replying teammate's id (Check the connection shows yours)"}
+      text: {type: string, required: true}
+      kind: {type: string, default: comment, pattern: "comment|note", description: "comment (the customer sees it) or note (internal)"}
+    output: {id: "{{ response.body.id }}"}
+  find_contact:
+    title: Find a contact by email
+    returns: list
+    item_fields: {id: "the contact's id", email: "their email", name: "their name", role: "user or lead"}
+    method: POST
+    url: /contacts/search
+    headers: {Intercom-Version: "2.11"}
+    body: {query: {field: email, operator: "=", value: "{{ params.email }}"}}
+    params:
+      email: {type: string, required: true}
+    output: "{{ response.body.data }}"
+  create_contact:
+    title: Create a contact
+    method: POST
+    url: /contacts
+    headers: {Intercom-Version: "2.11"}
+    body: {role: "{{ params.role }}", email: "{{ params.email }}", name: "{{ params.name }}", phone: "{{ params.phone }}"}
+    params:
+      email: {type: string, required: true}
+      name: {type: string}
+      phone: {type: string}
+      role: {type: string, default: user, pattern: "user|lead"}
+    output: {id: "{{ response.body.id }}"}
+test:
+  title: Check the connection
+  url: /me
+  headers: {Intercom-Version: "2.11"}
+  output: "{{ response.body.name }} (admin id {{ response.body.id }})"
+access:
+  - name: conversations
+    title: Conversations
+    actions: [list_conversations, get_conversation]
+    call: {title: Conversations, url: /conversations, query: {per_page: 1}}
+help:
+  - "Intercom > Settings > Integrations > Developer Hub > New app (Internal integration). Authentication: copy the Access token into token."
+help_url: https://app.intercom.com/a/apps/_/developer-hub

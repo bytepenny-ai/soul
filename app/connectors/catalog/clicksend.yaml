@@ -1,0 +1,43 @@
+# Provider: ClickSend Pty Ltd, Australia (Melbourne). Checked 2026-11-29 against the restricted-country list.
+# ClickSend (SMS and text messages) with your username and an API key (Developers > API credentials). username: your
+# ClickSend username, password: the API key.
+connector: clicksend
+version: 1
+title: ClickSend
+description: "Send an SMS to a phone, and read what was sent."
+base_url: https://rest.clicksend.com/v3
+auth: {type: basic}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  send_sms:
+    title: Send an SMS
+    method: POST
+    url: /sms/send
+    body: {messages: [{source: soul, from: "{{ params.from }}", to: "{{ params.to }}", body: "{{ params.text }}"}]}
+    params:
+      to: {type: string, required: true, description: "With the country code, like +972501234567"}
+      text: {type: string, required: true}
+      from: {type: string, description: "A sender name or number you registered"}
+    output: {status: "{{ response.body.response_code }}", result: "{{ response.body.data.messages.0.status }}", id: "{{ response.body.data.messages.0.message_id }}"}
+  list_sent:
+    title: List sent SMS
+    returns: list
+    item_fields:
+      message_id: "the message's id"
+      to: "the number"
+      body: "the text"
+      status: "like Completed"
+      date: "Unix time"
+    url: /sms/history
+    query: {page: "{{ params.page }}", limit: "{{ params.limit }}"}
+    params:
+      page: {type: integer, default: 1}
+      limit: {type: integer, default: 25}
+    output: "{{ response.body.data.data }}"
+test:
+  title: Check the connection
+  url: /account
+  output: "{{ response.body.data.username }}"
+help:
+  - "In ClickSend: Developers > API credentials. Copy your username into username and the API key into password."
+help_url: https://developers.clicksend.com/docs/

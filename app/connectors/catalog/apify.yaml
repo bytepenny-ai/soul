@@ -1,0 +1,45 @@
+# Provider: Apify Technologies s.r.o., Czechia (Prague). Checked 2026-12-05 against the restricted-country list.
+# Apify's API v2 with an API token: run an Actor (a ready-made scraper or tool) and get its results.
+connector: apify
+version: 1
+title: Apify
+description: "Run Apify Actors (web scrapers and tools) and read their results."
+base_url: https://api.apify.com/v2
+auth: {type: bearer, labels: {token: API token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  run_actor:
+    title: Run an Actor and get its results
+    method: POST
+    url: "/acts/{{ params.actor }}/run-sync-get-dataset-items"
+    query: {timeout: 280, limit: "{{ params.limit }}"}
+    body: "{{ params.input }}"
+    params:
+      actor: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+~[A-Za-z0-9_.-]+$|^[A-Za-z0-9]{17}$", description: "Like apify~website-content-crawler (owner~name) or its id"}
+      input: {type: object, required: true, description: "The Actor's input, as on its page"}
+      limit: {type: integer, default: 50}
+    timeout_seconds: 300
+    output: "{{ response.body }}"
+  last_run_items:
+    title: Read the results of an Actor's last run
+    url: "/acts/{{ params.actor }}/runs/last/dataset/items"
+    query: {limit: "{{ params.limit }}", status: SUCCEEDED}
+    params:
+      actor: {type: string, required: true, pattern: "^[A-Za-z0-9_.-]+~[A-Za-z0-9_.-]+$|^[A-Za-z0-9]{17}$"}
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  list_actors:
+    title: List my Actors
+    returns: list
+    item_fields: {id: "the Actor's id", name: "its name", username: "its owner"}
+    url: /acts
+    query: {my: "true"}
+    output: "{{ response.body.data.items }}"
+test:
+  title: Check the connection
+  url: /users/me
+  ok_when: "{{ response.body.data.id }}"
+  output: "{{ response.body.data.username }}"
+help:
+  - "In Apify: Settings > API & Integrations. Copy the Personal API token. Runs use your Apify credits."
+help_url: https://console.apify.com/settings/integrations

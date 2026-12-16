@@ -1,0 +1,69 @@
+# Provider: GetResponse S.A., Poland (Gdansk). Checked 2026-12-01 against the restricted-country list.
+connector: getresponse
+version: 1
+title: GetResponse
+description: Contacts and email lists in GetResponse.
+base_url: https://api.getresponse.com/v3
+auth:
+  type: api_key
+  header: X-Auth-Token
+  prefix: 'api-key '
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_campaigns:
+    title: List the lists (campaigns)
+    returns: list
+    item_fields:
+      campaignId: the id
+      name: its name
+    url: /campaigns
+    output: '{{ response.body }}'
+  list_contacts:
+    title: List the contacts
+    returns: list
+    item_fields:
+      contactId: the id
+      email: address
+      name: name
+      createdOn: when
+    url: /contacts
+    query:
+      perPage: '{{ params.perPage }}'
+      query[email]: '{{ params.email }}'
+    params:
+      perPage:
+        type: integer
+        default: 20
+      email:
+        type: string
+    output: '{{ response.body }}'
+  create_contact:
+    title: Add a contact to a list
+    method: POST
+    url: /contacts
+    body:
+      email: '{{ params.email }}'
+      name: '{{ params.name }}'
+      campaign:
+        campaignId: '{{ params.campaign_id }}'
+    params:
+      email:
+        type: string
+        required: true
+      name:
+        type: string
+      campaign_id:
+        pick: campaigns
+        type: string
+        required: true
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /accounts
+help:
+- 'In GetResponse: Integrations and API > API > generate an API key.'
+help_url: https://apireference.getresponse.com/
+picks:
+  campaigns: {action: list_campaigns, value: campaignId, label: name}

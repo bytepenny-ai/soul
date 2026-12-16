@@ -1,0 +1,68 @@
+# Provider: Duffel Technology Ltd, United Kingdom (London). Checked 2026-12-01 against the restricted-country list.
+# Duffel (flights, one API for many airlines) with an access token (app.duffel.com > Developers > Access tokens). Test
+# tokens (duffel_test_...) use fake airlines and cost nothing; live tokens can book and charge real money.
+connector: duffel
+version: 1
+title: Duffel
+description: "Search flights and airports for travel plans, and read an offer."
+base_url: https://api.duffel.com
+auth: {type: bearer}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  search_flights:
+    title: Search for flights
+    returns: list
+    item_fields:
+      id: "the offer's id, to read it again"
+      total_amount: "the price"
+      total_currency: "its currency"
+      owner: "object: the airline's name"
+      slices: "list: the legs, with segments and times"
+      expires_at: "when the price may change"
+    method: POST
+    url: /air/offer_requests
+    headers: {Duffel-Version: v2, Accept: application/json}
+    query: {return_offers: "true", supplier_timeout: "{{ params.wait_ms }}"}
+    body:
+      data:
+        slices: [{origin: "{{ params.from }}", destination: "{{ params.to }}", departure_date: "{{ params.date }}"}]
+        passengers: "{{ params.passengers }}"
+        cabin_class: "{{ params.cabin }}"
+    params:
+      from: {type: string, required: true, description: "An airport code, like TLV"}
+      to: {type: string, required: true, description: "An airport code, like LHR"}
+      date: {type: string, required: true, description: "Like 2026-12-20"}
+      passengers: {type: array, default: [{type: adult}], description: "One entry for each traveller, like [{\"type\": \"adult\"}]"}
+      cabin: {type: string, default: economy, description: "economy, premium_economy, business or first"}
+      wait_ms: {type: integer, default: 10000}
+    output: "{{ response.body.data.offers }}"
+  get_offer:
+    title: Read an offer
+    url: "/air/offers/{{ params.id }}"
+    headers: {Duffel-Version: v2, Accept: application/json}
+    params:
+      id: {type: string, required: true, url_encode: true}
+    output: "{{ response.body.data }}"
+  find_airports:
+    title: Find airports by name
+    returns: list
+    item_fields:
+      iata_code: "the three-letter code"
+      name: "its name"
+      city_name: "its city"
+      iata_country_code: "its country"
+    url: /air/airports
+    headers: {Duffel-Version: v2, Accept: application/json}
+    query: {name: "{{ params.name }}", limit: "{{ params.limit }}"}
+    params:
+      name: {type: string, description: "Part of a name, like Ben Gurion"}
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /air/airlines
+  headers: {Duffel-Version: v2, Accept: application/json}
+  query: {limit: 1}
+help:
+  - "At app.duffel.com: Developers > Access tokens > create a token. Start with a test token."
+help_url: https://duffel.com/docs/api/overview/authentication

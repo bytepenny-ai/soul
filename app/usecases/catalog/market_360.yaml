@@ -1,0 +1,230 @@
+template: market_360
+title: Stocks & Currencies Watch
+description: "Daily forecasts for the stocks, coins, currencies and indices you follow: the chance of a rise in a day, a week and a month, and a likely price range. Models are tested on each item's own past, every card shows how often its forecasts came true, and an AI can weigh in the news. Information only, never advice."
+audience: People who trade or invest now and then, not market experts.
+slots:
+  market_store:
+    title: Where your list is kept
+    builtin: kv
+    help: "Soul's own store: free and nothing to set up."
+  stock_prices:
+    title: Stock prices from Alpha Vantage
+    required: false
+    connectors: [alphavantage]
+    none_label: "Don't follow stocks"
+    help: "Needed only for stocks like AAPL. With more price history the forecast can be tested and tuned, so a paid Alpha Vantage key gives better forecasts than the free one."
+  coin_prices:
+    title: Coin prices from CoinGecko
+    required: false
+    connectors: [coingecko]
+    none_label: "Don't follow coins"
+    help: "Needed only for coins like BTC. A year of daily prices."
+  index_prices:
+    title: Index prices and market context from FRED
+    required: false
+    connectors: [fred]
+    none_label: "Don't follow indices"
+    help: "Free, from the US Federal Reserve Bank of St. Louis. Needed for indices like SP500, and it also improves the forecast: stocks are compared with the S&P 500 and currencies with the interest rates behind them."
+  mail_out:
+    title: Email alerts
+    required: false
+    opt_in: true
+    connectors: [brevo, sendgrid, mailgun, resend, postmark, mailjet]
+    adapter: mail_out
+    unlocks: [mkt-alert]
+    none_label: "No email alerts"
+    help: "After each daily update, an email lists the items whose outlook changed or whose price moved a lot. Nothing is sent on a quiet day."
+settings:
+  stock_history:
+    title: Your Alpha Vantage plan
+    default: compact
+    choices: [{value: compact, label: "Free (about 100 days of prices)"}, {value: full, label: "Paid (20 years of prices, better forecasts)"}]
+    needs_slot: stock_prices
+    help: "The free plan also allows about 25 updates a day, so it suits up to about 20 stocks."
+  refresh_hour:
+    title: Update every day at
+    default: "7"
+    choices: [{value: "6", label: "06:00"}, {value: "7", label: "07:00"}, {value: "8", label: "08:00"}, {value: "12", label: "12:00"}, {value: "18", label: "18:00"}, {value: "22", label: "22:00"}]
+    help: "Prices and news are refreshed once a day at this hour, in the time zone below."
+  timezone:
+    title: Time zone
+    default: UTC
+    placeholder: Asia/Jerusalem
+    help: "Your city's time zone, like Asia/Jerusalem, Europe/Paris or America/New_York. A new system starts with your browser's zone; start typing a city to pick another."
+  ai_route:
+    route: true
+    title: AI for reading the news
+    required: false
+    placeholder: fast
+    help: "With an AI route, Soul reads each item's recent headlines and lets their tone nudge the forecast a little, and the Ask the AI button works. Without one, the forecast uses prices only."
+  alert_email:
+    title: Send alerts to
+    required: false
+    placeholder: you@example.com
+    needs_slot: mail_out
+    help: "The address that gets the daily alert email."
+  alert_from:
+    title: Alerts come from
+    required: false
+    placeholder: alerts@yourcompany.com
+    needs_slot: mail_out
+    help: "The sender address. It must be verified in your mail service, or the mail is refused."
+  alert_move:
+    title: Also tell me when a price moves
+    default: "5"
+    choices: [{value: "0", label: "Only when the outlook changes"}, {value: "3", label: "3% or more in a day"}, {value: "5", label: "5% or more in a day"}, {value: "10", label: "10% or more in a day"}]
+    needs_slot: mail_out
+    help: "An outlook change (like Mixed to Looking up) is always told."
+deploy_help:
+  - "This system shows information, never advice. Nobody can predict prices. Each card says how often its forecasts came true in the past."
+  - "After deploying, press Add something to follow and type a name: a stock like AAPL, a coin like BTC, a currency like USD or ILS, or an index like SP500."
+  - "Currencies and market news work with nothing connected. Stocks, coins and indices each need their price service, chosen above. Connect it first under Connections."
+workflows:
+  mkt-add:
+    steps:
+      - id: save
+        use: market.watch_set
+        with: {ticker: "{{ input.ticker }}", fields: {kind: auto}}
+      - id: first
+        use: market.refresh
+        with: {ticker: "{{ input.ticker }}", route: "[[ settings.ai_route ]]", history: "[[ settings.stock_history ]]", connections: {alphavantage: "[[ connection.stock_prices ]]", coingecko: "[[ connection.coin_prices ]]", fred: "[[ connection.index_prices ]]"}}
+  mkt-remove:
+    steps:
+      - id: drop
+        use: market.watch_remove
+        with: {ticker: "{{ input.ticker }}"}
+  mkt-refresh:
+    steps:
+      - id: refresh
+        use: market.refresh
+        with: {ticker: "{{ input.ticker }}", route: "[[ settings.ai_route ]]", history: "[[ settings.stock_history ]]", connections: {alphavantage: "[[ connection.stock_prices ]]", coingecko: "[[ connection.coin_prices ]]", fred: "[[ connection.index_prices ]]"}}
+  mkt-refresh-all:
+    steps:
+      - id: world
+        use: market.world
+        with: {}
+      - id: refresh
+        use: market.refresh
+        with: {route: "[[ settings.ai_route ]]", history: "[[ settings.stock_history ]]", alert_move: "[[ settings.alert_move ]]", connections: {alphavantage: "[[ connection.stock_prices ]]", coingecko: "[[ connection.coin_prices ]]", fred: "[[ connection.index_prices ]]"}}
+    output: {refreshed: "{{ steps.refresh.output.refreshed }}", failed: "{{ steps.refresh.output.failed }}", alerts: "{{ steps.refresh.output.alerts }}"}
+  mkt-alert:
+    steps:
+      - id: lines
+        use: list.format
+        with: {items: "{{ input.output.alerts }}", line: "- {name} ({ticker}): {what}"}
+      - id: send
+        use: mail_out.send
+        connection: "[[ connection.mail_out ]]"
+        when: {all: [{value: "{{ steps.lines.output.count }}", op: greater_than, to: 0}, {value: "[[ settings.alert_email ]]", op: not_empty}]}
+        with:
+          from_email: "[[ settings.alert_from ]]"
+          from_name: Stocks & Currencies Watch
+          reply_to: "[[ settings.alert_from ]]"
+          to: "[[ settings.alert_email ]]"
+          subject: "Your watch list: {{ steps.lines.output.count }} change(s) today"
+          text: "Today's update found these changes:\n\n{{ steps.lines.output.text }}\n\nOpen the dashboard to see each one in plain words. This is information, not advice: nobody can predict prices."
+  mkt-world:
+    steps:
+      - id: world
+        use: market.world
+        with: {}
+  mkt-brief:
+    steps:
+      - id: asset
+        use: market.board
+        with: {ticker: "{{ input.ticker }}"}
+      - id: write
+        use: agent.run
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with:
+          model: "[[ settings.ai_route ]]"
+          task: "You explain this to someone who trades now and then and is not an expert. Use short, simple sentences and no market jargon. Rules: information only, never advice to buy, sell or hold; say plainly that nobody can predict prices; do not invent facts or numbers, use only the facts below; at most 100 words. Facts: asset {{ steps.asset.output.value.0.name }} ({{ input.ticker }}); latest price {{ steps.asset.output.value.0.last }}; change 1 day {{ steps.asset.output.value.0.change_1d }}%, 30 days {{ steps.asset.output.value.0.change_30d }}%; trend {{ steps.asset.output.value.0.trend }}; outlook {{ steps.asset.output.value.0.outlook }}; chance of a higher price {{ steps.asset.output.value.0.p_up }}; likely range {{ steps.asset.output.value.0.range_low }} to {{ steps.asset.output.value.0.range_high }}; yearly swing {{ steps.asset.output.value.0.volatility_year }}%; how reliable this pattern was in the past: {{ steps.asset.output.value.0.verdict }}; Wikipedia reading change {{ steps.asset.output.value.0.attention_change }}%."
+      - id: save
+        use: market.watch_set
+        when: {value: "[[ settings.ai_route ]]", op: not_empty}
+        with: {ticker: "{{ input.ticker }}", fields: {summary: "{{ steps.write.output.answer }}"}}
+      - id: no_route
+        use: market.watch_set
+        when: {value: "[[ settings.ai_route ]]", op: is_empty}
+        with: {ticker: "{{ input.ticker }}", fields: {summary: "This extra explanation is written by an AI, and no AI route is chosen yet. You can still read the plain-words text and the point of view above. To turn it on, press Update on this system and pick an AI route."}}
+workflow_titles:
+  mkt-add: Add something to follow
+  mkt-remove: Stop following something
+  mkt-refresh: Update one item
+  mkt-refresh-all: Daily update of everything
+  mkt-alert: Email the day's changes
+  mkt-world: Read market news
+  mkt-brief: AI explanation of one item
+triggers:
+  - workflow: mkt-alert
+    kind: workflow
+    slot: mail_out
+    config: {source: mkt-refresh-all, "on": success}
+  - workflow: mkt-refresh-all
+    kind: schedule
+    config: {cron: "0 [[ settings.refresh_hour ]] * * *", timezone: "[[ settings.timezone ]]"}
+dashboard:
+  source:
+    use: market.board
+    connection: market_store
+    with: {}
+  id_column: id
+  status_column: outlook
+  card_lines: [price, month, chance]
+  notice_field: warning
+  statuses: [Looking up, Mixed, Looking down, Waiting for data, Market news]
+  columns:
+    - {key: id, title: Name, field: id}
+    - {key: name, title: Full name, field: name}
+    - {key: price, title: Price, field: price}
+    - {key: month, title: "This month", field: month}
+    - {key: outlook, title: Outlook, field: outlook, kind: status}
+    - {key: chance, title: "Chance in 5 days", field: chance}
+    - {key: updated, title: Updated, field: updated}
+    - {key: warning, title: Note, field: warning, kind: hidden}
+  tiles:
+    - {title: Looking up, column: outlook, values: [Looking up], tone: good}
+    - {title: Mixed, column: outlook, values: [Mixed]}
+    - {title: Looking down, column: outlook, values: [Looking down], tone: bad}
+  detail:
+    use: market.notes
+    connection: market_store
+    with: {ticker: "{{ row_id }}"}
+    text_field: text
+    who_field: by
+    when_field: created_at
+  actions:
+    - key: add_asset
+      title: Add something to follow
+      kind: primary
+      row_action: false
+      workflow: mkt-add
+      fields:
+        - {name: ticker, label: "What do you want to follow? A stock like AAPL, a coin like BTC, a currency like USD, or an index like SP500"}
+      input: {ticker: "{{ form.ticker }}"}
+    - key: refresh
+      title: Update this one
+      workflow: mkt-refresh
+      input: {ticker: "{{ row_id }}"}
+    - key: refresh_all
+      title: Update everything
+      row_action: false
+      workflow: mkt-refresh-all
+      input: {}
+    - key: brief
+      title: Ask the AI to explain (optional)
+      workflow: mkt-brief
+      input: {ticker: "{{ row_id }}"}
+    - key: remove
+      title: Stop following
+      kind: danger
+      workflow: mkt-remove
+      confirm: "Stop following this?"
+      input: {ticker: "{{ row_id }}"}
+notes:
+  - "Press Add something to follow and type a name (AAPL, BTC, USD, ILS, SP500). Its price and odds appear within a minute."
+  - "Click a card to see, in plain words, where the price is, the chance it is higher in 5 days, how that was worked out, and how often such forecasts came true before."
+  - "Prices and news refresh every day at the hour you chose. To add stocks, coins or indices later, connect the price service under Connections, then press Update on this system."
+  - "Email alerts (optional): choose a mail service under Email alerts in System settings. After each daily update you get one email listing outlook changes and big price moves; nothing is sent on a quiet day."
+  - "If an item's update fails or its price gets old, a note above the list says so and why."
+  - "This is information, never advice. Nobody can predict prices."

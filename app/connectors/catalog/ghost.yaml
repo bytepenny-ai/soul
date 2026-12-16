@@ -1,0 +1,46 @@
+# Provider: Ghost Foundation, Singapore. Checked 2026-12-05 against the restricted-country list.
+# Ghost Content API with a Content API key (Ghost Admin > Settings > Integrations > Add custom integration). Read-only.
+connector: ghost
+version: 1
+title: Ghost
+description: "Read the published posts, pages and tags of a Ghost site."
+base_url: "https://{{ secret.host }}/ghost/api/content"
+auth: {type: api_key, query_param: key, extra_fields: [host], labels: {token: Content API key, host: "Your site (like blog.acme.com or acme.ghost.io)"}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_posts:
+    title: List posts
+    returns: list
+    item_fields: {id: "the post's id", title: "its title", slug: "its slug", url: "its link", published_at: "when", excerpt: "its summary"}
+    url: /posts/
+    headers: {Accept-Version: v5.0}
+    query: {limit: "{{ params.limit }}", filter: "{{ params.filter }}", fields: "id,title,slug,url,published_at,excerpt"}
+    params:
+      limit: {type: integer, default: 15}
+      filter: {type: string, description: "Ghost's filter, like tag:news"}
+    output: "{{ response.body.posts }}"
+  get_post:
+    title: Read a post
+    url: "/posts/slug/{{ params.slug }}/"
+    headers: {Accept-Version: v5.0}
+    query: {formats: plaintext}
+    params:
+      slug: {type: string, required: true, pattern: "^[a-z0-9-]+$"}
+    output: "{{ response.body.posts }}"
+  list_tags:
+    title: List tags
+    returns: list
+    item_fields: {id: "the tag's id", name: "its name", slug: "its slug"}
+    url: /tags/
+    headers: {Accept-Version: v5.0}
+    query: {limit: all}
+    output: "{{ response.body.tags }}"
+test:
+  title: Check the connection
+  url: /settings/
+  headers: {Accept-Version: v5.0}
+  output: "Ghost answered for {{ response.body.settings.title }}"
+help:
+  - "In Ghost Admin: Settings > Integrations > Add custom integration. Copy the Content API key."
+  - "Your site: the address in the integration's API URL, without https://."
+help_url: https://ghost.org/docs/content-api/

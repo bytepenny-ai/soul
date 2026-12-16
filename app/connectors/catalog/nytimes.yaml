@@ -1,0 +1,36 @@
+# Provider: The New York Times Company, USA (New York). Checked 2026-12-05 against the restricted-country list.
+# The New York Times APIs with an app's API key (api-key in the address). Show articles with their link.
+connector: nytimes
+version: 1
+title: The New York Times
+description: "Top stories and article search from The New York Times."
+base_url: https://api.nytimes.com/svc
+auth: {type: api_key, query_param: api-key}
+rate_limit: {requests: 5, per_seconds: 60}
+actions:
+  top_stories:
+    title: Read a section's top stories
+    returns: list
+    item_fields: {title: "the headline", abstract: "summary", url: "link", byline: "by whom", published_date: "when", section: "section"}
+    url: "/topstories/v2/{{ params.section }}.json"
+    params:
+      section: {type: string, default: home, pattern: "^[a-z]{2,20}$", description: "home, world, business, technology, science, health..."}
+    output: "{{ response.body.results }}"
+  search:
+    title: Search articles
+    returns: list
+    item_fields: {headline: "object: main", abstract: "summary", web_url: "link", pub_date: "when", section_name: "section"}
+    url: /search/v2/articlesearch.json
+    query: {q: "{{ params.query }}", begin_date: "{{ params.from }}", sort: newest}
+    params:
+      query: {type: string, required: true}
+      from: {type: string, description: "Like 20261201", pattern: "^[0-9]{8}$"}
+    output: "{{ response.body.response.docs }}"
+test:
+  title: Check the connection
+  url: /topstories/v2/home.json
+  ok_when: "{{ response.body.results }}"
+  output: "The New York Times answered"
+help:
+  - "At developer.nytimes.com: Apps > New App, turn on the Top Stories and Article Search APIs. Copy the API key."
+help_url: https://developer.nytimes.com/my-apps

@@ -1,0 +1,36 @@
+# Provider: Kagi Inc., USA (Palo Alto, California). Checked 2026-12-05 against the restricted-country list.
+# Kagi API with an API token (kagi.com/settings?p=api). Each call is charged to your Kagi API balance.
+connector: kagi
+version: 1
+title: Kagi
+description: "Ad-free web search and page summaries from Kagi."
+base_url: https://kagi.com/api/v0
+auth: {type: api_key, header: Authorization, prefix: "Bot ", labels: {token: API token}}
+rate_limit: {requests: 2, per_seconds: 1}
+actions:
+  search:
+    title: Search the web
+    returns: list
+    item_fields: {title: "the page's title", url: "its link", snippet: "a short part of it", published: "when, if known"}
+    url: /search
+    query: {q: "{{ params.query }}", limit: "{{ params.limit }}"}
+    params:
+      query: {type: string, required: true}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body.data }}"
+  summarize:
+    title: Summarize a page or document
+    url: /summarize
+    query: {url: "{{ params.url }}", summary_type: "{{ params.type }}"}
+    params:
+      url: {type: string, required: true}
+      type: {type: string, default: summary, description: "summary or takeaway (bullet points)"}
+    output: "{{ response.body.data.output }}"
+test:
+  title: Check the connection
+  url: /search
+  query: {q: kagi, limit: 1}
+  output: "Kagi answered"
+help:
+  - "At kagi.com/settings?p=api: add some API balance, then Generate API token. Copy it."
+help_url: https://kagi.com/settings?p=api

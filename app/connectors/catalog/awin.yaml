@@ -1,0 +1,80 @@
+# Provider: AWIN AG, Germany (Berlin); non-EU publishers contract with AWIN Ltd, United Kingdom. Checked 2026-12-01 against the restricted-country list.
+connector: awin
+version: 1
+title: Awin
+description: Affiliate programmes and transactions of a publisher in Awin.
+base_url: https://api.awin.com
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_accounts:
+    title: List my accounts
+    returns: list
+    item_fields:
+      accountId: the id to use below
+      accountName: its name
+      accountType: publisher or advertiser
+    url: /accounts
+    output: '{{ response.body.accounts }}'
+  list_programmes:
+    title: List a publisher's programmes
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      displayUrl: its site
+      status: its status
+    url: /publishers/{{ params.publisher_id }}/programmes
+    query:
+      relationship: '{{ params.relationship }}'
+    params:
+      publisher_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      relationship:
+        type: string
+        default: joined
+        description: joined, pending, suspended, rejected or notjoined
+    output: '{{ response.body }}'
+  list_transactions:
+    title: List a publisher's transactions
+    returns: list
+    item_fields:
+      id: the id
+      advertiserId: the programme
+      commissionStatus: pending, approved...
+      saleAmount: 'object: amount'
+      commissionAmount: 'object: amount'
+      transactionDate: when
+    url: /publishers/{{ params.publisher_id }}/transactions/
+    query:
+      startDate: '{{ params.start }}'
+      endDate: '{{ params.end }}'
+      timezone: '{{ params.timezone }}'
+    params:
+      publisher_id:
+        type: string
+        required: true
+        pattern: '[0-9]+'
+      start:
+        type: string
+        required: true
+        description: ISO time, like 2026-11-01T00:00:00
+      end:
+        type: string
+        required: true
+        description: ISO time (31 days at most)
+      timezone:
+        type: string
+        default: UTC
+    output: '{{ response.body }}'
+help:
+- 'At ui.awin.com: your name > API Credentials > show your personal access token. Copy it into token.'
+help_url: https://help.awin.com/developers/
+test:
+  title: Check the connection
+  url: /accounts

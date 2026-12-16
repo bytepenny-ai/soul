@@ -1,0 +1,42 @@
+# Provider: Gusto, Inc., USA (San Francisco, California). Checked 2026-12-05 against the restricted-country list.
+# Gusto API v1 with OAuth sign-in (your own app at dev.gusto.com). Employees and payrolls of the signed-in company.
+connector: gusto
+version: 1
+title: Gusto
+description: "Employees and payrolls in Gusto, the payroll and HR software."
+base_url: https://api.gusto.com/v1
+auth:
+  type: oauth2
+  authorize_url: https://api.gusto.com/oauth/authorize
+  token_url: https://api.gusto.com/oauth/token
+rate_limit: {requests: 200, per_seconds: 60}
+actions:
+  me:
+    title: Read who you are and your companies
+    url: /me
+    output: "{{ response.body }}"
+  list_employees:
+    title: List a company's employees
+    returns: list
+    item_fields: {uuid: "the employee's id", first_name: "first name", last_name: "last name", email: "email", terminated: "true if they left"}
+    url: "/companies/{{ params.company_id }}/employees"
+    params:
+      company_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+  list_payrolls:
+    title: List a company's payrolls
+    returns: list
+    item_fields: {payroll_uuid: "the payroll's id", check_date: "pay day", pay_period: "the period", processed: "true once run", totals: "totals"}
+    url: "/companies/{{ params.company_id }}/payrolls"
+    query: {processing_statuses: processed, start_date: "{{ params.from_date }}"}
+    params:
+      company_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      from_date: {type: string, description: "Like 2026-01-01"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /me
+  output: "Gusto answered for {{ response.body.email }}"
+help:
+  - "At dev.gusto.com: create an application, add Soul's redirect address, then paste its client ID and secret here and click Sign in."
+help_url: https://dev.gusto.com/

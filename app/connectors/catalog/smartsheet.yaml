@@ -1,0 +1,54 @@
+# Provider: Smartsheet Inc., USA (Bellevue, Washington). Checked 2026-12-01 against the restricted-country list.
+connector: smartsheet
+version: 1
+title: Smartsheet
+description: 'Sheets and rows in Smartsheet: list, read and add rows.'
+base_url: https://api.smartsheet.com/2.0
+auth:
+  type: bearer
+rate_limit:
+  requests: 5
+  per_seconds: 1
+actions:
+  list_sheets:
+    title: List the sheets
+    returns: list
+    item_fields:
+      id: the id
+      name: its name
+      modifiedAt: when it changed
+    url: /sheets
+    output: '{{ response.body.data }}'
+  get_sheet:
+    title: Read a sheet
+    url: /sheets/{{ params.sheet_id }}
+    params:
+      sheet_id:
+        pick: sheets
+        type: integer
+        required: true
+    output: '{{ response.body }}'
+  add_rows:
+    title: Add rows to a sheet
+    method: POST
+    url: /sheets/{{ params.sheet_id }}/rows
+    body: '{{ params.rows }}'
+    params:
+      sheet_id:
+        pick: sheets
+        type: integer
+        required: true
+      rows:
+        type: array
+        required: true
+        description: 'Rows like [{"toBottom": true, "cells": [{"columnId": 1, "value": "x"}]}]'
+    output: '{{ response.body }}'
+test:
+  title: Check the connection
+  url: /users/me
+  output: '{{ response.body.email }}'
+help:
+- 'In Smartsheet: Account > Personal Settings > API Access > generate a token.'
+help_url: https://smartsheet.redoc.ly/
+picks:
+  sheets: {action: list_sheets, value: id, label: name}

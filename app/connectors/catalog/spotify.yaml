@@ -1,0 +1,52 @@
+# Provider: Spotify AB, Sweden (Stockholm). Checked 2026-12-05 against the restricted-country list.
+# Spotify Web API with an app's client id and secret (client credentials: public catalog data, no user's library).
+connector: spotify
+version: 1
+title: Spotify
+description: "Search Spotify's catalog: artists, albums, tracks and new releases (public data)."
+base_url: https://api.spotify.com/v1
+auth:
+  type: session
+  session:
+    url: https://accounts.spotify.com/api/token
+    method: POST
+    form: {grant_type: client_credentials}
+    basic: [client_id, client_secret]
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 3300
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  search:
+    title: Search the catalog
+    url: /search
+    query: {q: "{{ params.query }}", type: "{{ params.type }}", limit: "{{ params.limit }}", market: "{{ params.market }}"}
+    params:
+      query: {type: string, required: true}
+      type: {type: string, default: "artist,album,track", description: "artist, album, track, playlist, show (comma-separated)"}
+      limit: {type: integer, default: 10}
+      market: {type: string, default: US}
+    output: "{{ response.body }}"
+  artist:
+    title: Read an artist
+    url: "/artists/{{ params.artist_id }}"
+    params:
+      artist_id: {type: string, required: true, pattern: "^[A-Za-z0-9]+$"}
+    output: "{{ response.body }}"
+  new_releases:
+    title: List new releases
+    returns: list
+    item_fields: {name: "the album", artists: "by", release_date: "when", album_type: "album or single", external_urls: "its link"}
+    url: /browse/new-releases
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 20}
+    output: "{{ response.body.albums.items }}"
+test:
+  title: Check the connection
+  url: /search
+  query: {q: test, type: artist, limit: 1}
+  output: "Spotify answered"
+help:
+  - "At developer.spotify.com: Dashboard > Create app (Web API). Open its Settings and copy the client ID and client secret."
+help_url: https://developer.spotify.com/dashboard

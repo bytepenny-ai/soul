@@ -1,0 +1,40 @@
+# Provider: Koyeb SAS, France (Paris). Checked 2026-12-05 against the restricted-country list.
+# Koyeb API with an API access token (Organization settings > API).
+connector: koyeb
+version: 1
+title: Koyeb
+description: "Apps and services on Koyeb, the serverless cloud platform: list them and redeploy."
+base_url: https://app.koyeb.com/v1
+auth: {type: bearer, labels: {token: API access token}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_apps:
+    title: List apps
+    returns: list
+    item_fields: {id: "the app's id", name: "its name", status: "HEALTHY, DEGRADED...", domains: "its addresses"}
+    url: /apps
+    output: "{{ response.body.apps }}"
+  list_services:
+    title: List services
+    returns: list
+    item_fields: {id: "the service's id", name: "its name", app_id: "its app", status: "its status", type: "WEB or WORKER"}
+    url: /services
+    query: {app_id: "{{ params.app_id }}"}
+    params:
+      app_id: {type: string, description: "Only this app's services (empty: all)"}
+    output: "{{ response.body.services }}"
+  redeploy:
+    title: Redeploy a service
+    method: POST
+    url: "/services/{{ params.service_id }}/redeploy"
+    body: {}
+    params:
+      service_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /account/profile
+  output: "Koyeb answered"
+help:
+  - "In the Koyeb control panel: Organization settings > API > Create API access token. Copy it."
+help_url: https://app.koyeb.com/settings/api

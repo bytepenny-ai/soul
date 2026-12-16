@@ -1,0 +1,55 @@
+# Provider: Ramp Business Corporation, USA (New York). Checked 2026-12-05 against the restricted-country list.
+# Ramp's Developer API with an app's client id and secret (OAuth client credentials).
+connector: ramp
+version: 1
+title: Ramp
+description: "Card transactions, reimbursements and users in Ramp."
+base_url: https://api.ramp.com/developer/v1
+auth:
+  type: session
+  session:
+    url: https://api.ramp.com/developer/v1/token
+    method: POST
+    form: {grant_type: client_credentials, scope: "transactions:read reimbursements:read users:read business:read"}
+    basic: [client_id, client_secret]
+    fields: [client_id, client_secret]
+    token: "{{ response.body.access_token }}"
+    ttl_seconds: 800000
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_transactions:
+    title: List card transactions
+    returns: list
+    item_fields: {id: "the transaction's id", amount: "amount", currency_code: "currency", merchant_name: "the merchant", card_holder: "object: first_name, last_name", user_transaction_time: "when", sk_category_name: "category", memo: "note"}
+    url: /transactions
+    query: {page_size: "{{ params.limit }}", from_date: "{{ params.since }}"}
+    params:
+      limit: {type: integer, default: 50}
+      since: {type: string, description: "Like 2026-12-01T00:00:00Z"}
+    output: "{{ response.body.data }}"
+  list_reimbursements:
+    title: List reimbursements
+    returns: list
+    item_fields: {id: "the reimbursement's id", amount: "amount", currency: "currency", merchant: "where", user_full_name: "who", transaction_date: "date", state: "its state"}
+    url: /reimbursements
+    query: {page_size: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+  list_users:
+    title: List users
+    returns: list
+    item_fields: {id: "the user's id", first_name: "first name", last_name: "last name", email: "email", role: "role"}
+    url: /users
+    query: {page_size: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body.data }}"
+test:
+  title: Check the connection
+  url: /business
+  ok_when: "{{ response.body.id }}"
+  output: "{{ response.body.business_name_legal }}"
+help:
+  - "In Ramp (admin): Company > Developer > Create new app. Give it the scopes transactions:read, reimbursements:read, users:read and business:read, and turn on client credentials. Copy the client id and secret."
+help_url: https://docs.ramp.com/developer-api/v1

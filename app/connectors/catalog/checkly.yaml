@@ -1,0 +1,48 @@
+# Provider: Checkly GmbH, Germany (Berlin). Checked 2026-12-05 against the restricted-country list.
+# Checkly's public API v1 with an API key and the account id (X-Checkly-Account header).
+connector: checkly
+version: 1
+title: Checkly
+description: "Uptime and API checks, their results and status in Checkly."
+base_url: https://api.checklyhq.com/v1
+auth: {type: bearer, extra_fields: [account_id], labels: {token: API key, account_id: Account id}}
+rate_limit: {requests: 10, per_seconds: 1}
+actions:
+  list_checks:
+    title: List the checks
+    returns: list
+    item_fields: {id: "the check's id", name: "its name", checkType: "API, BROWSER...", activated: "true or false", frequency: "minutes"}
+    url: /checks
+    headers: {X-Checkly-Account: "{{ secret.account_id }}"}
+    query: {limit: "{{ params.limit }}"}
+    params:
+      limit: {type: integer, default: 50}
+    output: "{{ response.body }}"
+  check_statuses:
+    title: Read every check's current status
+    returns: list
+    item_fields: {checkId: "the check", name: "its name", hasFailures: "true when failing", hasErrors: "true on errors", longestRun: "ms", updated_at: "when"}
+    url: /check-statuses
+    headers: {X-Checkly-Account: "{{ secret.account_id }}"}
+    output: "{{ response.body }}"
+  check_results:
+    title: Read a check's recent results
+    returns: list
+    item_fields: {id: "the result's id", hasFailures: "true when it failed", responseTime: "ms", runLocation: "where", startedAt: "when"}
+    url: "/check-results/{{ params.check_id }}"
+    headers: {X-Checkly-Account: "{{ secret.account_id }}"}
+    query: {limit: "{{ params.limit }}"}
+    params:
+      check_id: {type: string, required: true, pattern: "^[0-9a-f-]{36}$"}
+      limit: {type: integer, default: 10}
+    output: "{{ response.body }}"
+test:
+  title: Check the connection
+  url: /checks
+  headers: {X-Checkly-Account: "{{ secret.account_id }}"}
+  query: {limit: 1}
+  output: "Checkly answered"
+help:
+  - "In Checkly: User settings > API keys > Create API key. Copy it."
+  - "Account id: Account settings > General."
+help_url: https://app.checklyhq.com/settings/user/api-keys

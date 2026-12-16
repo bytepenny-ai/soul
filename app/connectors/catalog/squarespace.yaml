@@ -1,0 +1,45 @@
+# Provider: Squarespace, Inc., USA (New York, New York). Checked 2026-12-05 against the restricted-country list.
+# Squarespace Commerce APIs with an API key (Settings > Developer tools > Developer API keys).
+connector: squarespace
+version: 1
+title: Squarespace
+description: "Orders, inventory and customers of a Squarespace online store."
+base_url: https://api.squarespace.com/1.0
+auth: {type: bearer, labels: {token: API key}}
+rate_limit: {requests: 5, per_seconds: 1}
+actions:
+  list_orders:
+    title: List orders
+    returns: list
+    item_fields: {id: "the order's id", orderNumber: "its number", createdOn: "when", customerEmail: "the buyer", fulfillmentStatus: "PENDING, FULFILLED...", grandTotal: "total"}
+    url: /commerce/orders
+    query: {fulfillmentStatus: "{{ params.status }}"}
+    params:
+      status: {type: string, description: "PENDING, FULFILLED or CANCELED (empty: all)"}
+    output: "{{ response.body.result }}"
+  get_order:
+    title: Read an order
+    url: "/commerce/orders/{{ params.order_id }}"
+    params:
+      order_id: {type: string, required: true, pattern: "^[0-9a-f]{24}$"}
+    output: "{{ response.body }}"
+  inventory:
+    title: Read stock levels
+    returns: list
+    item_fields: {variantId: "the variant", sku: "its SKU", descriptor: "what it is", quantity: "in stock", isUnlimited: "true if unlimited"}
+    url: /commerce/inventory
+    output: "{{ response.body.inventory }}"
+  list_customers:
+    title: List customers
+    returns: list
+    item_fields: {id: "the profile's id", firstName: "first name", lastName: "last name", email: "email", isCustomer: "true if they bought"}
+    url: /profiles
+    query: {filter: "isCustomer,true"}
+    output: "{{ response.body.profiles }}"
+test:
+  title: Check the connection
+  url: /authorization/website
+  output: "Squarespace answered for {{ response.body.siteTitle }}"
+help:
+  - "In Squarespace: Settings > Advanced > Developer API Keys > Generate key, with Orders, Inventory and Profiles read access. Copy it."
+help_url: https://support.squarespace.com/hc/en-us/articles/236297987-Squarespace-API-keys
