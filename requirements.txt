@@ -10,5 +10,5 @@ pydantic>=2.10
 pyyaml>=6.0.2
 httpx>=0.28
 croniter>=6.0  # cron schedules for triggers
-asyncpg>=0.30     # the postgresql connector (connectors/native/)
+asyncpg>=0.32.0     # the postgresql connector (connectors/native/)
 asyncssh>=2.18    # the sftp connector (connectors/native/)
