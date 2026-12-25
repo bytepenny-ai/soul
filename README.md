@@ -36,7 +36,7 @@ Soul itself, not in the Linux user:
 | `SOUL_NODE_NAME` | `<hostname>:<port>` | this node's name in the node list |
 | `SOUL_UNSEAL_KEY_FILE` | `data/unseal.key` | auto-unseal with a key file: copy it to every node |
 | `SOUL_TRANSIT_TOKEN` | | auto-unseal with OpenBao / Vault transit: a token on every node, never in the database |
-| `SOUL_PRIVATE_URLS` | `allow` | addresses workflows give (HTTP request, web page, feed) on private networks: `allow` (on-premises) or `block` (hosted). This server and link-local (cloud metadata) are always refused |
+| `SOUL_PRIVATE_URLS` | `allow` | addresses workflows give (HTTP request, web page, feed) on private networks: `allow` (on-premises) or `block` (hosted). This server and link-local (cloud metadata) are always refused. Tenant-set AI provider and MCP server addresses are checked too: link-local always refused; this server and private networks only with `block` (on-premises keeps local models) |
 
 **Several nodes:** point them at one MySQL, give them all the same `SOUL_API_TOKEN`, and set each one's
 `SOUL_PUBLIC_URL`. A sealed node takes no work (the others do it). pAIring's Soul > Overview lists the nodes and

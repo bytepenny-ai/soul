@@ -15,6 +15,7 @@ from typing import Any
 
 import httpx
 
+from app.connectors.address_guard import TENANT_ADDRESS
 from app.domain.gateway import ModelRoute
 
 
@@ -52,7 +53,7 @@ class Provider(ABC):
 
     async def _model_ids(self, url: str, headers: dict) -> list[str]:
         try:
-            response = await self.http.get(url, headers=headers, timeout=20)
+            response = await self.http.get(url, headers=headers, timeout=20, extensions=TENANT_ADDRESS)
             data = self._checked(response)
         except (httpx.HTTPError, ProviderError) as error:
             raise ProviderError(f"Listing models failed: {error}") from error
@@ -62,7 +63,7 @@ class Provider(ABC):
 
     async def _post(self, url: str, headers: dict, body: dict, timeout: float = 300) -> dict:
         try:
-            response = await self.http.post(url, json=body, headers=headers, timeout=timeout)
+            response = await self.http.post(url, json=body, headers=headers, timeout=timeout, extensions=TENANT_ADDRESS)
         except httpx.HTTPError as error:
             raise ProviderError(f"{url}: {error}") from error
         return self._checked(response)
@@ -106,7 +107,9 @@ class OpenAICompatible(Provider):
         url, headers = self._url(route, creds), self._headers(creds)
         payload = {**body, "model": route.model, "stream": True, "stream_options": {"include_usage": True}}
         try:
-            async with self.http.stream("POST", url, json=payload, headers=headers, timeout=300) as response:
+            async with self.http.stream(
+                "POST", url, json=payload, headers=headers, timeout=300, extensions=TENANT_ADDRESS
+            ) as response:
                 if response.status_code >= 400:
                     await response.aread()
                     self._checked(response)

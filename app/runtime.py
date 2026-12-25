@@ -98,6 +98,9 @@ class SoulRuntime:
         self.vault = CredentialVault(self.keys, self.storage.vault, self.storage.audit)
         self.actions = ActionRegistry()
         guard = AddressGuard(block_private=settings.private_urls == "block")
+        # tenant-set AI provider and MCP addresses (marked requests); loopback only for self-hosted local models
+        tenant_guard = AddressGuard(block_private=guard.block_private, allow_loopback=not guard.block_private)
+        self.http.event_hooks["request"] = [*self.http.event_hooks["request"], tenant_guard.on_request]
         self.catalog = ConnectorCatalog(self.http, guard=guard).load()
         self.catalog.register(self.actions)
         self.usecases = UseCaseCatalog(self.catalog).load()

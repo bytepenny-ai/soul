@@ -8,7 +8,7 @@ import time
 import httpx
 import pytest
 
-from app.connectors.address_guard import AddressGuard
+from app.connectors.address_guard import TENANT_ADDRESS, AddressGuard, AddressRefused
 from app.connectors.catalog import BUILT_IN, ConnectorCatalog
 from app.connectors.http_action import HttpAction
 from app.connectors.session_tokens import SessionTokens
@@ -79,3 +79,50 @@ def test_expired_session_tokens_and_idle_locks_are_dropped():
     tokens._locks = {"old": asyncio.Lock(), "live": asyncio.Lock(), "gone": asyncio.Lock()}
     tokens._prune(keep="live")
     assert set(tokens._tokens) == {"live"} and set(tokens._locks) == {"live"}
+
+
+def _hooked(guard: AddressGuard) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"data": []})),
+        event_hooks={"request": [guard.on_request]},
+    )
+
+
+@pytest.mark.parametrize(
+    ("url", "cloud", "self_hosted"),
+    [
+        ("http://169.254.169.254/latest/meta-data/", False, False),  # the cloud's metadata service, always refused
+        ("http://127.0.0.1:8431/api/health", False, True),  # a local model is fine only when self-hosted
+        ("http://172.31.41.80:3306/", False, True),
+        ("http://93.184.216.34/v1/models", True, True),
+    ],
+)
+async def test_tenant_set_provider_and_mcp_addresses_are_checked(url, cloud, self_hosted):
+    for guard, allowed in ((AddressGuard(block_private=True), cloud), (AddressGuard(allow_loopback=True), self_hosted)):
+        async with _hooked(guard) as client:
+            if allowed:
+                assert (await client.get(url, extensions=TENANT_ADDRESS)).status_code == 200
+            else:
+                with pytest.raises(AddressRefused):
+                    await client.get(url, extensions=TENANT_ADDRESS)
+
+
+async def test_unmarked_requests_skip_the_tenant_check():
+    async with _hooked(AddressGuard(block_private=True)) as client:
+        assert (await client.get("http://127.0.0.1:8440/health")).status_code == 200  # admin-set, e.g. Soul Guard
+
+
+async def test_a_provider_key_cannot_list_models_from_the_metadata_service():
+    from app.gateway.providers import OpenAICompatible, ProviderError
+
+    async with _hooked(AddressGuard(block_private=True)) as client:
+        with pytest.raises(ProviderError, match="metadata"):
+            await OpenAICompatible(client).models("http://169.254.169.254/latest", {"api_key": "x"})
+
+
+async def test_an_mcp_server_on_this_server_is_refused_in_the_cloud():
+    from app.mcp_gateway.client import McpClient, McpError
+
+    async with _hooked(AddressGuard(block_private=True)) as client:
+        with pytest.raises(McpError, match="this server itself"):
+            await McpClient(client, "http://127.0.0.1:8431/mcp").list_tools()

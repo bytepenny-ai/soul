@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 
+from app.connectors.address_guard import TENANT_ADDRESS
+
 PROTOCOL = "2025-06-18"
 MAX_PAGES = 10
 
@@ -70,7 +72,9 @@ class McpClient:
         if name:
             headers["Mcp-Name"] = name
         try:
-            response = await self.http.post(self.url, json=payload, headers=headers, timeout=60)
+            response = await self.http.post(
+                self.url, json=payload, headers=headers, timeout=60, extensions=TENANT_ADDRESS
+            )
         except httpx.HTTPError as error:
             raise McpError(f"Can't reach the MCP server: {error}") from error
         self.session = response.headers.get("mcp-session-id") or self.session
