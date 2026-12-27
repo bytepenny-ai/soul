@@ -284,6 +284,8 @@ messages. A person's last few short messages are also read together, for an atta
 https://bytepenny.com/soul-guard/try/ (Hebrew: https://bytepenny.ai/soul-guard/try/): paste a prompt, see the verdict and the masked text; nothing is kept. The answer cache stays in the route's form. These are route settings, not
 workflow steps: tell the person to switch them on there. Admins download the AI usage register (CSV of routes,
 keys, workflows using AI and 30 days of use) under the usage figures on the same page.
+Organization usage shows the last 7, 30 or 90 days, a calendar month, or By day: one day hour by hour (UTC); clicking
+a day in the chart opens it.
 
 ## AI settings of a route
 Temperature, top P, top K, repeat, presence and frequency penalties, longest reply and seed are set **on each route**

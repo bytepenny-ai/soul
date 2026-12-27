@@ -2,9 +2,9 @@
 (routes, keys, usage). Streams pass through as server-sent events."""
 
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.domain.caller import Caller
@@ -13,6 +13,7 @@ from app.domain.records import DEFAULT_TENANT_ID, AuditEvent
 from app.gateway.gateway import AIGateway, GatewayRefused
 from app.gateway.key_models import KeyModels
 from app.routers.deps import runtime
+from app.routers.usage_period import UsagePeriod
 from app.runtime import SoulRuntime
 from app.schemas.gateway import (
     KeyCreatedOut,
@@ -216,20 +217,13 @@ async def delete_key(
 
 @admin.get("/usage", response_model=UsageOut)
 async def usage(
-    days: int = Query(30, ge=1, le=366),
-    month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),  # a calendar month (UTC), instead of `days`
+    period: UsagePeriod = Depends(),
     soul: SoulRuntime = Depends(runtime),
     tenant: str = Depends(current_tenant),
 ) -> UsageOut:
-    until = None
-    if month:
-        since = datetime(int(month[:4]), int(month[5:]), 1, tzinfo=UTC)
-        until = since.replace(year=since.year + (since.month == 12), month=since.month % 12 + 1)
-        days = (until - since).days
-    else:
-        since = datetime.now(UTC) - timedelta(days=days)
+    since, until = period.since, period.until
     routes = [RouteUsageOut.model_validate(r) for r in await soul.storage.gateway.usage_by_route(tenant, since, until)]
     sources = [
         SourceUsageOut.model_validate(r) for r in await soul.storage.gateway.usage_by_source(tenant, since, until)
     ]
-    return UsageOut(days=days, total_usd=sum(r.cost_usd for r in routes), routes=routes, sources=sources)
+    return UsageOut(days=period.days, total_usd=sum(r.cost_usd for r in routes), routes=routes, sources=sources)

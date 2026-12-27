@@ -1,12 +1,11 @@
 """/api/systems: which teams use a deployed system (admins set it), and each system's usage, counted for the
 organization."""
 
-from datetime import UTC, datetime, timedelta
-
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.routers.deps import runtime
+from app.routers.usage_period import UsagePeriod
 from app.runtime import SoulRuntime
 from app.security import current_actor, current_tenant, require_admin_caller, require_builder_caller, require_token
 
@@ -40,11 +39,10 @@ class SystemsUsageOut(BaseModel):
 
 @router.get("/usage", response_model=SystemsUsageOut)
 async def systems_usage(
-    days: int = Query(30, ge=1, le=366), soul: SoulRuntime = Depends(runtime), tenant: str = Depends(current_tenant)
+    period: UsagePeriod = Depends(), soul: SoulRuntime = Depends(runtime), tenant: str = Depends(current_tenant)
 ) -> SystemsUsageOut:
-    since = datetime.now(UTC) - timedelta(days=days)
-    found = await soul.system_teams.usage(tenant, since)
-    return SystemsUsageOut(days=days, systems=[SystemUsageOut.model_validate(vars(s)) for s in found])
+    found = await soul.system_teams.usage(tenant, period.since, period.until)
+    return SystemsUsageOut(days=period.days, systems=[SystemUsageOut.model_validate(vars(s)) for s in found])
 
 
 @router.put("/{template}/groups", response_model=TeamsOut, dependencies=[Depends(require_admin_caller)])

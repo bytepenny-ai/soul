@@ -57,9 +57,9 @@ class SystemTeams:
         await self.storage.audit.append(AuditEvent(tenant, actor, "system.teams", target=deployment.id, detail=detail))
         return deployment
 
-    async def usage(self, tenant: str, since: datetime) -> list[SystemUsage]:
-        """Each system's runs and tokens since a time: its workflows' sum."""
-        per_workflow = {u.workflow: u for u in await self.storage.workflow_usage.by_workflow(tenant, since)}
+    async def usage(self, tenant: str, since: datetime, until: datetime | None = None) -> list[SystemUsage]:
+        """Each system's runs and tokens since a time (to `until`): its workflows' sum."""
+        per_workflow = {u.workflow: u for u in await self.storage.workflow_usage.by_workflow(tenant, since, until)}
         found = []
         for deployment in await self.storage.deployments.list(tenant):
             names = list(deployment.resources.get("workflows", []))
