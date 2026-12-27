@@ -3,6 +3,7 @@
 
 import secrets
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -25,6 +26,8 @@ from app.schemas.gateway import (
     RouteUsageOut,
     SourceUsageOut,
     UsageOut,
+    UsageOverTimeOut,
+    UsagePointOut,
 )
 from app.security import current_actor, current_tenant, require_admin_caller, require_token
 
@@ -227,3 +230,15 @@ async def usage(
         SourceUsageOut.model_validate(r) for r in await soul.storage.gateway.usage_by_source(tenant, since, until)
     ]
     return UsageOut(days=period.days, total_usd=sum(r.cost_usd for r in routes), routes=routes, sources=sources)
+
+
+@admin.get("/usage/over-time", response_model=UsageOverTimeOut)
+async def usage_over_time(
+    by: Literal["hour", "day", "month"] = "day",
+    period: UsagePeriod = Depends(),
+    soul: SoulRuntime = Depends(runtime),
+    tenant: str = Depends(current_tenant),
+) -> UsageOverTimeOut:
+    """The same calls as /usage, over time (the chart of Organization usage)."""
+    found = await soul.storage.gateway.usage_over_time(tenant, by, period.since, period.until)
+    return UsageOverTimeOut(days=period.days, points=[UsagePointOut.model_validate(p) for p in found])

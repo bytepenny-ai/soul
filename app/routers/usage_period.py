@@ -1,4 +1,5 @@
-"""The period of a usage question: the last `days`, or one calendar `month` or `day` (UTC) instead."""
+"""The period of a usage question: the last `days` (whole UTC days, today included), or instead one calendar `month` or
+`day` (UTC)."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -26,4 +27,5 @@ class UsagePeriod:
             )
             self.days = (self.until - self.since).days
         else:
-            self.since = datetime.now(UTC) - timedelta(days=days)
+            today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+            self.since = today - timedelta(days=days - 1)

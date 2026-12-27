@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.domain.gateway import ModelUsage
 from app.domain.records import DEFAULT_TENANT_ID as T
 from app.domain.runs import Run
 from app.engine.metering import RunMeter
@@ -32,3 +33,29 @@ async def test_only_the_runs_started_that_day_count(api):  # noqa: F811
     for name, when in (("today", today), ("before", today - timedelta(days=1))):
         found = (await api.get("/api/usage/workflows", params={"day": when.date().isoformat()})).json()
         assert [(w["workflow"], w["runs"]) for w in found["workflows"]] == [(name, 1)]
+
+
+async def test_every_call_is_counted_over_time_and_adds_up_to_the_totals(api):  # noqa: F811
+    gateway, now = api.soul.storage.gateway, datetime.now(UTC)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=6)  # the first of the 7 days
+    for at, tokens, workflow in (
+        (start - timedelta(seconds=1), 1000, "chat"),  # the day before: outside
+        (start, 10, "chat"),
+        (start + timedelta(minutes=59), 20, "ai-helper"),
+        (start + timedelta(hours=23), 5, None),
+        (now, 7, "Daily report"),
+    ):
+        await gateway.add_usage(ModelUsage(T, "fast", None, tokens, 1, 0.0, True, workflow, None, None, at=at))
+    path = "/api/gateway/usage/over-time"
+    days = (await api.get(path, params={"days": 7})).json()["points"]
+    assert [(p["at"][:10], p["requests"], p["input_tokens"]) for p in days] == [
+        (start.date().isoformat(), 3, 35),
+        (now.date().isoformat(), 1, 7),
+    ]
+    sources = (await api.get("/api/gateway/usage", params={"days": 7})).json()["sources"]
+    assert sum(s["input_tokens"] for s in sources) == 42  # the same calls as the totals
+    hours = (await api.get(path, params={"day": start.date().isoformat(), "by": "hour"})).json()["points"]
+    assert [(p["at"][11:13], p["requests"], p["output_tokens"]) for p in hours] == [("00", 2, 2), ("23", 1, 1)]
+    months = (await api.get(path, params={"days": 366, "by": "month"})).json()["points"]
+    assert sum(p["requests"] for p in months) == 5 and all(p["at"][8:10] == "01" for p in months)
+    assert (await api.get(path, params={"by": "week"})).status_code == 422

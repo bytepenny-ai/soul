@@ -72,6 +72,12 @@ class GatewayStore(ABC):
     async def usage_by_source(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
         """Per call source (chats, workflows, apps, other): requests, tokens, cost."""
 
+    @abstractmethod
+    async def usage_over_time(
+        self, tenant_id: str, by: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        """Every call by "hour", "day" or "month" (UTC): `at` (its start), requests, tokens; empty ones left out."""
+
 
 class OfferStore(ABC):
     """Soul Cloud's model offers: the platform's list."""

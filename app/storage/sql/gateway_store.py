@@ -2,9 +2,9 @@
 
 from __future__ import annotations  # list() and methods after it
 
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import Integer, case, delete, func, insert, select, update
+from sqlalchemy import Integer, case, delete, extract, func, insert, select, update
 
 from app.domain.gateway import GatewayKey, ModelRoute, ModelUsage, WorkflowBudget
 from app.storage import ports
@@ -171,6 +171,22 @@ class SqlGatewayStore(ports.GatewayStore):
         async with self.db.transaction() as c:
             rows = (await c.execute(query)).mappings().all()
         return [{k: (v or 0) if k != "source" else v for k, v in row.items()} for row in rows]
+
+    async def usage_over_time(
+        self, tenant_id: str, by: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        table = t.model_usage
+        fields = ("year", "month", "day", "hour")
+        parts = [extract(f, table.c.at) for f in fields[: fields.index(by) + 1]]
+        counts = (func.count(), func.sum(table.c.input_tokens), func.sum(table.c.output_tokens))
+        query = select(*parts, *counts).where(*self._window(table, tenant_id, since, until)).group_by(*parts)
+        async with self.db.transaction() as c:
+            rows = (await c.execute(query.order_by(*parts))).all()
+        found = []
+        for *when, requests, prompt, output in rows:
+            at = datetime(*(int(n) for n in when), *([1] if by == "month" else []), tzinfo=UTC)
+            found.append({"at": at, "requests": requests, "input_tokens": prompt or 0, "output_tokens": output or 0})
+        return found
 
     async def usage_by_route(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
         table = t.model_usage

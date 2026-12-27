@@ -127,6 +127,20 @@ class UsageOut(BaseModel):
     sources: list[SourceUsageOut] = []
 
 
+class UsagePointOut(BaseModel):
+    """Every AI call of one hour, day or month (UTC)."""
+
+    at: datetime  # its start
+    requests: int
+    input_tokens: int
+    output_tokens: int
+
+
+class UsageOverTimeOut(BaseModel):
+    days: int
+    points: list[UsagePointOut]  # oldest first; those without calls are left out
+
+
 class RouteBudgetOut(BaseModel):
     route: str
     monthly_budget_usd: float
