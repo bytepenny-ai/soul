@@ -286,6 +286,7 @@ workflow steps: tell the person to switch them on there. Admins download the AI 
 keys, workflows using AI and 30 days of use) under the usage figures on the same page.
 Organization usage charts all AI calls and tokens (chats, workflows, helper, apps) for the last 7, 30 or 90 days, a calendar month, or By day: one day hour by hour (UTC); clicking
 a day in the chart opens it.
+Its People card counts each person's chats, workflows they started, helper questions and apps using API keys they made.
 
 ## AI settings of a route
 Temperature, top P, top K, repeat, presence and frequency penalties, longest reply and seed are set **on each route**

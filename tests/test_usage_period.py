@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.domain.gateway import ModelUsage
+from app.domain.gateway import GatewayKey, ModelUsage
 from app.domain.records import DEFAULT_TENANT_ID as T
 from app.domain.runs import Run
 from app.engine.metering import RunMeter
@@ -59,3 +59,28 @@ async def test_every_call_is_counted_over_time_and_adds_up_to_the_totals(api):  
     months = (await api.get(path, params={"days": 366, "by": "month"})).json()["points"]
     assert sum(p["requests"] for p in months) == 5 and all(p["at"][8:10] == "01" for p in months)
     assert (await api.get(path, params={"by": "week"})).status_code == 422
+
+
+async def test_calls_are_counted_for_the_person_behind_them(api):  # noqa: F811
+    storage = api.soul.storage
+    run = Run(T, (await storage.workflows.add_version(T, "Daily report", {})).id, started_by="u-ann")
+    await storage.runs.add(run)
+    key, old = GatewayKey(T, "app", "h1", owner_id="u-bob"), GatewayKey(T, "old app", "h2")
+    for k in (key, old):
+        await storage.gateway.save_key(k)
+    for tokens, key_id, workflow, run_id, user in (
+        (1, None, "Daily report", run.id, None),  # the run's starter
+        (2, None, "ai-helper", None, "u-ann"),
+        (4, key.id, None, None, None),  # the key's maker
+        (8, old.id, None, None, None),  # a key without a maker
+        (16, None, "site-chat", None, None),  # a website visitor
+        (32, None, "chat", None, None),  # chats are counted by Soul Cloud
+    ):
+        await storage.gateway.add_usage(ModelUsage(T, "fast", key_id, tokens, 0, 0.0, True, workflow, run_id, user))
+    people = (await api.get("/api/gateway/usage/people", params={"days": 7})).json()["people"]
+    assert {p["user_id"]: (p["requests"], p["input_tokens"]) for p in people} == {
+        "u-ann": (2, 3),
+        "u-bob": (1, 4),
+        None: (2, 24),
+    }
+    assert (await api.get("/api/gateway/usage/people", params={"day": "2000-01-01"})).json()["people"] == []

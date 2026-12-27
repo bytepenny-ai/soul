@@ -3,7 +3,6 @@
 
 import secrets
 from datetime import UTC, datetime
-from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -14,7 +13,6 @@ from app.domain.records import DEFAULT_TENANT_ID, AuditEvent
 from app.gateway.gateway import AIGateway, GatewayRefused
 from app.gateway.key_models import KeyModels
 from app.routers.deps import runtime
-from app.routers.usage_period import UsagePeriod
 from app.runtime import SoulRuntime
 from app.schemas.gateway import (
     KeyCreatedOut,
@@ -23,11 +21,6 @@ from app.schemas.gateway import (
     KeyUpdateIn,
     RouteIn,
     RouteOut,
-    RouteUsageOut,
-    SourceUsageOut,
-    UsageOut,
-    UsageOverTimeOut,
-    UsagePointOut,
 )
 from app.security import current_actor, current_tenant, require_admin_caller, require_token
 
@@ -216,29 +209,3 @@ async def delete_key(
     if not await soul.storage.gateway.delete_key(tenant, key_id):
         raise HTTPException(status_code=404, detail="No such key")
     await soul.storage.audit.append(AuditEvent(tenant, actor, "gateway_key.delete", target=key_id))
-
-
-@admin.get("/usage", response_model=UsageOut)
-async def usage(
-    period: UsagePeriod = Depends(),
-    soul: SoulRuntime = Depends(runtime),
-    tenant: str = Depends(current_tenant),
-) -> UsageOut:
-    since, until = period.since, period.until
-    routes = [RouteUsageOut.model_validate(r) for r in await soul.storage.gateway.usage_by_route(tenant, since, until)]
-    sources = [
-        SourceUsageOut.model_validate(r) for r in await soul.storage.gateway.usage_by_source(tenant, since, until)
-    ]
-    return UsageOut(days=period.days, total_usd=sum(r.cost_usd for r in routes), routes=routes, sources=sources)
-
-
-@admin.get("/usage/over-time", response_model=UsageOverTimeOut)
-async def usage_over_time(
-    by: Literal["hour", "day", "month"] = "day",
-    period: UsagePeriod = Depends(),
-    soul: SoulRuntime = Depends(runtime),
-    tenant: str = Depends(current_tenant),
-) -> UsageOverTimeOut:
-    """The same calls as /usage, over time (the chart of Organization usage)."""
-    found = await soul.storage.gateway.usage_over_time(tenant, by, period.since, period.until)
-    return UsageOverTimeOut(days=period.days, points=[UsagePointOut.model_validate(p) for p in found])

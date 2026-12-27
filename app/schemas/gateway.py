@@ -127,6 +127,20 @@ class UsageOut(BaseModel):
     sources: list[SourceUsageOut] = []
 
 
+class PersonUsageOut(BaseModel):
+    """One person's AI calls besides chats; user_id None: nobody's own (website chat, systems, webhooks)."""
+
+    user_id: str | None
+    requests: int
+    input_tokens: int
+    output_tokens: int
+
+
+class UsageByPersonOut(BaseModel):
+    days: int
+    people: list[PersonUsageOut]
+
+
 class UsagePointOut(BaseModel):
     """Every AI call of one hour, day or month (UTC)."""
 

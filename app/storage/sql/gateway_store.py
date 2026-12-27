@@ -9,6 +9,7 @@ from sqlalchemy import Integer, case, delete, extract, func, insert, select, upd
 from app.domain.gateway import GatewayKey, ModelRoute, ModelUsage, WorkflowBudget
 from app.storage import ports
 from app.storage.sql import platform_tables as t
+from app.storage.sql import tables
 from app.storage.sql.database import SqlDatabase
 
 
@@ -171,6 +172,26 @@ class SqlGatewayStore(ports.GatewayStore):
         async with self.db.transaction() as c:
             rows = (await c.execute(query)).mappings().all()
         return [{k: (v or 0) if k != "source" else v for k, v in row.items()} for row in rows]
+
+    async def usage_by_person(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
+        table, runs, keys = t.model_usage, tables.runs, t.gateway_keys
+        person = func.coalesce(runs.c.started_by, table.c.user_id, keys.c.owner_id).label("user_id")
+        query = (
+            select(
+                person,
+                func.count().label("requests"),
+                func.sum(table.c.input_tokens).label("input_tokens"),
+                func.sum(table.c.output_tokens).label("output_tokens"),
+            )
+            .select_from(
+                table.outerjoin(runs, runs.c.id == table.c.run_id).outerjoin(keys, keys.c.id == table.c.key_id)
+            )
+            .where(*self._window(table, tenant_id, since, until))
+            .where(func.coalesce(table.c.workflow, "") != "chat")
+            .group_by(person)
+        )
+        async with self.db.transaction() as c:
+            return [dict(row) for row in (await c.execute(query)).mappings().all()]
 
     async def usage_over_time(
         self, tenant_id: str, by: str, since: datetime, until: datetime | None = None

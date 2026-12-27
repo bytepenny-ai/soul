@@ -20,6 +20,7 @@ from app.routers import (
     gateway_api,
     gateway_mcp,
     gateway_providers,
+    gateway_usage,
     guard_servers,
     helper,
     kv,
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None, runtime: SoulRuntime | None = N
     app.include_router(gateway_api.router)
     app.include_router(gateway_mcp.router)  # MCP for apps with a gateway key
     app.include_router(gateway.admin)
+    app.include_router(gateway_usage.router)
     app.include_router(gateway_providers.router)
     app.include_router(route_rename.router)  # route renamed: references follow
     app.include_router(publish.router)
