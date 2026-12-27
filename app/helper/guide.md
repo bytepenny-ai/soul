@@ -285,6 +285,16 @@ https://bytepenny.com/soul-guard/try/ (Hebrew: https://bytepenny.ai/soul-guard/t
 workflow steps: tell the person to switch them on there. Admins download the AI usage register (CSV of routes,
 keys, workflows using AI and 30 days of use) under the usage figures on the same page.
 
+## AI settings of a route
+Temperature, top P, top K, repeat, presence and frequency penalties, longest reply and seed are set **on each route**
+(AI gateway > the route's form, "AI settings"), for everyone and everything that uses it: workflow steps, website
+agents and apps. Empty: the model's own default. The form shows only what the provider takes; if a model still refuses
+one, Soul leaves it out and asks again. An app that sends its own value for a call wins. **Fallbacks match**: when a
+fallback answers, it gets the asked route's settings and Thinking, not its own, minus what its model doesn't take. To
+give one workflow step other settings, make a second route to the same model and name it in the step. A person's own
+AI settings no longer exist. In Soul Cloud, chats and channels don't use routes: an admin sets theirs under
+Organization settings > **Chat AI settings**, for all models or for one.
+
 ## Thinking, streaming and slow answers
 Each route has a **Thinking** setting (AI gateway > the route's form, "Speed, cost and safety"), off by default: the
 model answers directly. On, it reasons first: better on hard tasks, but slower (it can take minutes) and with more

@@ -23,7 +23,6 @@ from app.storage.sql.record_stores import SqlConnectionStore, SqlTenantStore, Sq
 from app.storage.sql.run_stores import SqlRunStore, SqlStepJournal
 from app.storage.sql.sitechat_store import SqlSiteChatStore
 from app.storage.sql.trigger_store import SqlTriggerStore
-from app.storage.sql.user_ai_params_store import SqlUserAiParamsStore
 from app.storage.sql.whatsapp_store import SqlWhatsAppChatStore
 from app.storage.sql.workflow_usage_store import SqlWorkflowUsageStore
 
@@ -53,7 +52,6 @@ class SqlStorage(ports.Storage):
         self.workflow_usage = SqlWorkflowUsageStore(self.db)
         self.kv = SqlTenantKvStore(self.db)
         self.deployments = SqlDeploymentStore(self.db)
-        self.user_ai_params = SqlUserAiParamsStore(self.db)
         self.queue = SqlJobQueue(self.db)
         self.vault = SqlVaultStore(self.db)
         self.connections = SqlConnectionStore(self.db)

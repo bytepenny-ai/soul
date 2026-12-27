@@ -107,8 +107,6 @@ class AgentAction(Action):
 
     async def _ask_model(self, context: ActionContext, model: str, messages: list[dict], tools: AgentTools) -> dict:
         body: dict = {"model": model, "messages": messages}
-        if context.user_id:  # the starter's settings (me_ai_params.py), else model defaults
-            body.update(await self.storage.user_ai_params.get(context.tenant_id, context.user_id))
         if tools.definitions():
             body["tools"] = tools.definitions()
         try:

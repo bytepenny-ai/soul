@@ -33,6 +33,8 @@ class ProviderTypeOut(BaseModel):
     kind: str
     note: str
     fields: list[ProviderFieldOut]
+    settings: list[str]  # the AI settings its models take
+    max_temperature: float
 
 
 class ProviderKeyIn(BaseModel):
@@ -49,7 +51,13 @@ class ProviderKeyTestIn(ProviderKeyIn):
 async def provider_types() -> list[ProviderTypeOut]:
     return [
         ProviderTypeOut(
-            id=t.id, title=t.title, kind=t.kind, note=t.note, fields=[ProviderFieldOut(**vars(f)) for f in t.fields]
+            id=t.id,
+            title=t.title,
+            kind=t.kind,
+            note=t.note,
+            fields=[ProviderFieldOut(**vars(f)) for f in t.fields],
+            settings=list(t.settings),
+            max_temperature=t.max_temperature,
         )
         for t in PROVIDER_TYPES.values()
     ]

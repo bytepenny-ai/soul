@@ -26,7 +26,6 @@ from app.routers import (
     mcp,
     mcp_servers,
     me,
-    me_ai_params,
     me_connections,
     me_personal,
     me_systems,
@@ -97,7 +96,6 @@ def create_app(settings: Settings | None = None, runtime: SoulRuntime | None = N
     app.include_router(audit.router)
     app.include_router(audit_account.router)  # sign-ins and API keys from pAIring / Soul Cloud
     app.include_router(tenants.router)  # Soul Cloud: one tenant per organization
-    app.include_router(me_ai_params.router)
     app.include_router(workflow_usage.router)  # Soul Cloud: run usage for billing
     app.include_router(tenant_settings.router)  # tenant settings (default AI route)
     app.include_router(offers.router)  # Soul Cloud: models on platform keys

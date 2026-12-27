@@ -87,7 +87,8 @@ async def save_route(body: RouteIn, soul: SoulRuntime = Depends(runtime), tenant
         offer = None if own else await soul.storage.offers.for_key(body.connection_id, body.model)
         if own is None and (offer is None or not offer.enabled):
             raise HTTPException(status_code=400, detail="That provider doesn't offer this model")
-    route = ModelRoute(tenant_id=tenant, **body.model_dump())
+    route = ModelRoute(tenant_id=tenant, **body.model_dump(exclude={"settings"}))
+    route.settings = body.settings.model_dump(exclude_none=True)
     await soul.storage.gateway.save_route(route)
     return RouteOut.model_validate(vars(route))
 

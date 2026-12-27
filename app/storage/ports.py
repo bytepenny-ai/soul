@@ -156,15 +156,6 @@ class WorkflowUsageStore(ABC):
         """Per workflow, usage of the tenant's runs from `since` (to `until`); most tokens first."""
 
 
-class UserAiParamsStore(ABC):
-    @abstractmethod
-    async def get(self, tenant_id: str, user_id: str) -> dict:
-        """The person's saved AI settings ({} when none)."""
-
-    @abstractmethod
-    async def save(self, tenant_id: str, user_id: str, params: dict) -> None: ...
-
-
 class TenantKvStore(ABC):
     @abstractmethod
     async def get(self, tenant_id: str, namespace: str, key: str) -> Any | None:
@@ -304,7 +295,6 @@ class Storage(ABC):
     journal: StepJournal
     kv: TenantKvStore  # each tenant's key-value store
     deployments: DeploymentStore  # deployed use-case templates
-    user_ai_params: UserAiParamsStore  # a person's AI settings for their AI steps
     workflow_usage: WorkflowUsageStore  # usage of each finished run (billing)
     queue: JobQueue
     vault: VaultStore

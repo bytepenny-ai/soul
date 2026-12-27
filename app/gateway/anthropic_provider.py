@@ -7,14 +7,14 @@ from collections.abc import AsyncIterator
 from app.domain.gateway import ModelRoute
 from app.gateway.anthropic_stream import AnthropicStream, finish_reason, openai_usage
 from app.gateway.providers import Provider, RequestRefused, secret_of
+from app.gateway.route_settings import RequestFit, RouteSettings
 from app.gateway.thinking import ThinkingChoice, ThinkingForms
 
 
 class Anthropic(Provider):
     VERSION = "2023-06-01"
     ROOM, ROOM_THINKING = 4096, 16000  # max_tokens when the caller gives none
-    SAMPLING = ("temperature", "top_p")  # newer Claude models refuse some as deprecated
-    refused: dict[str, set[str]] = {}  # model -> refused sampling settings, left out from then on
+    SAMPLING = ("temperature", "top_p", "top_k")  # newer Claude models refuse some
 
     def _url(self, route: ModelRoute) -> str:
         return route.base_url.rstrip("/") + "/messages"
@@ -22,19 +22,13 @@ class Anthropic(Provider):
     def _headers(self, creds: dict) -> dict:
         return {"x-api-key": secret_of(creds) or "", "anthropic-version": self.VERSION}
 
-    def _without_refused(self, route: ModelRoute, request: dict) -> dict:
-        return {k: v for k, v in request.items() if k not in self.refused.get(route.model, ())}
-
-    def _adapts(self, route: ModelRoute, request: dict, thinking: ThinkingChoice, refused: RequestRefused) -> bool:
-        """True when the refusal is about a setting that can be left out: ask again without it."""
-        dropped = [n for n in self.SAMPLING if n in self._without_refused(route, request) and f"`{n}`" in str(refused)]
-        if dropped:
-            self.refused.setdefault(route.model, set()).update(dropped)
-            return True
-        return thinking.step_down(str(refused))
-
     async def models(self, base_url: str, creds: dict) -> list[str]:
         return await self._model_ids(base_url.rstrip("/") + "/models?limit=1000", self._headers(creds))
+
+    def _fit(self, route: ModelRoute, creds: dict, body: dict, **more: bool) -> RequestFit:
+        request = {**self._request(route, RouteSettings.merged(route, creds, body)), **more}
+        thinking = ThinkingChoice(route, ThinkingForms.anthropic(route, body))
+        return RequestFit(route, request, thinking, keep=("max_tokens",))  # Claude needs a reply length
 
     def _request(self, route: ModelRoute, body: dict) -> dict:
         """The OpenAI-style body as a Messages API request; tools included."""
@@ -63,32 +57,28 @@ class Anthropic(Provider):
         return request
 
     async def stream(self, route: ModelRoute, creds: dict, body: dict) -> AsyncIterator[bytes]:
-        request = {**self._request(route, body), "stream": True}
-        thinking = ThinkingChoice(route, ThinkingForms.anthropic(route, body))
+        fit = self._fit(route, creds, body, stream=True)
         while True:
-            sent = {**self._without_refused(route, request), **thinking.fields}
             try:
-                async with self._opened(self._url(route), self._headers(creds), sent) as response:
-                    thinking.worked()
+                async with self._opened(self._url(route), self._headers(creds), fit.request) as response:
+                    fit.worked()
                     async for chunk in AnthropicStream(route.name).chunks(response):
                         yield chunk
                     return
             except RequestRefused as refused:
-                if not self._adapts(route, request, thinking, refused):
+                if not fit.adapts(str(refused)):
                     raise
 
     async def complete(self, route: ModelRoute, creds: dict, body: dict) -> dict:
-        request = self._request(route, body)
-        thinking = ThinkingChoice(route, ThinkingForms.anthropic(route, body))
+        fit = self._fit(route, creds, body)
         while True:
-            sent = {**self._without_refused(route, request), **thinking.fields}
             try:
-                data = await self._post(self._url(route), self._headers(creds), sent)
+                data = await self._post(self._url(route), self._headers(creds), fit.request)
             except RequestRefused as refused:
-                if self._adapts(route, request, thinking, refused):
+                if fit.adapts(str(refused)):
                     continue
                 raise
-            thinking.worked()
+            fit.worked()
             return self._answer(route, data)
 
     @staticmethod

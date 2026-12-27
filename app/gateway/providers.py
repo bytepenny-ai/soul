@@ -16,6 +16,7 @@ import httpx
 
 from app.connectors.address_guard import TENANT_ADDRESS
 from app.domain.gateway import ModelRoute
+from app.gateway.route_settings import RequestFit, RouteSettings
 from app.gateway.thinking import ThinkingChoice, ThinkingForms
 
 
@@ -113,31 +114,32 @@ class OpenAICompatible(Provider):
         return await self._model_ids(url, self._headers(creds))
 
     async def complete(self, route: ModelRoute, creds: dict, body: dict) -> dict:
-        payload = {**body, "model": route.model, "stream": False}
-        thinking = ThinkingChoice(route, ThinkingForms.openai(route, body))
+        payload = {**RouteSettings.merged(route, creds, body), "model": route.model, "stream": False}
+        fit = RequestFit(route, payload, ThinkingChoice(route, ThinkingForms.openai(route, body)))
         while True:
             try:
-                answer = await self._post(self._url(route, creds), self._headers(creds), {**payload, **thinking.fields})
+                answer = await self._post(self._url(route, creds), self._headers(creds), fit.request)
             except RequestRefused as refused:
-                if thinking.step_down(str(refused)):
+                if fit.adapts(str(refused)):
                     continue
                 raise
-            thinking.worked()
+            fit.worked()
             return answer
 
     async def stream(self, route: ModelRoute, creds: dict, body: dict) -> AsyncIterator[bytes]:
         url, headers = self._url(route, creds), self._headers(creds)
-        payload = {**body, "model": route.model, "stream": True, "stream_options": {"include_usage": True}}
-        thinking = ThinkingChoice(route, ThinkingForms.openai(route, body))
+        payload = {**RouteSettings.merged(route, creds, body), "model": route.model, "stream": True}
+        payload["stream_options"] = {"include_usage": True}
+        fit = RequestFit(route, payload, ThinkingChoice(route, ThinkingForms.openai(route, body)))
         while True:
             try:
-                async with self._opened(url, headers, {**payload, **thinking.fields}) as response:
-                    thinking.worked()
+                async with self._opened(url, headers, fit.request) as response:
+                    fit.worked()
                     async for chunk in response.aiter_bytes():
                         yield chunk
                     return
             except RequestRefused as refused:
-                if not thinking.step_down(str(refused)):
+                if not fit.adapts(str(refused)):
                     raise
 
 

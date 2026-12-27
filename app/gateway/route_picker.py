@@ -111,7 +111,8 @@ class RoutePicker:
             raise GatewayRefused(status, "No route may take this: " + "; ".join(f"{n} ({r})" for n, r in skipped), kind)
         if not routes:
             raise GatewayRefused(404, f"No model route named {name!r}")
-        return routes
+        lead = called[name]  # a backup answers as the asked route would: its settings go along
+        return [replace(r, settings=lead.settings, thinking=lead.thinking) for r in routes]
 
     async def _check_key(self, tenant_id: str, key: GatewayKey, name: str) -> None:
         """An app key's routes, monthly budget and requests per minute."""

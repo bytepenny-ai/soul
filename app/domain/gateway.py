@@ -41,6 +41,8 @@ class ModelRoute:
     meaning_strictness: str = "balanced"  # "lenient", "relaxed", "balanced" or "strict"
     max_prompt_tokens: int = 0  # newest message limit, about tokens; 0: none
     thinking: bool = False  # let the model think before it answers (gateway/thinking.py)
+    # AI settings (temperature, max_tokens...; route_settings.py); missing: the model's own.
+    settings: dict | None = field(default_factory=dict)
     # Not stored: whose provider key a call uses (Soul Cloud platform routes, set by platform_route).
     key_tenant_id: str | None = None
 

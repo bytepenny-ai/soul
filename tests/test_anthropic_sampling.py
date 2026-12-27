@@ -8,6 +8,7 @@ import pytest
 
 from app.domain.gateway import ModelRoute
 from app.gateway.anthropic_provider import Anthropic
+from app.gateway.route_settings import RequestFit
 
 DEPRECATED = {
     "type": "error",
@@ -35,9 +36,9 @@ class StrictClaude:
 
 @pytest.fixture(autouse=True)
 def _fresh():
-    Anthropic.refused.clear()
+    RequestFit.refused.clear()
     yield
-    Anthropic.refused.clear()
+    RequestFit.refused.clear()
 
 
 async def test_a_refused_temperature_is_dropped_and_remembered():

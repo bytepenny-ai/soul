@@ -9,6 +9,7 @@ import pytest
 from app.domain.gateway import ModelRoute
 from app.gateway.anthropic_provider import Anthropic
 from app.gateway.providers import OpenAICompatible, ProviderError, RequestRefused
+from app.gateway.route_settings import RequestFit
 from app.gateway.thinking import ThinkingChoice
 from app.gateway.usage import usage_in_stream
 
@@ -42,7 +43,7 @@ class Service:
 @pytest.fixture(autouse=True)
 def _fresh():
     ThinkingChoice.remembered.clear()
-    Anthropic.refused.clear()
+    RequestFit.refused.clear()
 
 
 async def _collect(chunks) -> list[bytes]:

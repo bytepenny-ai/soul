@@ -6,6 +6,19 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+class RouteSettingsIn(BaseModel):
+    """A route's AI settings; None: the model's default. The service gets only those it takes."""
+
+    temperature: float | None = Field(None, ge=0, le=2)
+    top_p: float | None = Field(None, ge=0, le=1)
+    top_k: int | None = Field(None, ge=1, le=500)
+    repeat_penalty: float | None = Field(None, ge=0, le=2)
+    presence_penalty: float | None = Field(None, ge=-2, le=2)
+    frequency_penalty: float | None = Field(None, ge=-2, le=2)
+    max_tokens: int | None = Field(None, ge=1, le=200_000)  # reply length
+    seed: int | None = Field(None, ge=0, le=2**31 - 1)
+
+
 class RouteIn(BaseModel):
     name: str = Field(min_length=1, max_length=100, pattern=r"^[\w.:/\-]+$")
     provider: Literal["openai_compatible", "anthropic", "azure_openai"]
@@ -30,6 +43,12 @@ class RouteIn(BaseModel):
     meaning_strictness: Literal["lenient", "relaxed", "balanced", "strict"] = "balanced"  # how readily, by meaning
     max_prompt_tokens: int = Field(0, ge=0, le=1_000_000)  # newest message limit (tokens); 0: none
     thinking: bool = False  # let the model think first: better on hard tasks, can take minutes
+    settings: RouteSettingsIn = Field(default_factory=RouteSettingsIn)
+
+    @field_validator("settings", mode="before")
+    @classmethod
+    def _none_saved(cls, settings: object) -> object:
+        return {} if settings is None else settings  # routes made before these settings
 
     @field_validator("extra_urls")
     @classmethod

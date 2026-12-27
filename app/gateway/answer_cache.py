@@ -28,7 +28,9 @@ class AnswerCache:
         """The request's cache key (None when not caching) and any saved answer."""
         if route is None or route.cache_minutes <= 0:
             return None, None
-        key = self.key(tenant_id, route.name, {**body, "route_thinking": route.thinking})
+        key = self.key(
+            tenant_id, route.name, {**body, "route_thinking": route.thinking, "route_settings": route.settings or {}}
+        )
         return key, self.get(key)
 
     def get(self, key: str) -> dict | None:

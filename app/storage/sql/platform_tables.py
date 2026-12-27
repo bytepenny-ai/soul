@@ -67,6 +67,7 @@ model_routes = Table(
     Column("meaning_strictness", String(10), nullable=False, server_default="balanced"),
     Column("max_prompt_tokens", Integer, nullable=False, server_default="0"),
     Column("thinking", Boolean, nullable=False, server_default="0"),
+    Column("settings", JSON),  # None (older routes) = the model's defaults
     Column("created_at", UtcDateTime, nullable=False),
     UniqueConstraint("tenant_id", "name", name="uq_model_route_name"),
 )
@@ -223,16 +224,6 @@ mcp_servers = Table(
     Column("last_error", Text),
     Column("created_at", UtcDateTime, nullable=False),
     UniqueConstraint("tenant_id", "name", name="uq_mcp_server_name"),
-)
-
-# A person's AI settings, pushed by Soul Cloud, used by AI steps of their runs.
-user_ai_params = Table(
-    "user_ai_params",
-    metadata,
-    Column("tenant_id", ID, primary_key=True),
-    Column("user_id", String(64), primary_key=True),
-    Column("params", JSON, nullable=False),
-    Column("updated_at", UtcDateTime, nullable=False),
 )
 
 # A deployed use-case template (deploy_service.py): its answers and what it created.

@@ -53,15 +53,3 @@ async def test_only_the_platform_reads_the_usage(api):  # noqa: F811
     assert got.status_code == 200 and got.json()[0]["tokens"] == 1
     acme = await soul.storage.tenants.ensure(Tenant("Acme"))
     assert (await api.get("/api/workflow-usage", headers={"X-Soul-Tenant": acme.id})).status_code == 403
-
-
-async def test_a_persons_ai_settings_reach_their_agent_steps(api):  # noqa: F811
-    soul = api.soul
-    headers = {"X-Soul-User": "u1", "X-Soul-Role": "user"}
-    assert (await api.get("/api/me/ai-params", headers=headers)).json()["temperature"] is None
-    saved = await api.put("/api/me/ai-params", json={"temperature": 0.2, "max_tokens": 500}, headers=headers)
-    assert saved.status_code == 200
-    assert await soul.storage.user_ai_params.get(T, "u1") == {"temperature": 0.2, "max_tokens": 500}
-    assert await soul.storage.user_ai_params.get(T, "u2") == {}  # someone else's: nothing
-    bad = await api.put("/api/me/ai-params", json={"temperature": 9}, headers=headers)
-    assert bad.status_code == 422
