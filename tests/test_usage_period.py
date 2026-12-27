@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.domain.deployments import Deployment
 from app.domain.gateway import GatewayKey, ModelUsage
 from app.domain.records import DEFAULT_TENANT_ID as T
 from app.domain.runs import Run
@@ -84,3 +85,27 @@ async def test_calls_are_counted_for_the_person_behind_them(api):  # noqa: F811
         None: (2, 24),
     }
     assert (await api.get("/api/gateway/usage/people", params={"day": "2000-01-01"})).json()["people"] == []
+
+
+async def test_each_ready_system_has_its_own_line(api):  # noqa: F811
+    storage = api.soul.storage
+    await storage.deployments.save(Deployment(T, "market_360", {}, resources={"workflows": ["mkt-refresh", "mkt-all"]}))
+    for tokens, workflow in (
+        (1, "mkt-refresh"),
+        (2, "mkt-all"),
+        (4, "My own workflow"),
+        (8, "site-chat"),
+        (16, "whatsapp-chat"),
+        (32, "chat"),
+        (64, "ai-helper"),
+    ):
+        await storage.gateway.add_usage(ModelUsage(T, "fast", None, tokens, 0, 0.0, True, workflow))
+    places = (await api.get("/api/gateway/usage/places", params={"days": 7})).json()["places"]
+    assert {(p["source"], p["title"]): (p["requests"], p["input_tokens"]) for p in places} == {
+        ("system", "Stocks & Currencies Watch"): (2, 3),
+        ("workflows", ""): (1, 4),
+        ("system", "Website Chat Agent"): (1, 8),
+        ("system", "WhatsApp Chat Agent"): (1, 16),
+        ("chats", ""): (1, 32),
+        ("helper", ""): (1, 64),
+    }

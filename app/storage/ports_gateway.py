@@ -73,6 +73,12 @@ class GatewayStore(ABC):
         """Per call source (chats, workflows, apps, other): requests, tokens, cost."""
 
     @abstractmethod
+    async def usage_by_source_and_workflow(
+        self, tenant_id: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        """As usage_by_source, with each workflow's calls apart (`workflow`: its name)."""
+
+    @abstractmethod
     async def usage_by_person(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
         """Calls besides chats per `user_id`: a run's starter, a key's maker or who asked the helper; None: nobody."""
 

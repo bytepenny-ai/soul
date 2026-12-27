@@ -141,6 +141,21 @@ class UsageByPersonOut(BaseModel):
     people: list[PersonUsageOut]
 
 
+class UsagePlaceOut(BaseModel):
+    """Where AI was used: a source as in SourceUsageOut, or "system" with the ready system's title."""
+
+    source: str
+    title: str
+    requests: int
+    input_tokens: int
+    output_tokens: int
+
+
+class UsagePlacesOut(BaseModel):
+    days: int
+    places: list[UsagePlaceOut]
+
+
 class UsagePointOut(BaseModel):
     """Every AI call of one hour, day or month (UTC)."""
 

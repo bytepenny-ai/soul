@@ -1,4 +1,4 @@
-"""/api/gateway/usage: a tenant's AI calls in a period, as totals, over time and by person (admins)."""
+"""/api/gateway/usage: a tenant's AI calls in a period, as totals, over time, by person and by place (admins)."""
 
 from typing import Literal
 
@@ -14,9 +14,12 @@ from app.schemas.gateway import (
     UsageByPersonOut,
     UsageOut,
     UsageOverTimeOut,
+    UsagePlaceOut,
+    UsagePlacesOut,
     UsagePointOut,
 )
 from app.security import current_tenant, require_admin_caller, require_token
+from app.usecases.usage_places import UsagePlaces
 
 router = APIRouter(
     prefix="/api/gateway", dependencies=[Depends(require_token), Depends(require_admin_caller)], tags=["gateway"]
@@ -56,3 +59,12 @@ async def usage_by_person(
     """Who the calls were for, besides chats (Soul Cloud counts those per person itself)."""
     found = await soul.storage.gateway.usage_by_person(tenant, period.since, period.until)
     return UsageByPersonOut(days=period.days, people=[PersonUsageOut.model_validate(p) for p in found])
+
+
+@router.get("/usage/places", response_model=UsagePlacesOut)
+async def usage_places(
+    period: UsagePeriod = Depends(), soul: SoulRuntime = Depends(runtime), tenant: str = Depends(current_tenant)
+) -> UsagePlacesOut:
+    """Where the calls came from, each ready system by its title."""
+    found = await UsagePlaces(soul.storage, soul.system_teams).of(tenant, period.since, period.until)
+    return UsagePlacesOut(days=period.days, places=[UsagePlaceOut.model_validate(vars(p)) for p in found])

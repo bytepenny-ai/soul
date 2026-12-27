@@ -148,6 +148,14 @@ class SqlGatewayStore(ports.GatewayStore):
 
     async def usage_by_source(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
         """Who called: chat, ai-helper, workflow steps, apps (gateway keys) or other."""
+        return await self._by_source(tenant_id, since, until, [])
+
+    async def usage_by_source_and_workflow(
+        self, tenant_id: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        return await self._by_source(tenant_id, since, until, [t.model_usage.c.workflow])
+
+    async def _by_source(self, tenant_id: str, since: datetime, until: datetime | None, more: list) -> list[dict]:
         table = t.model_usage
         source = case(
             (table.c.workflow == "chat", "chats"),
@@ -161,17 +169,18 @@ class SqlGatewayStore(ports.GatewayStore):
         query = (
             select(
                 source,
+                *more,
                 func.count().label("requests"),
                 func.sum(table.c.input_tokens).label("input_tokens"),
                 func.sum(table.c.output_tokens).label("output_tokens"),
                 func.sum(table.c.cost_usd).label("cost_usd"),
             )
             .where(*self._window(table, tenant_id, since, until))
-            .group_by(source)
+            .group_by(source, *more)
         )
         async with self.db.transaction() as c:
             rows = (await c.execute(query)).mappings().all()
-        return [{k: (v or 0) if k != "source" else v for k, v in row.items()} for row in rows]
+        return [{k: v if k in ("source", "workflow") else v or 0 for k, v in row.items()} for row in rows]
 
     async def usage_by_person(self, tenant_id: str, since: datetime, until: datetime | None = None) -> list[dict]:
         table, runs, keys = t.model_usage, tables.runs, t.gateway_keys
