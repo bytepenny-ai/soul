@@ -29,6 +29,7 @@ class RouteIn(BaseModel):
     unchecked_prompts: Literal["send", "skip"] = "send"  # with attacks_by_meaning: a prompt not fully checked
     meaning_strictness: Literal["lenient", "relaxed", "balanced", "strict"] = "balanced"  # how readily, by meaning
     max_prompt_tokens: int = Field(0, ge=0, le=1_000_000)  # newest message limit (tokens); 0: none
+    thinking: bool = False  # let the model think first: better on hard tasks, can take minutes
 
     @field_validator("extra_urls")
     @classmethod

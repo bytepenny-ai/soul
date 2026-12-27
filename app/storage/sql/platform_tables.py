@@ -66,6 +66,7 @@ model_routes = Table(
     Column("blocked_reply", String(10), nullable=False, server_default="error"),
     Column("meaning_strictness", String(10), nullable=False, server_default="balanced"),
     Column("max_prompt_tokens", Integer, nullable=False, server_default="0"),
+    Column("thinking", Boolean, nullable=False, server_default="0"),
     Column("created_at", UtcDateTime, nullable=False),
     UniqueConstraint("tenant_id", "name", name="uq_model_route_name"),
 )

@@ -2,21 +2,21 @@
 
 - OpenAICompatible: llama.cpp, Matricxon, vLLM, OpenRouter, OpenAI and most others. Streams pass through.
 - AzureOpenAI: the same API with Azure's address, header and api-version.
-- Anthropic: the Messages API, translated both ways (no streaming yet).
+- Anthropic: the Messages API, translated both ways (anthropic_provider.py).
 
 creds: the provider key's values, e.g. {"api_key": ...}; older keys have "token".
 """
 
-import json
-import time
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 
 from app.connectors.address_guard import TENANT_ADDRESS
 from app.domain.gateway import ModelRoute
+from app.gateway.thinking import ThinkingChoice, ThinkingForms
 
 
 class ProviderError(Exception):
@@ -39,9 +39,8 @@ class Provider(ABC):
     @abstractmethod
     async def complete(self, route: ModelRoute, creds: dict, body: dict) -> dict: ...
 
-    async def stream(self, route: ModelRoute, creds: dict, body: dict) -> AsyncIterator[bytes]:
-        raise RequestRefused(400, f"{route.provider} routes can't stream yet; send stream: false")
-        yield b""  # makes this an async generator
+    @abstractmethod
+    def stream(self, route: ModelRoute, creds: dict, body: dict) -> AsyncIterator[bytes]: ...
 
     async def models(self, base_url: str, creds: dict) -> list[str]:
         """The service's model names (route form); [] when it can't list them."""
@@ -67,6 +66,20 @@ class Provider(ABC):
         except httpx.HTTPError as error:
             raise ProviderError(f"{url}: {error}") from error
         return self._checked(response)
+
+    @asynccontextmanager
+    async def _opened(self, url: str, headers: dict, body: dict) -> AsyncIterator[httpx.Response]:
+        """A streamed answer, its status checked."""
+        try:
+            async with self.http.stream(
+                "POST", url, json=body, headers=headers, timeout=300, extensions=TENANT_ADDRESS
+            ) as response:
+                if response.status_code >= 400:
+                    await response.aread()
+                    self._checked(response)
+                yield response
+        except httpx.HTTPError as error:
+            raise ProviderError(f"{url}: {error}") from error
 
     @staticmethod
     def _checked(response: httpx.Response) -> dict:
@@ -101,22 +114,31 @@ class OpenAICompatible(Provider):
 
     async def complete(self, route: ModelRoute, creds: dict, body: dict) -> dict:
         payload = {**body, "model": route.model, "stream": False}
-        return await self._post(self._url(route, creds), self._headers(creds), payload)
+        thinking = ThinkingChoice(route, ThinkingForms.openai(route, body))
+        while True:
+            try:
+                answer = await self._post(self._url(route, creds), self._headers(creds), {**payload, **thinking.fields})
+            except RequestRefused as refused:
+                if thinking.step_down(str(refused)):
+                    continue
+                raise
+            thinking.worked()
+            return answer
 
     async def stream(self, route: ModelRoute, creds: dict, body: dict) -> AsyncIterator[bytes]:
         url, headers = self._url(route, creds), self._headers(creds)
         payload = {**body, "model": route.model, "stream": True, "stream_options": {"include_usage": True}}
-        try:
-            async with self.http.stream(
-                "POST", url, json=payload, headers=headers, timeout=300, extensions=TENANT_ADDRESS
-            ) as response:
-                if response.status_code >= 400:
-                    await response.aread()
-                    self._checked(response)
-                async for chunk in response.aiter_bytes():
-                    yield chunk
-        except httpx.HTTPError as error:
-            raise ProviderError(f"{url}: {error}") from error
+        thinking = ThinkingChoice(route, ThinkingForms.openai(route, body))
+        while True:
+            try:
+                async with self._opened(url, headers, {**payload, **thinking.fields}) as response:
+                    thinking.worked()
+                    async for chunk in response.aiter_bytes():
+                        yield chunk
+                    return
+            except RequestRefused as refused:
+                if not thinking.step_down(str(refused)):
+                    raise
 
 
 class AzureOpenAI(OpenAICompatible):
@@ -131,109 +153,3 @@ class AzureOpenAI(OpenAICompatible):
     def _url(self, route: ModelRoute, creds: dict) -> str:
         version = creds.get("api_version") or "2024-10-21"
         return f"{route.base_url.rstrip('/')}/openai/deployments/{route.model}/chat/completions?api-version={version}"
-
-
-class Anthropic(Provider):
-    VERSION = "2023-06-01"
-    SAMPLING = ("temperature", "top_p")  # newer Claude models refuse some as deprecated
-    refused: dict[str, set[str]] = {}  # model -> refused sampling settings, left out from then on
-
-    async def _messages(self, route: ModelRoute, headers: dict, request: dict) -> dict:
-        """Posts to the Messages API. A refused sampling setting is dropped and left out for that model."""
-        for name in self.refused.get(route.model, ()):
-            request.pop(name, None)
-        url = route.base_url.rstrip("/") + "/messages"
-        try:
-            return await self._post(url, headers, request)
-        except RequestRefused as refused:
-            dropped = [n for n in self.SAMPLING if n in request and f"`{n}`" in str(refused)]
-            if not dropped:
-                raise
-            self.refused.setdefault(route.model, set()).update(dropped)
-            return await self._post(url, headers, {k: v for k, v in request.items() if k not in dropped})
-
-    async def models(self, base_url: str, creds: dict) -> list[str]:
-        headers = {"x-api-key": secret_of(creds) or "", "anthropic-version": self.VERSION}
-        return await self._model_ids(base_url.rstrip("/") + "/models?limit=1000", headers)
-
-    async def complete(self, route: ModelRoute, creds: dict, body: dict) -> dict:
-        """OpenAI shapes in and out, Anthropic's Messages API between; tools translated both ways."""
-        system = "\n\n".join(
-            m["content"] for m in body["messages"] if m["role"] == "system" and isinstance(m["content"], str)
-        )
-        request = {"model": route.model, "max_tokens": body.get("max_tokens") or 4096, "messages": self._turns(body)}
-        if system:
-            request["system"] = system
-        if body.get("tools"):
-            request["tools"] = [
-                {
-                    "name": t["function"]["name"],
-                    "description": t["function"].get("description", ""),
-                    "input_schema": t["function"].get("parameters") or {"type": "object", "properties": {}},
-                }
-                for t in body["tools"]
-            ]
-        for name in ("temperature", "top_p", "stop"):
-            if name in body:
-                request["stop_sequences" if name == "stop" else name] = body[name]
-        headers = {"x-api-key": secret_of(creds) or "", "anthropic-version": self.VERSION}
-        data = await self._messages(route, headers, request)
-        blocks = data.get("content", [])
-        text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
-        calls = [
-            {
-                "id": b["id"],
-                "type": "function",
-                "function": {"name": b["name"], "arguments": json.dumps(b.get("input", {}))},
-            }
-            for b in blocks
-            if b.get("type") == "tool_use"
-        ]
-        message = {"role": "assistant", "content": text or (None if calls else "")}
-        if calls:
-            message["tool_calls"] = calls
-        usage = data.get("usage", {})
-        return {
-            "id": data.get("id", ""),
-            "object": "chat.completion",
-            "created": int(time.time()),
-            "model": route.name,
-            "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls" if calls else "stop"}],
-            "usage": {
-                "prompt_tokens": usage.get("input_tokens", 0),
-                "completion_tokens": usage.get("output_tokens", 0),
-                "total_tokens": usage.get("input_tokens", 0) + usage.get("output_tokens", 0),
-            },
-        }
-
-    @staticmethod
-    def _turns(body: dict) -> list[dict]:
-        """OpenAI turns as Anthropic ones: tool_calls as tool_use, tool messages as tool_result blocks."""
-        turns: list[dict] = []
-        for m in body["messages"]:
-            if m["role"] == "system":
-                continue
-            if m["role"] == "tool":
-                result = {
-                    "type": "tool_result",
-                    "tool_use_id": m.get("tool_call_id", ""),
-                    "content": str(m.get("content") or ""),
-                }
-                if turns and turns[-1]["role"] == "user" and isinstance(turns[-1]["content"], list):
-                    turns[-1]["content"].append(result)
-                else:
-                    turns.append({"role": "user", "content": [result]})
-            elif m["role"] == "assistant" and m.get("tool_calls"):
-                content = [{"type": "text", "text": m["content"]}] if m.get("content") else []
-                for call in m["tool_calls"]:
-                    try:
-                        arguments = json.loads(call["function"].get("arguments") or "{}")
-                    except ValueError:
-                        arguments = {}
-                    content.append(
-                        {"type": "tool_use", "id": call["id"], "name": call["function"]["name"], "input": arguments}
-                    )
-                turns.append({"role": "assistant", "content": content})
-            else:
-                turns.append({"role": m["role"], "content": m.get("content") or ""})
-        return turns

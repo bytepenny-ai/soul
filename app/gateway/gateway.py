@@ -10,13 +10,14 @@ import httpx
 from app.domain.gateway import GatewayKey, ModelRoute, ModelUsage
 from app.engine.flow_control import RateLimiter
 from app.gateway.answer_cache import AnswerCache
+from app.gateway.anthropic_provider import Anthropic
 from app.gateway.blocked_reply import BlockedReply
 from app.gateway.budgets import OVER_BUDGET, UsageOrigin, WorkflowBudgets
 from app.gateway.endpoint_pool import EndpointPool
 from app.gateway.errors import GatewayRefused
 from app.gateway.guard import GuardCall, RouteGuard
 from app.gateway.provider_types import PROVIDER_TYPES
-from app.gateway.providers import Anthropic, AzureOpenAI, OpenAICompatible, Provider, ProviderError, RequestRefused
+from app.gateway.providers import AzureOpenAI, OpenAICompatible, Provider, ProviderError, RequestRefused
 from app.gateway.route_picker import RoutePicker
 from app.gateway.usage import usage_in_stream, usage_of
 from app.services.refusal_audit import REFUSALS

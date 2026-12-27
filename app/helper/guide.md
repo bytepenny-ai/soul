@@ -285,6 +285,15 @@ https://bytepenny.com/soul-guard/try/ (Hebrew: https://bytepenny.ai/soul-guard/t
 workflow steps: tell the person to switch them on there. Admins download the AI usage register (CSV of routes,
 keys, workflows using AI and 30 days of use) under the usage figures on the same page.
 
+## Thinking, streaming and slow answers
+Each route has a **Thinking** setting (AI gateway > the route's form, "Speed, cost and safety"), off by default: the
+model answers directly. On, it reasons first: better on hard tasks, but slower (it can take minutes) and with more
+tokens. Some models always think; Soul then asks them to keep it short. It applies to workflow steps, website agents
+and apps alike. An app may choose per call with `reasoning_effort` ("none" to "high"); that wins over the route.
+Apps should send `"stream": true` for long answers; every route can stream, Anthropic's included. In Soul Cloud an app
+that waits for the whole answer gets a 503 error after about 2 minutes, saying to stream or turn Thinking off. When
+someone says a route is slow or times out, advise these two first.
+
 ## Listing routes from an app
 `GET <API address>/models` (Soul Cloud: `https://<site>/api/v1/models`) with an API key lists the routes that key may
 call, in OpenAI's format, each with its model, provider, prices per million tokens, whether data stays local, and its

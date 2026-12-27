@@ -9,7 +9,8 @@ def usage_of(answer: dict) -> tuple[int, int]:
 
 
 def usage_in_stream(chunk_text: str) -> tuple[int, int] | None:
-    """The usage line of an OpenAI-style stream (last, with stream_options.include_usage)."""
+    """The last usage line of an OpenAI-style stream: the total. Some services (Cloudflare) also count each piece."""
+    found = None
     for line in chunk_text.splitlines():
         if line.startswith("data:") and '"usage"' in line:
             try:
@@ -17,5 +18,5 @@ def usage_in_stream(chunk_text: str) -> tuple[int, int] | None:
             except ValueError:
                 continue
             if usage:
-                return int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
-    return None
+                found = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+    return found

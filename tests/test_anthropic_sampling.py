@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from app.domain.gateway import ModelRoute
-from app.gateway.providers import Anthropic
+from app.gateway.anthropic_provider import Anthropic
 
 DEPRECATED = {
     "type": "error",

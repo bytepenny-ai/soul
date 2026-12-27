@@ -40,6 +40,7 @@ class ModelRoute:
     blocked_reply: str = "error"  # blocked: "error" (403) or "reply" (rephrase note)
     meaning_strictness: str = "balanced"  # "lenient", "relaxed", "balanced" or "strict"
     max_prompt_tokens: int = 0  # newest message limit, about tokens; 0: none
+    thinking: bool = False  # let the model think before it answers (gateway/thinking.py)
     # Not stored: whose provider key a call uses (Soul Cloud platform routes, set by platform_route).
     key_tenant_id: str | None = None
 
