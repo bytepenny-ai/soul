@@ -14,6 +14,7 @@ from app.gateway.tenant_budget import TenantBudget
 from app.storage.ports import Storage
 
 UNCHECKED = "the prompt couldn't be fully checked"
+PERSONAL = "the prompt holds personal data"
 TOO_LONG = "the prompt is longer than its limit"
 
 
@@ -72,6 +73,7 @@ class RoutePicker:
             await self._check_key(tenant_id, key, name)
         local_only = local_only or bool(key and key.local_only)
         routes, seen, queue, skipped = [], set(), [name], []
+        hidden = []  # skipped only for personal data: used with the data hidden when no other route is left
         size = PromptSize.newest(body["messages"])
         called = await self.called_routes(tenant_id)  # the named route and fallbacks, one read
         if guard is not None:  # one guard call for the chain
@@ -93,18 +95,21 @@ class RoutePicker:
                 if local_only and not route.keeps_data_local
                 else "the safety layer isn't answering"
                 if route.uses_guard and answer is None and route.guard_when_down == "stop"
-                else "the prompt holds personal data"
-                if route.skip_personal_data and answer is not None and answer.personal
                 else UNCHECKED
                 if self.skips_unchecked(route) and answer is not None and answer.unchecked
-                else ""
-                if await self.within_budget(route)
                 else "its monthly budget is used up"
+                if not await self.within_budget(route)
+                else PERSONAL  # last: nothing else keeps this route out
+                if route.skip_personal_data and answer is not None and answer.personal
+                else ""
             )
             if reason:
                 skipped.append((route.name, reason))
+                if reason == PERSONAL and route.personal_data_no_backup == "hide":
+                    hidden.append(replace(route, redact_pii=True))
             else:
                 routes.append(route)
+        routes = routes or hidden
         if not routes and skipped:
             status = OVER_BUDGET if all(r.endswith("used up") for _, r in skipped) else 403
             kind = "blocked" if all(r == UNCHECKED for _, r in skipped) else ""

@@ -123,7 +123,9 @@ async def test_a_route_set_to_reply_answers_a_blocked_prompt_with_the_note(soul)
     assert answer["usage"]["total_tokens"] == 0 and len(soul.models.requests) == 0
     chunks = [c async for c in await soul.gateway.stream(T, None, _ask(f"report {UNREADABLE}"))]
     assert NOTICE.encode() in chunks[0] and chunks[-1] == b"data: [DONE]\n\n"
-    await _set(soul, block_prompt_attacks=False, skip_personal_data=True)  # other refusals stay refusals
+    await _set(
+        soul, block_prompt_attacks=False, skip_personal_data=True, personal_data_no_backup="refuse"
+    )  # other refusals stay refusals
     with pytest.raises(GatewayRefused):
         await soul.gateway.complete(T, None, _ask("write to ann@a.test"))
 

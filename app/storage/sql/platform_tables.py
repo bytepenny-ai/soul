@@ -55,6 +55,7 @@ model_routes = Table(
     Column("monthly_budget_usd", Float, nullable=False, server_default="0"),
     Column("keeps_data_local", Boolean, nullable=False, server_default="0"),
     Column("skip_personal_data", Boolean, nullable=False, server_default="0"),
+    Column("personal_data_no_backup", String(10), nullable=False, server_default="hide"),
     Column("redact_pii", Boolean, nullable=False),
     Column("enabled", Boolean, nullable=False),
     Column("extra_urls", JSON),  # None (older routes) = no more addresses

@@ -31,6 +31,7 @@ class RouteIn(BaseModel):
     monthly_budget_usd: float = Field(0, ge=0)  # 0 = none; used up: fallbacks are tried
     keeps_data_local: bool = False  # on company servers (local-only keys may use it)
     skip_personal_data: bool = False  # personal data goes to the fallbacks
+    personal_data_no_backup: Literal["hide", "refuse"] = "hide"  # no fallback takes it: mask and send, or refuse
     redact_pii: bool = False
     enabled: bool = True
     extra_urls: list[str] = Field(default_factory=list, max_length=50)  # more addresses of the same model

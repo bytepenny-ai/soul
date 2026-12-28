@@ -261,6 +261,9 @@ only among the models on. All on means no limit; routes aren't affected.
 
 ## Route protection (Soul Cloud: the Safety layer page; else a route's settings)
 A route can mask personal data before it leaves (emails, phone, card and ID numbers, IBANs, IP addresses; not names),
+pass prompts with personal data to its backup routes, also called fallbacks (set in the route's form, under Backup
+routes, in the order to try; every call to the route uses them, API calls too) ("Use a backup route for personal data"; when
+none can take it the data is hidden and the prompt is sent anyway, unless "Refuse if there's no backup route" is on),
 block prompt attacks (a request trying to override the instructions is refused and audited; known phrases, plus
 reworded ones in any language when "Also find reworded attacks (by meaning)" is on; under it, "Skip prompts it can't
 fully check" passes prompts in a language the model can't read, or too long to read in time, to the fallbacks;

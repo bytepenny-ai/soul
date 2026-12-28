@@ -43,6 +43,43 @@ async def test_personal_data_goes_to_the_fallback(soul):  # noqa: F811
     assert answer["model"] == "local"
 
 
+async def _sent(soul, monkeypatch, text: str) -> str:  # noqa: F811
+    """The text the "cloud" route's provider gets."""
+    seen = []
+    attempts = soul.gateway._attempts
+
+    async def spy(*args, **kwargs):
+        found = await attempts(*args, **kwargs)
+        seen.extend((route.name, body["messages"][0]["content"]) for route, _, body in found)
+        return found
+
+    monkeypatch.setattr(soul.gateway, "_attempts", spy)
+    assert (await soul.gateway.complete(T, None, _ask("cloud", text)))["model"] == "cloud"
+    assert seen[0][0] == "cloud"
+    return seen[0][1]
+
+
+async def test_without_a_backup_the_personal_data_is_hidden_and_sent(soul, monkeypatch):  # noqa: F811
+    await _routes(soul, [])
+    sent = await _sent(soul, monkeypatch, "write to dana@acme.co.il today")
+    assert sent == "write to [email] today"
+
+
+async def test_without_a_backup_a_route_may_refuse_personal_data(soul):  # noqa: F811
+    await _routes(soul, [])
+    cloud = await soul.storage.gateway.route(T, "cloud")
+    await soul.storage.gateway.save_route(replace(cloud, personal_data_no_backup="refuse"))
+    with pytest.raises(GatewayRefused) as refused:
+        await soul.gateway.complete(T, None, _ask("cloud", "write to dana@acme.co.il"))
+    assert refused.value.status == 403 and "personal data" in str(refused.value)
+
+
+async def test_hiding_never_passes_a_local_only_rule(soul):  # noqa: F811
+    await _routes(soul, [])
+    with pytest.raises(GatewayRefused, match="own servers"):
+        await soul.gateway.complete(T, GatewayKey(T, "crm", "h", local_only=True), _ask("cloud", "to dana@acme.co.il"))
+
+
 async def test_a_local_only_workflow(soul):  # noqa: F811
     await _routes(soul, [])
     flow = {"steps": [{"id": "a", "use": "agent.run", "with": {"model": "cloud", "task": "go"}}]}

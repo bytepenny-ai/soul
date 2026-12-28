@@ -25,6 +25,8 @@ class ModelRoute:
     monthly_budget_usd: float = 0.0  # 0 = none; when used up, fallbacks are tried
     keeps_data_local: bool = False  # runs on the company's servers: prompts stay
     skip_personal_data: bool = False  # prompts with personal data go to the fallbacks
+    # With skip_personal_data and no backup route: "hide" the data and send, or "refuse".
+    personal_data_no_backup: str = "hide"
     redact_pii: bool = False  # mask emails, phones and cards before sending
     enabled: bool = True
     # More addresses of the same model (cluster nodes), picked by endpoint_pool.py.
