@@ -63,6 +63,7 @@ class AIGateway:
         origin: UsageOrigin | None = None,
     ) -> dict:
         """sticky: a conversation id kept on one address. origin: the run whose budget is checked and charged."""
+        body = await self.picker.by_name(tenant_id, body)
         local_only = await self._origin_rules(tenant_id, key, body, origin)
         try:
             last_error, attempts = "", await self._attempts(tenant_id, key, body, sticky, local_only, origin)
@@ -98,7 +99,7 @@ class AIGateway:
         self, tenant_id: str, key: GatewayKey | None, body: dict, sticky: str | None = None
     ) -> AsyncIterator[bytes]:
         """Server-sent events, passed through. Falls back only before the first byte is sent."""
-        last_error = ""
+        last_error, body = "", await self.picker.by_name(tenant_id, body)
         try:
             attempts = await self._attempts(tenant_id, key, body, sticky)
         except GatewayRefused as refused:

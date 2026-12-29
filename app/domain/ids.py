@@ -2,6 +2,7 @@
 lists page by id. A 12-bit counter keeps one process's ids ordered within a millisecond (RFC 9562, method 1)."""
 
 import os
+import re
 import threading
 import time
 from datetime import UTC, datetime
@@ -32,6 +33,13 @@ class IdClock:
 
 
 _clock = IdClock()
+_ID = re.compile(r"[0-9a-f]{32}")
+
+
+def as_id(text: str) -> str | None:
+    """The id written in `text` (dashes and capitals allowed, as in a UUID); None when it isn't one."""
+    plain = text.replace("-", "").lower()
+    return plain if _ID.fullmatch(plain) else None
 
 
 def new_id() -> str:

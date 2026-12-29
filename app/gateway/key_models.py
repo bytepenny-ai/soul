@@ -19,7 +19,8 @@ class KeyModels:
     @staticmethod
     def _entry(route: ModelRoute) -> dict:
         return {
-            "id": route.name,  # what an app puts in "model"
+            "id": route.id,  # what an app puts in "model": it stays the same when the route is renamed
+            "name": route.name,  # what people see
             "object": "model",
             "created": int(route.created_at.timestamp()),
             "owned_by": "soul",

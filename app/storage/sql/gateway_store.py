@@ -6,49 +6,17 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Integer, case, delete, extract, func, insert, select, update
 
-from app.domain.gateway import GatewayKey, ModelRoute, ModelUsage, WorkflowBudget
+from app.domain.gateway import GatewayKey, ModelUsage, WorkflowBudget
 from app.storage import ports
 from app.storage.sql import platform_tables as t
 from app.storage.sql import tables
 from app.storage.sql.database import SqlDatabase
+from app.storage.sql.route_store import SqlRoutes
 
 
-class SqlGatewayStore(ports.GatewayStore):
+class SqlGatewayStore(SqlRoutes, ports.GatewayStore):
     def __init__(self, db: SqlDatabase) -> None:
         self.db = db
-
-    async def save_route(self, route: ModelRoute) -> None:
-        table = t.model_routes
-        values = {k: v for k, v in vars(route).items() if k != "key_tenant_id"}  # not stored
-        async with self.db.transaction() as c:
-            await c.execute(delete(table).where(table.c.tenant_id == route.tenant_id, table.c.name == route.name))
-            await c.execute(insert(table).values(**values))
-
-    async def route(self, tenant_id: str, name: str) -> ModelRoute | None:
-        table = t.model_routes
-        async with self.db.transaction() as c:
-            row = (
-                (await c.execute(select(table).where(table.c.tenant_id == tenant_id, table.c.name == name)))
-                .mappings()
-                .first()
-            )
-        return ModelRoute(**row) if row else None
-
-    async def routes(self, tenant_id: str) -> list[ModelRoute]:
-        table = t.model_routes
-        async with self.db.transaction() as c:
-            rows = (
-                (await c.execute(select(table).where(table.c.tenant_id == tenant_id).order_by(table.c.name)))
-                .mappings()
-                .all()
-            )
-        return [ModelRoute(**row) for row in rows]
-
-    async def delete_route(self, tenant_id: str, name: str) -> bool:
-        table = t.model_routes
-        async with self.db.transaction() as c:
-            result = await c.execute(delete(table).where(table.c.tenant_id == tenant_id, table.c.name == name))
-        return result.rowcount > 0
 
     async def save_key(self, key: GatewayKey) -> None:
         table = t.gateway_keys

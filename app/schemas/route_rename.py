@@ -16,7 +16,7 @@ class RepointedOut(BaseModel):
     keys: list[str]  # keys that allowed it
     systems: list[str]  # deployed systems naming it
     default_route: bool  # it was the default route
-    old_route_removed: bool
+    renamed: bool  # False: only missing references were mended
 
 
 class MissingRouteOut(BaseModel):

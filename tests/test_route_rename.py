@@ -52,11 +52,10 @@ async def _model(api, workflow: str) -> str:
 @pytest.mark.asyncio
 async def test_renaming_a_route_takes_everything_that_used_it_along(api):
     await _setup(api)
-    assert (await api.post("/api/gateway/routes", json=_route("Anthropic-opus-large"))).status_code == 200
     body = {"from_name": "Anthropic", "to_name": "Anthropic-opus-large"}
     done = (await api.post("/api/gateway/route-rename", json=body)).json()
     assert done == {"workflows": ["mkt-brief"], "routes": ["Gemma-cheap"], "keys": ["app"], "systems": [],
-                    "default_route": True, "old_route_removed": True}  # fmt: skip
+                    "default_route": True, "renamed": True}  # fmt: skip
     storage = api.soul.storage
     assert await _model(api, "mkt-brief") == "Anthropic-opus-large"
     assert (await storage.workflows.latest(T, "mkt-brief")).version == 2  # version 1 is unchanged
@@ -76,19 +75,20 @@ async def test_an_older_rename_is_listed_and_mended(api):
                         "systems": [], "default_route": True}]  # fmt: skip
     mend = {"from_name": "Anthropic", "to_name": "Gemma-cheap"}
     done = (await api.post("/api/gateway/route-rename", json=mend)).json()
-    assert done["workflows"] == ["mkt-brief"] and not done["old_route_removed"]
+    assert done["workflows"] == ["mkt-brief"] and not done["renamed"]
     assert await _model(api, "mkt-brief") == "Gemma-cheap"
     assert (await api.soul.storage.gateway.route(T, "Gemma-cheap")).fallbacks == []  # never its own fallback
     assert (await api.get("/api/gateway/route-references/missing")).json() == []
 
 
 @pytest.mark.asyncio
-async def test_the_new_route_must_exist_and_differ(api):
+async def test_the_new_name_must_be_free_and_differ(api):
     await _setup(api)
-    nowhere = await api.post("/api/gateway/route-rename", json={"from_name": "Anthropic", "to_name": "nope"})
-    same = await api.post("/api/gateway/route-rename", json={"from_name": "Anthropic", "to_name": "Anthropic"})
-    assert (nowhere.status_code, same.status_code) == (404, 400)
+    for old, new, status in (("Anthropic", "Gemma-cheap", 409), ("Anthropic", "Anthropic", 400), ("gone", "nope", 404)):
+        answer = await api.post("/api/gateway/route-rename", json={"from_name": old, "to_name": new})
+        assert answer.status_code == status
     assert await _model(api, "mkt-brief") == "Anthropic"
+    assert {r["name"] for r in (await api.get("/api/gateway/routes")).json()} == {"Anthropic", "Gemma-cheap"}
 
 
 @pytest.mark.asyncio
@@ -102,7 +102,6 @@ async def test_a_route_parameter_a_condition_and_a_systems_answer_follow_too(api
     ]}  # fmt: skip
     await storage.workflows.add_version(T, "market-watch", watch)
     await storage.deployments.save(Deployment(T, "market_360", {"ai_route": "Anthropic", "alert_move": 5}))
-    assert (await api.post("/api/gateway/routes", json=_route("Anthropic-opus-large"))).status_code == 200
     body = {"from_name": "Anthropic", "to_name": "Anthropic-opus-large"}
     done = (await api.post("/api/gateway/route-rename", json=body)).json()
     assert sorted(done["workflows"]) == ["market-watch", "mkt-brief"] and done["systems"] == ["market_360"]

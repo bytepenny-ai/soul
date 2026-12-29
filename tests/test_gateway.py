@@ -117,7 +117,7 @@ async def test_the_openai_endpoint_routes_meters_and_enforces_keys(soul, storage
         assert denied.status_code == 403
         assert (await client.post("/v1/chat/completions", json={"model": "smart", "messages": []})).status_code == 401
         models = await client.get("/v1/models", headers=auth)
-        assert sorted(m["id"] for m in models.json()["data"]) == ["flaky", "smart"]
+        assert sorted(m["name"] for m in models.json()["data"]) == ["flaky", "smart"]
         broke = await client.post(
             "/v1/chat/completions",
             headers=auth,
@@ -252,3 +252,12 @@ async def test_a_key_gets_a_new_value_and_the_old_one_stops(soul, storage):
         with pytest.raises(GatewayRefused):
             await soul.gateway.authenticate(old)
         assert (await client.post("/api/gateway/keys/" + "f" * 32 + "/new-value", headers=admin)).status_code == 404
+
+
+async def test_an_app_calls_a_route_by_its_id_and_sees_its_name(soul):
+    route = await soul.storage.gateway.route(T, "smart")
+    ask = {"model": route.id, "messages": [{"role": "user", "content": "hi"}]}
+    answer = await soul.gateway.complete(T, None, ask)
+    assert answer["model"] == "smart" and json.loads(soul.models.requests[-1].content)["model"] == "big-model"
+    assert [chunk async for chunk in await soul.gateway.stream(T, None, ask)]
+    assert json.loads(soul.models.requests[-1].content)["model"] == "big-model"

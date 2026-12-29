@@ -14,7 +14,7 @@ class ModelRoute:
     """A model name apps ask for, and where it goes. fallbacks: tried in order when the provider fails."""
 
     tenant_id: str
-    name: str  # what callers put in "model", e.g. "fast"
+    name: str  # what people and workflows write, e.g. "fast"; apps may send the id instead
     provider: str  # ProviderKind
     base_url: str  # e.g. http://127.0.0.1:8080/v1 (llama.cpp)
     model: str  # the provider's own model name

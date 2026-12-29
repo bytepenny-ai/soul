@@ -27,18 +27,19 @@ async def listing(storage) -> KeyModels:
 async def test_a_key_lists_the_routes_it_may_call_with_their_details(listing):
     answer = await listing.list(GatewayKey(T, "app", "h"))
     assert answer["object"] == "list"
-    by_id = {m["id"]: m for m in answer["data"]}
-    assert set(by_id) == {"smart", "home"}  # switched-off routes aren't offered
-    smart = by_id["smart"]
+    by_name = {m["name"]: m for m in answer["data"]}
+    assert set(by_name) == {"smart", "home"}  # switched-off routes aren't offered
+    smart = by_name["smart"]
     assert (smart["model"], smart["provider"], smart["fallbacks"]) == ("claude-x", "anthropic", ["home"])
     assert (smart["price_in_per_million_usd"], smart["price_out_per_million_usd"]) == (3.0, 15.0)
-    assert by_id["home"]["keeps_data_local"] is True and smart["object"] == "model"
+    assert by_name["home"]["keeps_data_local"] is True and smart["object"] == "model"
+    assert smart["id"] == (await listing.storage.gateway.route(T, "smart")).id  # what an app sends as "model"
     assert "base_url" not in smart and "a.test" not in str(answer)  # the address stays private
 
 
 @pytest.mark.asyncio
 async def test_a_limited_key_sees_only_its_routes(listing):
     only_smart = await listing.list(GatewayKey(T, "app", "h", routes=["smart", "off"]))
-    assert [m["id"] for m in only_smart["data"]] == ["smart"]
+    assert [m["name"] for m in only_smart["data"]] == ["smart"]
     local = await listing.list(GatewayKey(T, "app", "h", local_only=True))
-    assert [m["id"] for m in local["data"]] == ["home"]
+    assert [m["name"] for m in local["data"]] == ["home"]

@@ -312,9 +312,16 @@ Apps should send `"stream": true` for long answers; every route can stream, Anth
 that waits for the whole answer gets a 503 error after about 2 minutes, saying to stream or turn Thinking off. When
 someone says a route is slow or times out, advise these two first.
 
+## Route names and route IDs
+Every route has a name people see and a permanent ID. In Soul's own pages and in workflows, always use the **name**:
+renaming a route updates everything there. Outside apps should send the route's **ID** as `"model"`: it stays the same
+when the route is renamed, so the app needs no change. Copy it with **Copy ID** next to the route on the routes list. A
+name also works in an API call, but the app breaks when the route is renamed. A rename keeps the route's usage history
+and its monthly budget count.
+
 ## Listing routes from an app
 `GET <API address>/models` (Soul Cloud: `https://<site>/api/v1/models`) with an API key lists the routes that key may
-call, in OpenAI's format, each with its model, provider, prices per million tokens, whether data stays local, and its
+call, in OpenAI's format, each with its ID (`id`), name, model, provider, prices per million tokens, whether data stays local, and its
 fallbacks. Switched-off routes, routes the key isn't allowed, and (for a local-only key) non-local routes are left out.
 
 ## MCP for outside apps

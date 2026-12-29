@@ -99,7 +99,7 @@ class RouteReferences:
 
     async def missing(self, tenant_id: str) -> list[MissingRoute]:
         """Route names in use that no route has (templates excluded)."""
-        names = {r.name for r in await self.storage.gateway.routes(tenant_id)}
+        names = {n for r in await self.storage.gateway.routes(tenant_id) for n in (r.name, r.id)}
         found: dict[str, MissingRoute] = {}
 
         def note(name: object) -> MissingRoute | None:

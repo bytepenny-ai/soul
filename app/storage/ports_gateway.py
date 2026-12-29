@@ -11,10 +11,19 @@ from app.domain.gateway import GatewayKey, ModelOffer, ModelRoute, ModelUsage, W
 class GatewayStore(ABC):
     @abstractmethod
     async def save_route(self, route: ModelRoute) -> None:
-        """Inserts, or replaces the tenant's route of that name."""
+        """Inserts, or updates the tenant's route of that name: its id and creation time stay (set on `route` too)."""
 
     @abstractmethod
     async def route(self, tenant_id: str, name: str) -> ModelRoute | None: ...
+
+    @abstractmethod
+    async def route_name(self, tenant_id: str, route_id: str) -> str | None:
+        """The name of the tenant's route with that id."""
+
+    @abstractmethod
+    async def rename_route(self, tenant_id: str, old: str, new: str) -> bool:
+        """Renames the route in place (same id); its recorded usage and spending follow. The caller checks that
+        `new` is free. False: no route named `old`."""
 
     @abstractmethod
     async def routes(self, tenant_id: str) -> list[ModelRoute]: ...

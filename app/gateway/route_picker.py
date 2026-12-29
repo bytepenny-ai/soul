@@ -4,6 +4,7 @@
 from dataclasses import replace
 
 from app.domain.gateway import GatewayKey, ModelOffer, ModelRoute
+from app.domain.ids import as_id
 from app.domain.records import DEFAULT_TENANT_ID
 from app.engine.flow_control import Rate, RateLimited, RateLimiter
 from app.gateway.budgets import OVER_BUDGET, month_start
@@ -27,6 +28,13 @@ class RoutePicker:
     async def usable_names(storage: Storage, tenant_id: str) -> set[str]:
         """The tenant's own enabled routes."""
         return {r.name for r in await storage.gateway.routes(tenant_id) if r.enabled}
+
+    async def by_name(self, tenant_id: str, body: dict) -> dict:
+        """The request with its route's name where an app sent the route's id."""
+        asked = body.get("model")
+        route_id = as_id(asked) if isinstance(asked, str) else None
+        name = await self.storage.gateway.route_name(tenant_id, route_id) if route_id else None
+        return {**body, "model": name} if name else body
 
     async def platform_route(self, tenant_id: str, name: str) -> ModelRoute | None:
         """The tenant's route by name. Soul Cloud: a platform-key route runs only for offered models, at their price."""
@@ -67,7 +75,7 @@ class RoutePicker:
         """The routes to try in order, minus excluded ones. Soul Guard is asked once."""
         name = body.get("model")
         if not isinstance(name, str) or not isinstance(body.get("messages"), list):
-            raise GatewayRefused(400, "Give model (a route name) and messages")
+            raise GatewayRefused(400, "Give model (a route's ID or name) and messages")
         await TenantBudget(self.storage).check(tenant_id)  # Soul Cloud: the organization's monthly budget
         if key is not None:
             await self._check_key(tenant_id, key, name)
@@ -115,7 +123,7 @@ class RoutePicker:
             kind = "blocked" if all(r == UNCHECKED for _, r in skipped) else ""
             raise GatewayRefused(status, "No route may take this: " + "; ".join(f"{n} ({r})" for n, r in skipped), kind)
         if not routes:
-            raise GatewayRefused(404, f"No model route named {name!r}")
+            raise GatewayRefused(404, f"No model route {name!r}")
         lead = called[name]  # a backup answers as the asked route would: its settings go along
         return [replace(r, settings=lead.settings, thinking=lead.thinking) for r in routes]
 
