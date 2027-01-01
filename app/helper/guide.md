@@ -293,6 +293,7 @@ workflow steps: tell the person to switch them on there. Admins download the AI 
 keys, workflows using AI and 30 days of use) under the usage figures on the same page.
 Organization usage charts all AI calls and tokens (chats, workflows, helper, apps) for the last 7, 30 or 90 days, a calendar month, or By day: one day hour by hour (UTC); clicking
 a day in the chart opens it.
+Its API keys table shows each key's calls, failed calls, tokens, cost, last use and routes (a deleted key stays for 30 days), and lists the keys not used in the period.
 Its People card counts each person's chats, workflows they started, helper questions and apps using API keys they made.
 Its cards Providers and Where it's used count all AI use, in calls and tokens; each ready system has its own line
 there ("Ready system - <name>").

@@ -18,7 +18,9 @@ from app.schemas.gateway import (
     UsagePlacesOut,
     UsagePointOut,
 )
+from app.schemas.gateway_keys_usage import KeyUsageOut, UsageByKeyOut
 from app.security import current_tenant, require_admin_caller, require_token
+from app.usecases.usage_keys import UsageKeys
 from app.usecases.usage_places import UsagePlaces
 
 router = APIRouter(
@@ -68,3 +70,12 @@ async def usage_places(
     """Where the calls came from, each ready system by its title."""
     found = await UsagePlaces(soul.storage, soul.system_teams).of(tenant, period.since, period.until)
     return UsagePlacesOut(days=period.days, places=[UsagePlaceOut.model_validate(vars(p)) for p in found])
+
+
+@router.get("/usage/keys", response_model=UsageByKeyOut)
+async def usage_by_key(
+    period: UsagePeriod = Depends(), soul: SoulRuntime = Depends(runtime), tenant: str = Depends(current_tenant)
+) -> UsageByKeyOut:
+    """What each API key used, the unused ones and those deleted in the last 30 days included."""
+    found = await UsageKeys(soul.storage).of(tenant, period.since, period.until)
+    return UsageByKeyOut(days=period.days, keys=[KeyUsageOut.model_validate(k) for k in found])

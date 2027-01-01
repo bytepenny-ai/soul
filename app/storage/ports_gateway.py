@@ -92,6 +92,12 @@ class GatewayStore(ABC):
         """Calls besides chats per `user_id`: a run's starter, a key's maker or who asked the helper; None: nobody."""
 
     @abstractmethod
+    async def usage_by_key_and_route(
+        self, tenant_id: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        """Calls made with an API key, per `key_id` and route: as usage_by_route, and `last_used_at`."""
+
+    @abstractmethod
     async def usage_over_time(
         self, tenant_id: str, by: str, since: datetime, until: datetime | None = None
     ) -> list[dict]:

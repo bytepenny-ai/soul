@@ -170,6 +170,27 @@ class SqlGatewayStore(SqlRoutes, ports.GatewayStore):
         async with self.db.transaction() as c:
             return [dict(row) for row in (await c.execute(query)).mappings().all()]
 
+    async def usage_by_key_and_route(
+        self, tenant_id: str, since: datetime, until: datetime | None = None
+    ) -> list[dict]:
+        table = t.model_usage
+        query = (
+            select(
+                table.c.key_id,
+                table.c.route,
+                func.count().label("requests"),
+                func.sum(func.cast(~table.c.ok, Integer)).label("failures"),
+                func.sum(table.c.input_tokens).label("input_tokens"),
+                func.sum(table.c.output_tokens).label("output_tokens"),
+                func.sum(table.c.cost_usd).label("cost_usd"),
+                func.max(table.c.at).label("last_used_at"),
+            )
+            .where(*self._window(table, tenant_id, since, until), table.c.key_id.isnot(None))
+            .group_by(table.c.key_id, table.c.route)
+        )
+        async with self.db.transaction() as c:
+            return [dict(row) for row in (await c.execute(query)).mappings().all()]
+
     async def usage_over_time(
         self, tenant_id: str, by: str, since: datetime, until: datetime | None = None
     ) -> list[dict]:

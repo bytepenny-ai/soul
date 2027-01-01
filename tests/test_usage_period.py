@@ -7,6 +7,7 @@ import pytest
 from app.domain.deployments import Deployment
 from app.domain.gateway import GatewayKey, ModelUsage
 from app.domain.records import DEFAULT_TENANT_ID as T
+from app.domain.records import AuditEvent
 from app.domain.runs import Run
 from app.engine.metering import RunMeter
 from tests.test_tenants import api  # noqa: F401 (the fixture: a Soul with the platform tenant)
@@ -109,3 +110,49 @@ async def test_each_ready_system_has_its_own_line(api):  # noqa: F811
         ("chats", ""): (1, 32),
         ("helper", ""): (1, 64),
     }
+
+
+async def test_each_api_key_has_its_own_usage(api):  # noqa: F811
+    gateway, now = api.soul.storage.gateway, datetime.now(UTC)
+    made = (await api.post("/api/gateway/keys", json={"name": "Old shop"})).json()["key"]["id"]
+    shop, idle = GatewayKey(T, "Shop", "h1", owner_id="u", owner_name="Ann"), GatewayKey(T, "Idle", "h2")
+    for k in (shop, idle):
+        await gateway.save_key(k)
+    for key_id, route, tokens, ok, at in (
+        (shop.id, "fast", 1, True, now),
+        (shop.id, "fast", 2, False, now),
+        (shop.id, "smart", 4, True, now),
+        (shop.id, "fast", 8, True, now - timedelta(days=20)),  # outside the 7 days
+        (made, "fast", 16, True, now),
+        (None, "fast", 32, True, now),  # no key
+    ):
+        await gateway.add_usage(ModelUsage(T, route, key_id, tokens, 1, 0.5, ok, at=at))
+    assert (await api.delete(f"/api/gateway/keys/{made}")).status_code == 204
+    keys = (await api.get("/api/gateway/usage/keys", params={"days": 7})).json()["keys"]
+    assert [(k["name"], k["requests"], k["failures"], k["input_tokens"], k["cost_usd"]) for k in keys] == [
+        ("Shop", 3, 1, 7, 1.5),
+        ("Old shop", 1, 0, 16, 0.5),
+        ("Idle", 0, 0, 0, 0),
+    ]
+    assert [(r["route"], r["requests"], r["tokens"]) for r in keys[0]["routes"]] == [("fast", 2, 5), ("smart", 1, 5)]
+    assert keys[0]["owner_name"] == "Ann" and keys[0]["last_used_at"] and keys[2]["last_used_at"] is None
+    assert [k["deleted"] for k in keys] == [False, True, False]
+
+
+async def test_a_deleted_key_is_shown_for_30_days(api):  # noqa: F811
+    storage, now = api.soul.storage, datetime.now(UTC)
+    for key_id, gone, used in (
+        ("recent", 29, 40),
+        ("old", 31, 40),
+        ("unrecorded", None, 40),  # no record of the deletion: its last call counts
+        ("unrecorded-recent", None, 5),
+    ):
+        usage = ModelUsage(T, "fast", key_id, 1, 1, 0.0, True, at=now - timedelta(days=used))
+        await storage.gateway.add_usage(usage)
+        if gone:
+            event = AuditEvent(T, "ann", "gateway_key.delete", target=key_id, at=now - timedelta(days=gone))
+            await storage.audit.append(event)
+    found = (await api.get("/api/gateway/usage/keys", params={"days": 90})).json()["keys"]
+    assert {k["id"] for k in found} == {"recent", "unrecorded-recent"}
+    totals = (await api.get("/api/gateway/usage", params={"days": 90})).json()["sources"]
+    assert sum(s["requests"] for s in totals) == 4  # still in the totals
