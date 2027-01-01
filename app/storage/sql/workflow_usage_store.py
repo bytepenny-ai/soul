@@ -57,11 +57,14 @@ class SqlWorkflowUsageStore(ports.WorkflowUsageStore):
     async def _per_workflow(self, chosen, outside_runs: list | None = None) -> list[UserWorkflowUsage]:
         """chosen: a query of run ids to count. outside_runs: also model calls matching these terms."""
         runs, versions, usage, models = t.runs, t.workflow_versions, t.workflow_usage, pt.model_usage
+        name_of = func.coalesce(versions.c.workflow_name, usage.c.workflow)  # the second: its workflow was deleted
         started = (
-            select(versions.c.workflow_name, func.count())
-            .join(versions, versions.c.id == runs.c.workflow_version_id)
-            .where(runs.c.id.in_(chosen))
-            .group_by(versions.c.workflow_name)
+            select(name_of, func.count())
+            .select_from(runs)
+            .outerjoin(versions, versions.c.id == runs.c.workflow_version_id)
+            .outerjoin(usage, usage.c.run_id == runs.c.id)
+            .where(runs.c.id.in_(chosen), name_of.is_not(None))
+            .group_by(name_of)
         )
         timed = select(usage.c.workflow, func.sum(usage.c.tokens)).where(usage.c.run_id.in_(chosen))
         ai = select(models.c.workflow, func.sum(models.c.input_tokens), func.sum(models.c.output_tokens))

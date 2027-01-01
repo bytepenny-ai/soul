@@ -243,6 +243,10 @@ Read results as `{{ steps.<id>.output.found }}` and `{{ steps.<id>.output.value 
 6. Edit with AI (in the workflow editor): the person says what to change; the helper changes the workflow open
    in the editor and keeps the rest. Undo puts it back; nothing is saved until Save.
 
+7. Soul Cloud's Home page asks builders and admins "What do you want to get done?": this helper answers there, and its
+   button opens the draft on Advanced workflows. "What's still missing" in
+   the answer links to what to connect or fill in. "AI helper" in the side menu opens the same box. Example chips fill it in.
+
 ## Alerts
 Soul raises an alert when a run fails (one per workflow each hour) and when AI spending reaches a budget's warning
 level (80% unless changed) or uses it up: the organization's monthly budget, a route's, a key's or a workflow's (once a

@@ -82,3 +82,12 @@ async def test_an_answer_from_the_platform_engine_counts_for_the_person_too(api)
     ]
     sources = (await api.get("/api/gateway/usage", headers={"X-Soul-Role": "admin"})).json()["sources"]
     assert [(s["source"], s["cost_usd"]) for s in sources] == [("helper", 0.0)]  # counted, not priced
+
+
+async def test_a_deleted_workflows_runs_still_count(api):  # noqa: F811
+    storage = api.soul.storage
+    gone = await storage.workflows.add_version(T, "Gone", {})
+    await _run(storage, gone, "u-alice", timed=4)
+    await storage.workflows.delete(T, "Gone")
+    rows = (await api.get("/api/me/usage", headers=ALICE)).json()["workflows"]
+    assert [(r["workflow"], r["runs"], r["run_tokens"]) for r in rows] == [("Gone", 1, 4)]
